@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Mellstroy: Мурино</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-root">
+    <canvas id="game-canvas" width="1280" height="720"></canvas>
+
+    <!-- Top HUD -->
+    <div id="hud-top">
+      <div class="hud-left">
+        <div id="follars-pill" class="hud-pill follars-pill">
+          <img class="bill-icon" src="assets/follar_bill.png" alt="Follar" />
+          <span id="follars-count">0</span>
+          <span class="follars-label">FOLLARS</span>
+        </div>
+
+        <div id="hp-pill" class="hud-pill hp-pill">
+          <span class="hp-heart">❤</span>
+          <div class="hp-track">
+            <div id="hp-fill" class="hp-fill"></div>
+          </div>
+          <span id="hp-text">100/100</span>
+        </div>
+
+        <div id="weapon-pill" class="hud-pill weapon-pill hidden">
+          <img id="weapon-icon" class="weapon-icon" src="assets/gun_pm.png" alt="Оружие" />
+          <span id="weapon-ammo">20</span>
+        </div>
+
+        <div id="zone-pill" class="hud-pill zone-pill">МУРИНО • ДВОР КОРПУС 1</div>
+        <div id="coop-pill" class="hud-pill coop-pill">⚪ СОЛО</div>
+      </div>
+
+      <div class="hud-right">
+        <div class="hud-pill pc-hint">WASD — идти • Пробел/ЛКМ — удар • E — войти • T — чат • Esc — пауза</div>
+        <button id="chat-btn" class="hud-btn hidden" type="button" aria-label="Чат">💬</button>
+        <button id="pause-btn" class="hud-btn" type="button" aria-label="Настройки и пауза">⚙️</button>
+      </div>
+    </div>
+
+    <!-- Center Zone Banner -->
+    <div id="zone-banner" class="hidden">МУРИНО • ДВОР КОРПУС 1</div>
+
+    <!-- Co-op Mini Chat -->
+    <div id="chat-box" class="chat-box hidden">
+      <div id="chat-messages" class="chat-messages"></div>
+      <form id="chat-form" class="chat-form hidden">
+        <input id="chat-input" type="text" maxlength="80" placeholder="Написать кентам (Enter)..." />
+      </form>
+    </div>
+
+    <!-- Interact Prompt Button (for entering Подъезд / Квартира) -->
+    <button id="interact-btn" class="interact-btn hidden" type="button">🚪 ВОЙТИ (E)</button>
+
+    <!-- Mobile / Touch Controls -->
+    <div id="joystick-zone" aria-label="Джойстик">
+      <div id="joystick-base">
+        <div id="joystick-knob"></div>
+      </div>
+    </div>
+
+    <button id="skill-bratva-btn" class="skill-btn hidden" type="button" aria-label="Призывать братву">
+      <span class="skill-emoji">🐺</span>
+      <span class="skill-text">БРАТВА (Q)</span>
+      <span id="skill-bratva-cd" class="skill-cd hidden">20</span>
+    </button>
+
+    <button id="punch-btn" type="button" aria-label="Удар">
+      <span class="punch-emoji">👊</span>
+      <span class="punch-text">НА!</span>
+    </button>
+
+    <!-- Wizard Grandpa Dialogue Overlay -->
+    <div id="wizard-overlay" class="overlay hidden">
+      <div class="overlay-card wizard-card">
+        <div class="badge-tag wizard-tag">ТАИНСТВЕННЫЙ ДЕД У ПОДЪЕЗДА</div>
+        <div class="wizard-header">
+          <img src="assets/ded_wizard.png" alt="Дед-Волшебник" class="wizard-portrait" />
+          <div class="wizard-speech">
+            <h3>ДЕД-МАГ МУРИНО</h3>
+            <p>
+              «Слышь, внучок... Район тут дикий. За <b>200 Фолларов</b> передам тебе древний скилл:
+              <b>«Призывать братву»</b>! Три ровных братка вылетают по кнопке, у каждого удар
+              раз в <b>2 сек</b> и урон <b>3 HP</b>!»
+            </p>
+          </div>
+        </div>
+
+        <div class="bratva-preview">
+          <div class="bratva-chip">
+            <img src="assets/bratva_1.png" alt="Браток 1" />
+            <span>БРАТОК 1</span>
+          </div>
+          <div class="bratva-chip">
+            <img src="assets/bratva_2.png" alt="Браток 2" />
+            <span>БРАТОК 2</span>
+          </div>
+          <div class="bratva-chip">
+            <img src="assets/bratva_3.png" alt="Браток 3" />
+            <span>БРАТОК 3</span>
+          </div>
+        </div>
+
+        <div class="wizard-actions">
+          <button id="buy-bratva-btn" type="button">КУПИТЬ СКИЛЛ • 200 $F</button>
+          <button id="close-wizard-btn" class="secondary-btn" type="button">ПОЗЖЕ</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause & Sound Settings Overlay -->
+    <div id="pause-overlay" class="overlay hidden">
+      <div class="overlay-card settings-card">
+        <div class="badge-tag">ПАУЗА И НАСТРОЙКИ</div>
+        <h2>НАСТРОЙКИ ЗВУКА</h2>
+
+        <div class="setting-row">
+          <label for="vol-music">🎵 Музыка (Приора)</label>
+          <input id="vol-music" type="range" min="0" max="100" value="55" />
+          <span id="vol-music-val">55%</span>
+        </div>
+
+        <div class="setting-row">
+          <label for="vol-sfx">💥 Эффекты (удары, стрельба, собака)</label>
+          <input id="vol-sfx" type="range" min="0" max="100" value="85" />
+          <span id="vol-sfx-val">85%</span>
+        </div>
+
+        <div class="setting-row">
+          <label for="vol-voice">🗣 Голоса и фразы (парни, «НА!»)</label>
+          <input id="vol-voice" type="range" min="0" max="100" value="100" />
+          <span id="vol-voice-val">100%</span>
+        </div>
+
+        <div class="setting-row toggle-row">
+          <label for="auto-aim-chk">🎯 Автонаведение на врагов</label>
+          <input id="auto-aim-chk" type="checkbox" checked />
+        </div>
+
+        <div class="pause-actions">
+          <button id="resume-btn" type="button">ПРОДОЛЖИТЬ</button>
+          <button id="home-btn" class="secondary-btn" type="button">НА СТАРТ (ДВОР 1)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Start Overlay -->
+    <div id="start-overlay" class="overlay">
+      <div class="overlay-card">
+        <div class="badge-tag">ГЛАВА 1 • ЛОКАЦИЯ МУРИНО</div>
+        <h1>MELLSTROY: МУРИНО</h1>
+        <p>
+          Мрачные бетонные человейники, густой туман и бродячие собаки у подъездов.<br />
+          Пробивай бабок и собак с криком <b>«НА!»</b> и собирай купюры <b>Фолларов (The Fog)</b>!
+        </p>
+        <div class="coop-inputs">
+          <input id="player-name" type="text" maxlength="16" placeholder="Твой ник (напр. МЕЛЛ)" />
+          <input id="server-url" type="text" maxlength="90" placeholder="Сервер (авто на сайте или URL Render)" />
+        </div>
+        <button id="play-btn" type="button">ВОЙТИ В МУРИНО</button>
+        <p class="controls-note">
+          ПК: WASD / Стрелки + Пробел (или ЛКМ) &nbsp;•&nbsp; Телефон: джойстик слева + кнопка справа
+        </p>
+      </div>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <div id="gameover-overlay" class="overlay hidden">
+      <div class="overlay-card danger-card">
+        <div class="badge-tag danger-tag">МУРИНО НЕ ПРОЩАЕТ</div>
+        <h1>ЗАГРЫЗЛА СОБАКА</h1>
+        <p id="gameover-stats">Собранные Фоллары сохранены.</p>
+        <button id="retry-btn" type="button">ВСТАТЬ СНОВА</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
