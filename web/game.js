@@ -8,6 +8,25 @@
   const SKILL_BRATVA_KEY = "mellstroy_murino_skill_bratva_v1";
   const NICK_KEY = "mellstroy_murino_nick_v1";
   const SERVER_KEY = "mellstroy_murino_server_v1";
+  const INV_KEY = "mellstroy_murino_inv_v1";
+  const LIT_BOSS_KEY = "mellstroy_murino_lit_boss_v2";
+  const LIT_BOSS_RESPAWN_KEY = "mellstroy_murino_lit_respawn_v2";
+  const LIT_BOSS_RESPAWN_MS = 60000;
+  const INTRO_COLS = 10;
+  const INTRO_FW = 192;
+  const INTRO_FH = 232;
+  const INTRO_FRAMES = 98;
+  const INTRO_DUR = 6.97;
+
+  const VEGGIE_CATALOG = [
+    { id: "melon", name: "Дыня", emoji: "🍈", price: 15, heal: 22 },
+    { id: "cucumber", name: "Огурцы", emoji: "🥒", price: 8, heal: 10 },
+    { id: "tomato", name: "Помидоры", emoji: "🍅", price: 9, heal: 12 },
+    { id: "carrot", name: "Морковка", emoji: "🥕", price: 7, heal: 10 },
+    { id: "cabbage", name: "Капуста", emoji: "🥬", price: 10, heal: 14 },
+    { id: "onion", name: "Лук", emoji: "🧅", price: 6, heal: 8 },
+    { id: "potato", name: "Картошка", emoji: "🥔", price: 8, heal: 11 },
+  ];
 
   const canvas = document.getElementById("game-canvas");
   const ctx = canvas.getContext("2d");
@@ -21,6 +40,7 @@
   const weaponIconEl = document.getElementById("weapon-icon");
   const weaponAmmoEl = document.getElementById("weapon-ammo");
   const zonePillEl = document.getElementById("zone-pill");
+  const invBtn = document.getElementById("inv-btn");
   const coopPillEl = document.getElementById("coop-pill");
   const chatBtn = document.getElementById("chat-btn");
   const chatBox = document.getElementById("chat-box");
@@ -30,6 +50,14 @@
   const playerNameInput = document.getElementById("player-name");
   const serverUrlInput = document.getElementById("server-url");
   const zoneBannerEl = document.getElementById("zone-banner");
+  const bossBarWrap = document.getElementById("boss-bar-wrap");
+  const bossNameEl = document.getElementById("boss-name");
+  const bossHpFill = document.getElementById("boss-hp-fill");
+  const bossHpText = document.getElementById("boss-hp-text");
+  const bossDialogOverlay = document.getElementById("boss-dialog-overlay");
+  const bossDialogPortrait = document.getElementById("boss-dialog-portrait");
+  const bossDialogText = document.getElementById("boss-dialog-text");
+  const bossDialogNext = document.getElementById("boss-dialog-next");
   const pauseBtn = document.getElementById("pause-btn");
   const pauseOverlay = document.getElementById("pause-overlay");
   const resumeBtn = document.getElementById("resume-btn");
@@ -56,6 +84,23 @@
   const wizardOverlay = document.getElementById("wizard-overlay");
   const buyBratvaBtn = document.getElementById("buy-bratva-btn");
   const closeWizardBtn = document.getElementById("close-wizard-btn");
+  const tajikOverlay = document.getElementById("tajik-overlay");
+  const tajikPortraitEl = document.getElementById("tajik-portrait");
+  const tajikHandHotspot = document.getElementById("tajik-hand-hotspot");
+  const tajikSpeechEl = document.getElementById("tajik-speech");
+  const tajikShopGrid = document.getElementById("tajik-shop-grid");
+  const tajikSecretShop = document.getElementById("tajik-secret-shop");
+  const buyBucketBtn = document.getElementById("buy-bucket-btn");
+  const buyKeyBtn = document.getElementById("buy-key-btn");
+  const closeTajikBtn = document.getElementById("close-tajik-btn");
+  const inventoryOverlay = document.getElementById("inventory-overlay");
+  const invHelmetSlot = document.getElementById("inv-helmet-slot");
+  const invPreviewCanvas = document.getElementById("inv-preview-canvas");
+  const mcArmorStat = document.getElementById("mc-armor-stat");
+  const mcKeyStat = document.getElementById("mc-key-stat");
+  const mcInvGrid = document.getElementById("mc-inv-grid");
+  const mcHotbarGrid = document.getElementById("mc-hotbar-grid");
+  const closeInvBtn = document.getElementById("close-inv-btn");
   const joystickZone = document.getElementById("joystick-zone");
   const joystickKnob = document.getElementById("joystick-knob");
 
@@ -75,6 +120,25 @@
     shopEblan: new Image(),
     shopFog: new Image(),
     dedWizard: new Image(),
+    tajikIdle: new Image(),
+    tajikThumb: new Image(),
+    prioraSecret: new Image(),
+    archGate: new Image(),
+    bucket: new Image(),
+    eblanInterior: new Image(),
+    cashierCounter: new Image(),
+    bossLitvin: new Image(),
+    litvinIntroSheet: new Image(),
+    litvinP1: new Image(),
+    litvinKing: new Image(),
+    litvinFinger: new Image(),
+    litvinAngry: new Image(),
+    mangoPuddle: new Image(),
+    cans: {},
+    litArenaLogo: new Image(),
+    litArenaDoor: new Image(),
+    litArenaBg: new Image(),
+    mytishchiFacade: new Image(),
     bratva: [],
     guys: [],
     babkas: [],
@@ -93,6 +157,29 @@
   sprites.shopEblan.src = "assets/shop_eblan.png";
   sprites.shopFog.src = "assets/shop_fog.png";
   sprites.dedWizard.src = "assets/ded_wizard.png";
+  sprites.tajikIdle.src = "assets/tajik_idle.png";
+  sprites.tajikThumb.src = "assets/tajik_thumb.png";
+  sprites.prioraSecret.src = "assets/priora_secret.png";
+  sprites.archGate.src = "assets/murino_arch.png";
+  sprites.bucket.src = "assets/bucket.png";
+  sprites.eblanInterior.src = "assets/eblan_interior.jpg";
+  sprites.cashierCounter.src = "assets/cashier_counter.png";
+  sprites.bossLitvin.src = "assets/boss_litvin.png";
+  sprites.litvinIntroSheet.src = "assets/litvin_intro_sheet.webp";
+  sprites.litvinP1.src = "assets/litvin_p1.png";
+  sprites.litvinKing.src = "assets/litvin_king.png";
+  sprites.litvinFinger.src = "assets/litvin_finger.png";
+  sprites.litvinAngry.src = "assets/litvin_angry.png";
+  sprites.mangoPuddle.src = "assets/mango_puddle.png";
+  for (const ck of ["blueberry", "granat", "mango", "cola", "peach", "strawberry", "original"]) {
+    const cimg = new Image();
+    cimg.src = `assets/can_${ck}.png`;
+    sprites.cans[ck] = cimg;
+  }
+  sprites.litArenaLogo.src = "assets/lit_arena_logo.png";
+  sprites.litArenaDoor.src = "assets/lit_arena_door.png";
+  sprites.litArenaBg.src = "assets/lit_arena_bg.jpg";
+  sprites.mytishchiFacade.src = "assets/mytishchi_facade.jpg";
   for (let i = 1; i <= 3; i++) {
     const bimg = new Image();
     bimg.src = `assets/bratva_${i}.png`;
@@ -213,6 +300,72 @@
   let prioraFreqData = null;
   const prioraMediaNodes = [null, null];
 
+  // King Lit Energy boss music + intro voice + uncut phase 2 voice line (with GainNode loudness boost)
+  const litvinMusicEl = new Audio("assets/litvin_boss_music.mp3");
+  litvinMusicEl.loop = true;
+  litvinMusicEl.preload = "auto";
+  const litvinIntroVoiceEl = new Audio("assets/litvin_intro_voice.mp3");
+  litvinIntroVoiceEl.preload = "auto";
+  const litvinVibeEl = new Audio("assets/litvin_vibe.mp3");
+  litvinVibeEl.preload = "auto";
+  let litvinMusicPlaying = false;
+  let litvinVibePlaying = false;
+  let litvinAudioBoosted = false;
+
+  function setupLitvinAudioBoost() {
+    if (litvinAudioBoosted || !audioCtx || window.AndroidAudio || location.protocol === "file:") return;
+    litvinAudioBoosted = true;
+    const wire = (el, gainVal) => {
+      try {
+        const src = audioCtx.createMediaElementSource(el);
+        const g = audioCtx.createGain();
+        g.gain.value = gainVal;
+        src.connect(g);
+        g.connect(audioCtx.destination);
+      } catch (_) {}
+    };
+    wire(litvinMusicEl, 1.75);
+    wire(litvinIntroVoiceEl, 1.85);
+    wire(litvinVibeEl, 4.4);
+  }
+
+  function startLitvinMusic(resetTime = false) {
+    setupLitvinAudioBoost();
+    litvinMusicPlaying = true;
+    try {
+      if (resetTime) litvinMusicEl.currentTime = 0;
+      litvinMusicEl.volume = settings.musicVol <= 0.001 ? 0 : Math.min(1, 0.96 * settings.musicVol);
+      litvinMusicEl.play().catch(() => {});
+    } catch (_) {}
+  }
+
+  function pauseLitvinMusic() {
+    try { litvinMusicEl.pause(); } catch (_) {}
+  }
+
+  function stopLitvinAudio() {
+    litvinMusicPlaying = false;
+    litvinVibePlaying = false;
+    try { litvinMusicEl.pause(); litvinMusicEl.currentTime = 0; } catch (_) {}
+    try { litvinIntroVoiceEl.pause(); litvinIntroVoiceEl.currentTime = 0; } catch (_) {}
+    try { litvinVibeEl.pause(); litvinVibeEl.currentTime = 0; } catch (_) {}
+    if (bossDialogOverlay) bossDialogOverlay.classList.add("hidden");
+  }
+
+  function syncLitvinAudioVolume() {
+    try {
+      litvinMusicEl.volume = (state.paused || settings.musicVol <= 0.001 || litvinVibePlaying)
+        ? 0
+        : Math.min(1, 0.96 * settings.musicVol);
+      litvinIntroVoiceEl.volume = (state.paused || settings.voiceVol <= 0.001)
+        ? 0
+        : Math.min(1, settings.voiceVol);
+      litvinVibeEl.volume = (state.paused || settings.voiceVol <= 0.001)
+        ? 0
+        : Math.min(1, settings.voiceVol);
+    } catch (_) {}
+  }
+
   let barkSourceNode = null;
   let barkFallbackEl = null;
   let barkActive = false;
@@ -256,6 +409,7 @@
           prioraAnalyser = null;
         }
       }
+      setupLitvinAudioBoost();
     }
   }
 
@@ -442,6 +596,11 @@
     playTone(110, 0.25, "sine", 0.05, 48);
   }
 
+  function sfxCarHorn() {
+    playTone(349, 0.16, "sawtooth", 0.08);
+    playTone(440, 0.16, "sawtooth", 0.08);
+  }
+
   const BABKA_LINES = [
     "НАРКОМАН!",
     "АХ ТЫ ИРОД!",
@@ -496,6 +655,7 @@
   const FACADE_SCALE = FACADE_DRAW_H / 768;
   const FACADE_TILE_W = Math.round(1376 * FACADE_SCALE);
   const FACADE_DOOR_OFFSET_X = Math.round(429 * FACADE_SCALE);
+  const FACADE_ARCH_OFFSET_X = Math.round(760 * FACADE_SCALE);
 
   const ZONES = {
     yard1: {
@@ -537,6 +697,9 @@
       shops: [
         { id: "eblan", x: 560, name: "EblanShop", type: "eblan" },
         { id: "fog", x: 2150, name: "Все от Фога", type: "fog" },
+      ],
+      doors: [
+        { x: 445, y: 405, label: "ВОЙТИ В EBLANSHOP", targetZone: "eblan_shop", spawnX: 205, spawnY: 500 },
       ],
       priora: { x: 1360, y: 455 },
       guys: [
@@ -601,6 +764,10 @@
         { x: 520, label: "ПОДЪЕЗД 555", floorSign: "ОПАСНО" },
         { x: 1860, label: "ПОДЪЕЗД 556", floorSign: "ЭТ. 1-556" },
       ],
+      arch: { x: 1220 },
+      doors: [
+        { x: 1220, y: 405, label: "ВОЙТИ В АРКУ", targetZone: "playground_yard", spawnX: 260, spawnY: 500 },
+      ],
       lamps: [360, 1180, 1700, 2320],
       benches: [
         makeBench("fg_b1", 700, 386, [1, 4]),
@@ -654,6 +821,99 @@
         { x: 200, y: 430, label: "В ПОДЪЕЗД", targetZone: "entrance_hall", spawnX: 1050, spawnY: 485 },
       ],
     },
+    eblan_shop: {
+      id: "eblan_shop",
+      name: "МУРИНО • EBLANSHOP (ОВОЩИ)",
+      width: 1280,
+      fogDensity: 0.04,
+      interior: "eblan_shop",
+      entrances: [],
+      lamps: [],
+      benches: [],
+      shops: [],
+      priora: null,
+      guys: [],
+      exits: [],
+      tajik: { x: 995, y: 510 },
+      doors: [
+        { x: 188, y: 405, label: "НА УЛИЦУ", targetZone: "shops_plaza", spawnX: 445, spawnY: 430 },
+      ],
+    },
+    playground_yard: {
+      id: "playground_yard",
+      name: "МУРИНО • ДВОР С ПЛОЩАДКОЙ",
+      width: 2100,
+      fogDensity: 0.42,
+      playground: true,
+      entrances: [],
+      lamps: [220, 760, 1300, 1840],
+      benches: [
+        makeBench("pg_b1", 520, 386, [0, 3]),
+      ],
+      shops: [],
+      priora: null,
+      guys: [],
+      exits: [
+        {
+          x: 1990, y: 350, w: 110, h: 340,
+          targetZone: "mytishchi",
+          spawnX: 185, spawnY: 520,
+          label: "МЫТИЩИ →",
+          requiresBoss: true,
+        },
+      ],
+      arch: { x: 260, label: "АРКА В ТУПИК" },
+      arenaDoor: { x: 1810 },
+      doors: [
+        { x: 260, y: 405, label: "В АРКУ (ТУПИК)", targetZone: "fog_alley", spawnX: 1220, spawnY: 430 },
+        { x: 1810, y: 405, label: "ВОЙТИ В LIT ARENA", targetZone: "lit_arena", spawnX: 210, spawnY: 550 },
+      ],
+    },
+    lit_arena: {
+      id: "lit_arena",
+      name: "МУРИНО • LIT ARENA",
+      width: 1280,
+      fogDensity: 0.14,
+      interior: "lit_arena",
+      entrances: [],
+      lamps: [],
+      benches: [],
+      shops: [],
+      priora: null,
+      guys: [],
+      exits: [],
+      doors: [
+        { x: 135, y: 540, label: "ВЫЙТИ ВО ДВОР", targetZone: "playground_yard", spawnX: 1810, spawnY: 455 },
+        { x: 1145, y: 540, label: "ЕХАТЬ В МЫТИЩИ", targetZone: "mytishchi", spawnX: 185, spawnY: 520, requiresBoss: true },
+      ],
+    },
+    mytishchi: {
+      id: "mytishchi",
+      name: "МЫТИЩИ • КИРПИЧНЫЕ ДВОРЫ",
+      width: 2800,
+      fogDensity: 0.24,
+      facadeType: "mytishchi",
+      entrances: [
+        { x: 420, label: "МЫТИЩИ • ДОМ 1", floorSign: "ПОДМОСКОВЬЕ" },
+        { x: 1960, label: "МЫТИЩИ • ДОМ 2", floorSign: "ЦЕНТР" },
+      ],
+      lamps: [220, 920, 1620, 2320],
+      benches: [
+        makeBench("my_b1", 620, 386, [0, 4]),
+        makeBench("my_b2", 2140, 386, [1, 2]),
+      ],
+      shops: [],
+      priora: null,
+      guys: [],
+      exits: [
+        {
+          x: 0, y: 350, w: 110, h: 340,
+          targetZone: "playground_yard",
+          spawnX: 1860, spawnY: 520,
+          label: "← МУРИНО",
+        },
+      ],
+    },
   };
 
   const fogWisps = [];
@@ -683,24 +943,90 @@
     started: false,
     dead: false,
     paused: false,
-    zoneId: "yard1",
+    zoneId: (() => {
+      try {
+        const z = new URLSearchParams(location.search).get("zone");
+        if (z && ZONES[z]) return z;
+      } catch (_) {}
+      return "yard1";
+    })(),
     returnZone: "yard1",
     returnX: 380,
     returnY: 420,
     nearDoor: null,
     autoAimTarget: null,
     wizardOpen: false,
+    tajikOpen: false,
+    tajikSecretUnlocked: false,
+    invOpen: false,
+    drivingPriora: false,
+    parkedPriora: { zoneId: "playground_yard", x: 1480, y: 495, facingX: 1 },
+    inv: (() => {
+      try {
+        const raw = localStorage.getItem(INV_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            items: Array.isArray(parsed.items) ? parsed.items : [],
+            helmet: parsed.helmet || null,
+            hasPrioraKey: Boolean(parsed.hasPrioraKey),
+          };
+        }
+      } catch (_) {}
+      return { items: [], helmet: null, hasPrioraKey: false };
+    })(),
     bratvaOwned: (() => {
       try { return localStorage.getItem(SKILL_BRATVA_KEY) === "1"; } catch (_) { return false; }
     })(),
+    litBossDefeated: (() => {
+      try {
+        const params = new URLSearchParams(location.search);
+        if (params.get("resetboss") === "1") {
+          localStorage.removeItem(LIT_BOSS_KEY);
+          localStorage.removeItem(LIT_BOSS_RESPAWN_KEY);
+          return false;
+        }
+        return localStorage.getItem(LIT_BOSS_KEY) === "1";
+      } catch (_) { return false; }
+    })(),
+    litBossRespawnAt: (() => {
+      try {
+        const params = new URLSearchParams(location.search);
+        if (params.get("resetboss") === "1") return 0;
+        return Number(localStorage.getItem(LIT_BOSS_RESPAWN_KEY) || 0) || 0;
+      } catch (_) { return 0; }
+    })(),
+    litBoss: null,
+    mangoPuddles: [],
+    bossGrenades: [],
+    bossLaser: null,
+    puddleSlowTimer: 0,
+    puddleDamageCd: 0,
     bratvaCooldown: 0,
     bratvaSummons: [],
     cameraX: 0,
+    camZoom: 1,
+    camFocusX: CANVAS_W * 0.5,
+    camFocusY: CANVAS_H * 0.5,
     shakeTimer: 0,
     shakePower: 0,
     damageFlash: 0,
     bassLevel: 0,
-    follars: Number(localStorage.getItem(STORAGE_KEY) || 0) || 0,
+    follars: (() => {
+      let val = Number(localStorage.getItem(STORAGE_KEY) || 0) || 0;
+      try {
+        const params = new URLSearchParams(location.search);
+        const give = Number(params.get("give"));
+        if (Number.isFinite(give) && give > 0) {
+          val += Math.floor(give);
+          localStorage.setItem(STORAGE_KEY, String(val));
+          params.delete("give");
+          const cleanUrl = location.pathname + (params.toString() ? "?" + params.toString() : "");
+          history.replaceState(null, "", cleanUrl);
+        }
+      } catch (_) {}
+      return val;
+    })(),
 
     player: {
       x: 200,
@@ -741,8 +1067,285 @@
     },
   };
 
+  const BOSS_DIALOG_LINES = [
+    "Литвин Король LitEnergy: Еще 1 муринский глупец решил попробовать победить меня, что бы пройти в заветные мытищи где царствует мир и покой",
+    "Ну попробуй раз уж пришел",
+  ];
+
+  const BOSS_CAN_REVEALS = [
+    { key: "blueberry", label: "BLUEBERRY", t: 0.15, dx: 112, dy: -138 },
+    { key: "granat", label: "GRANAT", t: 2.43, dx: 138, dy: -74 },
+    { key: "mango", label: "MANGO COCONUT", t: 5.03, dx: 108, dy: -14 },
+    { key: "cola", label: "COLA", t: 7.50, dx: -108, dy: -14 },
+    { key: "peach", label: "PEACH", t: 10.10, dx: -138, dy: -74 },
+    { key: "strawberry", label: "STRAWBERRY", t: 12.70, dx: -112, dy: -138 },
+    { key: "original", label: "ORIGINAL", t: 15.36, dx: 0, dy: -184 },
+  ];
+
+  function isBossCutsceneLocked() {
+    const b = state.litBoss;
+    return !!(
+      b &&
+      state.zoneId === "lit_arena" &&
+      b.hp > 0 &&
+      (b.stage === "pending_cam" ||
+        b.stage === "cam_player" ||
+        b.stage === "cam_boss" ||
+        b.stage === "dialog" ||
+        b.stage === "video" ||
+        b.stage === "cans_reveal" ||
+        b.stage === "cans_spin" ||
+        b.stage === "phase2_trans")
+    );
+  }
+
+  function updateBossHUD() {
+    if (!bossBarWrap) return;
+    const b = state.litBoss;
+    const show = state.zoneId === "lit_arena" && b && b.hp > 0 && b.stage === "fight";
+    bossBarWrap.classList.toggle("hidden", !show);
+    if (show) {
+      if (bossNameEl) {
+        bossNameEl.textContent = b.phase === 2 ? "👑 КОРОЛЬ LIT ENERGY • ФАЗА 2 (БРОНЯ)" : "🛡️ ЛИТВИН • КОРОЛЬ LIT ENERGY";
+      }
+      const pct = Math.max(0, Math.min(100, (b.hp / b.maxHp) * 100));
+      if (bossHpFill) bossHpFill.style.width = `${pct}%`;
+      if (bossHpText) bossHpText.textContent = `${Math.ceil(b.hp)}/${b.maxHp}`;
+    }
+  }
+
+  function showBossDialogStep(step) {
+    if (!state.litBoss) return;
+    state.litBoss.stage = "dialog";
+    state.litBoss.dialogStep = step;
+    if (bossDialogPortrait) bossDialogPortrait.src = "assets/litvin_p1.png";
+    if (bossDialogText) bossDialogText.textContent = BOSS_DIALOG_LINES[step] || BOSS_DIALOG_LINES[0];
+    if (bossDialogNext) bossDialogNext.textContent = step === 0 ? "ДАЛЕЕ →" : "НАЧАТЬ БОЙ!";
+    if (bossDialogOverlay) bossDialogOverlay.classList.remove("hidden");
+  }
+
+  function finishBossIntroVideo() {
+    try { litvinIntroVoiceEl.pause(); litvinIntroVoiceEl.currentTime = 0; } catch (_) {}
+    const b = state.litBoss;
+    if (!b || b.stage !== "video") return;
+    b.stage = "cans_reveal";
+    b.stageTimer = 0;
+    b.revealedCount = 0;
+    b.spinAngle = 0;
+    b.spinSpeed = 0;
+    b.spinTimer = 0;
+    b.origTilt = 0;
+    startLitvinMusic(true);
+    updateBossHUD();
+  }
+
+  function startBossIntroVideo() {
+    const b = state.litBoss;
+    if (!b) return;
+    setupLitvinAudioBoost();
+    b.stage = "video";
+    b.stageTimer = 0;
+    b.videoTimer = 0;
+    if (bossDialogOverlay) bossDialogOverlay.classList.add("hidden");
+    try {
+      litvinIntroVoiceEl.currentTime = 0;
+      litvinIntroVoiceEl.volume = settings.voiceVol <= 0.001 ? 0 : Math.min(1, settings.voiceVol);
+      litvinIntroVoiceEl.onended = () => {
+        if (state.litBoss && state.litBoss.stage === "video") finishBossIntroVideo();
+      };
+      litvinIntroVoiceEl.play().catch(() => {});
+    } catch (_) {}
+  }
+
+  function advanceBossDialog() {
+    const b = state.litBoss;
+    if (!b || b.stage !== "dialog") return;
+    unlockAudio();
+    if (b.dialogStep === 0) {
+      showBossDialogStep(1);
+    } else {
+      startBossIntroVideo();
+    }
+  }
+
+  function enterPhase2Cutscene(b) {
+    setupLitvinAudioBoost();
+    b.phase = 2;
+    b.stage = "phase2_trans";
+    b.stageTimer = 0;
+    b.attackType = null;
+    b.attackStep = 0;
+    b.attackStepTimer = 0;
+    b.attackActiveTimer = 0;
+    b.angryTimer = 0;
+    b.recentDmg = 0;
+    b.canOrbitAlpha = 1;
+    state.bullets = state.bullets.filter((bul) => bul.fromPlayer || bul.remoteFriendly);
+    state.bossGrenades = [];
+    state.bossLaser = null;
+    litvinVibePlaying = true;
+    syncLitvinAudioVolume();
+    state.shakeTimer = 0.45;
+    state.shakePower = 11;
+    state.popups.push({
+      x: b.x,
+      y: b.y - 196,
+      text: "👑 ФАЗА 2 • ВАЙБ И ЧИЛЛ, КАК ЛИТВИН УЧИЛ!",
+      color: "#6ee7b7",
+      age: 0,
+      maxAge: 4.5,
+    });
+    updateBossHUD();
+
+    const finishPhase2 = () => {
+      litvinVibePlaying = false;
+      syncLitvinAudioVolume();
+      if (!state.litBoss || state.litBoss.stage !== "phase2_trans") return;
+      state.litBoss.stage = "fight";
+      state.litBoss.attackCooldown = 0.85;
+      updateBossHUD();
+    };
+
+    try {
+      litvinVibeEl.currentTime = 0;
+      litvinVibeEl.volume = settings.voiceVol <= 0.001 ? 0 : Math.min(1, settings.voiceVol);
+      // Do NOT truncate audio early: wait for full onended ("...кайф и чилл")!
+      litvinVibeEl.onended = finishPhase2;
+      const p = litvinVibeEl.play();
+      if (p && typeof p.catch === "function") {
+        p.catch(() => setTimeout(finishPhase2, 8200));
+      }
+    } catch (_) {
+      setTimeout(finishPhase2, 8200);
+    }
+  }
+
+  function spawnLitBoss(zoneId) {
+    stopLitvinAudio();
+    state.mangoPuddles = [];
+    state.bossGrenades = [];
+    state.bossLaser = null;
+    state.puddleSlowTimer = 0;
+    state.puddleDamageCd = 0;
+    state.camZoom = 1;
+    if (zoneId === "lit_arena" && Date.now() >= state.litBossRespawnAt) {
+      state.litBoss = {
+        x: 900,
+        y: 565,
+        facingX: -1,
+        hp: 2000,
+        maxHp: 2000,
+        armor: 0.42, // Heavy boss armor: incoming damage passes at ~42%
+        phase: 1,
+        stage: "pending_cam",
+        dialogStep: 0,
+        stageTimer: 0,
+        videoTimer: 0,
+        revealedCount: 0,
+        spinAngle: 0,
+        spinSpeed: 0,
+        spinTimer: 0,
+        origTilt: 0,
+        attackType: null,
+        attackStep: 0,
+        attackStepTimer: 0,
+        attackActiveTimer: 0,
+        attackCooldown: 1.1,
+        attackCycleIdx: 0,
+        angryTimer: 0,
+        recentDmg: 0,
+        recentDmgDecay: 0,
+        meleeCooldown: 1.0,
+        hitFlash: 0,
+        shakeTimer: 0,
+        koTimer: 0,
+        koVx: 0,
+        koVy: 0,
+        koAngle: 0,
+        carHitCd: 0,
+      };
+    } else {
+      state.litBoss = null;
+    }
+    updateBossHUD();
+  }
+
+  function damageLitBoss(rawDmg, knockDirX) {
+    const b = state.litBoss;
+    if (!b || b.hp <= 0 || b.koTimer > 0 || b.stage !== "fight") return;
+    const baseHit =
+      rawDmg >= 15
+        ? 62
+        : rawDmg === 3
+        ? 34
+        : rawDmg === 2
+        ? 24
+        : rawDmg === 1
+        ? 14
+        : rawDmg * 12;
+    const armorMul = b.phase === 2 ? 0.38 : b.armor;
+    const dmg = Math.max(2, Math.round(baseHit * armorMul));
+    b.hp = Math.max(0, b.hp - dmg);
+    b.hitFlash = 0.14;
+    b.shakeTimer = 0.18;
+    b.recentDmg += dmg;
+    b.recentDmgDecay = 2.5;
+    if (b.phase === 2 && (b.recentDmg >= 55 || b.hp <= 420)) {
+      b.angryTimer = 2.6;
+      b.recentDmg = 0;
+    }
+
+    state.punchRings.push({ x: b.x, y: b.y - 72, age: 0, maxAge: 0.26 });
+    state.popups.push({
+      x: b.x + (Math.random() - 0.5) * 34,
+      y: b.y - 165,
+      text: `🛡️ -${dmg} HP`,
+      color: b.phase === 2 ? "#f87171" : "#34d399",
+      age: 0,
+      maxAge: 0.65,
+    });
+    updateBossHUD();
+
+    if (b.phase === 1 && b.hp <= 1000 && b.hp > 0) {
+      enterPhase2Cutscene(b);
+      return;
+    }
+
+    if (b.hp <= 0) {
+      b.koTimer = 1.1;
+      b.koVx = (knockDirX >= 0 ? 1 : -1) * 190;
+      b.koVy = -170;
+      b.koAngle = 0;
+      state.bossGrenades = [];
+      state.bossLaser = null;
+      state.mangoPuddles = [];
+      state.bullets = state.bullets.filter((bul) => bul.fromPlayer || bul.remoteFriendly);
+      stopLitvinAudio();
+      state.litBossDefeated = true;
+      state.litBossRespawnAt = Date.now() + LIT_BOSS_RESPAWN_MS;
+      try {
+        localStorage.setItem(LIT_BOSS_KEY, "1");
+        localStorage.setItem(LIT_BOSS_RESPAWN_KEY, String(state.litBossRespawnAt));
+      } catch (_) {}
+      spawnFollarBills(b.x, b.y + 10, 26);
+      sfxCarHorn();
+      state.shakeTimer = 0.55;
+      state.shakePower = 13;
+      state.popups.push({
+        x: b.x, y: b.y - 175,
+        text: "👑 БОСС ПОВЕРЖЕН! РЕСПАВН 60с!",
+        color: "#a7f3d0",
+        age: 0,
+        maxAge: 2.8,
+      });
+      showZoneBanner("МЫТИЩИ ОТКРЫТЫ! ЛИТВИН РЕСПАВНИТСЯ ЧЕРЕЗ 60с");
+      updateBossHUD();
+    }
+  }
+
   function spawnZoneDog(zoneId) {
     stopDogBarkLoop();
+    spawnLitBoss(zoneId);
     const zone = ZONES[zoneId];
     if (!zone.entrances || zone.entrances.length === 0) {
       state.dog = null;
@@ -842,16 +1445,22 @@
     }
     keys.add(e.code);
     if ((e.code === "Space" || e.code === "KeyJ" || e.code === "KeyF" || e.code === "Enter") && !e.repeat) {
+      if (state.litBoss && state.litBoss.stage === "dialog") {
+        advanceBossDialog();
+        return;
+      }
       if (!state.started) startGame();
       else if (state.dead) retryGame();
       else triggerAttack();
+    } else if (e.code === "KeyE" && !e.repeat && state.litBoss && state.litBoss.stage === "dialog") {
+      advanceBossDialog();
     }
   });
 
   window.addEventListener("keyup", (e) => keys.delete(e.code));
 
   canvas.addEventListener("pointerdown", (e) => {
-    if (!state.started || state.dead || state.paused || state.wizardOpen) return;
+    if (!state.started || state.dead || state.paused || state.wizardOpen || state.tajikOpen || state.invOpen) return;
     if (e.pointerType === "mouse") {
       unlockAudio();
       triggerAttack();
@@ -925,6 +1534,9 @@
       for (const tr of prioraTracks) {
         try { if (!tr.paused) tr.pause(); } catch (_) {}
       }
+      pauseLitvinMusic();
+      try { if (!litvinVibeEl.paused) litvinVibeEl.pause(); } catch (_) {}
+      try { if (!litvinIntroVoiceEl.paused) litvinIntroVoiceEl.pause(); } catch (_) {}
     } else {
       if (state.zoneId === "shops_plaza" && prioraMusicPlaying) {
         const tr = prioraTracks[activePrioraTrackIdx];
@@ -932,6 +1544,16 @@
           tr.play().catch(() => {});
           updatePrioraMusicVolume(Math.abs(state.player.x - ZONES.shops_plaza.priora.x));
         }
+      }
+      if (state.litBoss) {
+        if (state.litBoss.stage === "video") {
+          litvinIntroVoiceEl.play().catch(() => {});
+        } else if (state.litBoss.stage === "phase2_trans" && litvinVibePlaying) {
+          litvinVibeEl.play().catch(() => {});
+        } else if (litvinMusicPlaying) {
+          litvinMusicEl.play().catch(() => {});
+        }
+        syncLitvinAudioVolume();
       }
       if (state.dog && state.dog.aggro && state.dog.hp > 0 && !state.dead && state.started) {
         startDogBarkLoop();
@@ -964,7 +1586,7 @@
   }
 
   function openWizardDialog() {
-    if (!state.started || state.dead || state.paused || state.wizardOpen) return;
+    if (!state.started || state.dead || state.paused || state.wizardOpen || state.tajikOpen || state.invOpen) return;
     state.wizardOpen = true;
     syncBratvaHUD();
     if (wizardOverlay) wizardOverlay.classList.remove("hidden");
@@ -1041,11 +1663,224 @@
     syncBratvaHUD();
   }
 
+  function saveInv() {
+    try { localStorage.setItem(INV_KEY, JSON.stringify(state.inv)); } catch (_) {}
+  }
+
+  function addInvItem(item) {
+    if (item.stackable) {
+      const existing = state.inv.items.find((it) => it.id === item.id);
+      if (existing) {
+        existing.qty += item.qty || 1;
+        saveInv();
+        return true;
+      }
+    }
+    if (state.inv.items.length >= 36) return false;
+    state.inv.items.push({ ...item, qty: item.qty || 1 });
+    saveInv();
+    return true;
+  }
+
+  function renderInvPreview() {
+    if (!invPreviewCanvas) return;
+    const pctx = invPreviewCanvas.getContext("2d");
+    const cw = invPreviewCanvas.width;
+    const ch = invPreviewCanvas.height;
+    pctx.clearRect(0, 0, cw, ch);
+    pctx.fillStyle = "#000000";
+    pctx.fillRect(0, 0, cw, ch);
+
+    const img = sprites.mellIdle;
+    const drawH = 128;
+    const drawW = img.complete && img.naturalWidth ? (img.naturalWidth / img.naturalHeight) * drawH : 54;
+    const cx = cw / 2;
+    const baseY = ch - 12;
+    if (img.complete && img.naturalWidth > 0) {
+      pctx.drawImage(img, cx - drawW / 2, baseY - drawH, drawW, drawH);
+    }
+    if (state.inv.helmet === "bucket" && sprites.bucket.complete && sprites.bucket.naturalWidth > 0) {
+      const bw = 46;
+      const bh = 44;
+      pctx.save();
+      pctx.translate(cx, baseY - drawH + 22);
+      pctx.rotate(Math.PI);
+      pctx.drawImage(sprites.bucket, -bw / 2, -bh / 2, bw, bh);
+      pctx.restore();
+    }
+  }
+
+  function renderInventory() {
+    if (mcArmorStat) {
+      mcArmorStat.textContent = state.inv.helmet === "bucket" ? "🛡️ Броня: 20% (Ведро)" : "🛡️ Броня: 0%";
+    }
+    if (mcKeyStat) {
+      mcKeyStat.textContent = state.inv.hasPrioraKey ? "🗝️ Ключ Приоры: ЕСТЬ" : "🗝️ Ключ Приоры: Нет";
+    }
+    if (invHelmetSlot) {
+      if (state.inv.helmet === "bucket") {
+        invHelmetSlot.innerHTML = `<img src="assets/bucket.png" class="flip-y" alt="Ведро" />`;
+      } else {
+        invHelmetSlot.innerHTML = `<span class="mc-placeholder">🪖</span>`;
+      }
+    }
+
+    const fillGrid = (container, offset, count) => {
+      if (!container) return;
+      container.innerHTML = "";
+      for (let i = 0; i < count; i++) {
+        const idx = offset + i;
+        const it = state.inv.items[idx];
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "mc-slot";
+        if (it) {
+          btn.title = it.name;
+          if (it.id === "bucket") {
+            btn.innerHTML = `<img src="assets/bucket.png" class="flip-y" alt="Ведро" />`;
+          } else {
+            btn.innerHTML = `<span class="mc-slot-icon">${it.emoji || "📦"}</span>${it.qty > 1 ? `<span class="mc-slot-qty">${it.qty}</span>` : ""}`;
+          }
+          btn.addEventListener("click", () => {
+            if (it.id === "bucket") {
+              if (state.inv.helmet === "bucket") {
+                state.inv.helmet = null;
+              } else {
+                state.inv.helmet = "bucket";
+                state.inv.items.splice(idx, 1);
+              }
+              saveInv();
+              renderInventory();
+            } else if (it.heal) {
+              if (state.player.hp >= state.player.maxHp) return;
+              state.player.hp = Math.min(state.player.maxHp, state.player.hp + it.heal);
+              updateHpHUD();
+              sfxBillPickup();
+              it.qty -= 1;
+              if (it.qty <= 0) state.inv.items.splice(idx, 1);
+              saveInv();
+              renderInventory();
+            }
+          });
+        }
+        container.appendChild(btn);
+      }
+    };
+    fillGrid(mcInvGrid, 0, 27);
+    fillGrid(mcHotbarGrid, 27, 9);
+    renderInvPreview();
+  }
+
+  function openInventory() {
+    if (!state.started || state.dead || state.paused || state.wizardOpen || state.tajikOpen) return;
+    state.invOpen = true;
+    renderInventory();
+    if (inventoryOverlay) inventoryOverlay.classList.remove("hidden");
+  }
+
+  function closeInventory() {
+    state.invOpen = false;
+    if (inventoryOverlay) inventoryOverlay.classList.add("hidden");
+  }
+
+  function renderTajikShop() {
+    if (tajikShopGrid) {
+      tajikShopGrid.innerHTML = "";
+      for (const v of VEGGIE_CATALOG) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "tajik-item";
+        btn.innerHTML = `
+          <span class="item-emoji">${v.emoji}</span>
+          <div>
+            <div class="item-title">${v.name}</div>
+            <div class="item-desc">+${v.heal} HP в инвентаре</div>
+          </div>
+          <span class="item-price">${v.price} $F</span>
+        `;
+        btn.addEventListener("click", () => {
+          if (state.follars < v.price) {
+            if (tajikSpeechEl) tajikSpeechEl.textContent = `«Э, денег нету, брат! Иди фоллары собери, потом приходи, брат!»`;
+            return;
+          }
+          if (!addInvItem({ id: v.id, name: v.name, emoji: v.emoji, heal: v.heal, stackable: true, qty: 1 })) {
+            if (tajikSpeechEl) tajikSpeechEl.textContent = `«Рюкзак полный, брат! Съешь что-нибудь сначала, брат!»`;
+            return;
+          }
+          state.follars -= v.price;
+          try { localStorage.setItem(STORAGE_KEY, String(state.follars)); } catch (_) {}
+          updateFollarsHUD(false);
+          sfxBillPickup();
+          if (tajikSpeechEl) tajikSpeechEl.textContent = `«Держи свежий ${v.name}, брат! Кушай на здоровье, брат!»`;
+        });
+        tajikShopGrid.appendChild(btn);
+      }
+    }
+    if (tajikSecretShop) {
+      tajikSecretShop.classList.toggle("hidden", !state.tajikSecretUnlocked);
+    }
+    if (buyBucketBtn) {
+      const ownedBucket = state.inv.helmet === "bucket" || state.inv.items.some((it) => it.id === "bucket");
+      buyBucketBtn.disabled = ownedBucket;
+      buyBucketBtn.querySelector(".item-price").textContent = ownedBucket ? "КУПЛЕНО ✓" : "2 000 $F";
+    }
+    if (buyKeyBtn) {
+      buyKeyBtn.disabled = state.inv.hasPrioraKey;
+      buyKeyBtn.querySelector(".item-price").textContent = state.inv.hasPrioraKey ? "КУПЛЕНО ✓" : "40 000 $F";
+    }
+  }
+
+  function openTajikDialog() {
+    if (!state.started || state.dead || state.paused || state.wizardOpen || state.invOpen) return;
+    state.tajikOpen = true;
+    state.tajikSecretUnlocked = false;
+    if (tajikPortraitEl) tajikPortraitEl.src = "assets/tajik_idle.png";
+    if (tajikSpeechEl) {
+      tajikSpeechEl.textContent =
+        "«Салам алейкум, брат! Захади, сматри, у меня всё самый свежий с грядки, брат! Дыня, агурцы, памидор, морковка, капуста, лук, картошка — бери любой, брат!»";
+    }
+    renderTajikShop();
+    if (tajikOverlay) tajikOverlay.classList.remove("hidden");
+  }
+
+  function closeTajikDialog() {
+    state.tajikOpen = false;
+    if (tajikOverlay) tajikOverlay.classList.add("hidden");
+  }
+
   function triggerDoorInteract() {
-    if (!state.started || state.dead || state.paused || state.wizardOpen || state.transition.active || !state.nearDoor) return;
+    if (!state.started || state.dead || state.paused || state.wizardOpen || state.tajikOpen || state.invOpen || state.transition.active || !state.nearDoor) return;
     const d = state.nearDoor;
     if (d.action === "talk_wizard") {
       openWizardDialog();
+    } else if (d.action === "talk_tajik") {
+      openTajikDialog();
+    } else if (d.action === "toggle_priora") {
+      if (!state.inv.hasPrioraKey) {
+        state.popups.push({ x: state.player.x, y: state.player.y - 125, text: "🔒 НУЖЕН КЛЮЧ ОТ ПРИОРЫ!", color: "#f87171", age: 0, maxAge: 1.2 });
+        return;
+      }
+      if (!state.drivingPriora) {
+        state.drivingPriora = true;
+        state.player.x = state.parkedPriora.x;
+        state.player.y = state.parkedPriora.y;
+        state.player.facingX = state.parkedPriora.facingX || 1;
+        sfxCarHorn();
+      } else {
+        state.drivingPriora = false;
+        state.parkedPriora = {
+          zoneId: state.zoneId,
+          x: state.player.x,
+          y: state.player.y,
+          facingX: state.player.facingX >= 0 ? 1 : -1,
+        };
+        sfxBillPickup();
+      }
+      state.popups.push({
+        x: state.player.x, y: state.player.y - 135,
+        text: state.drivingPriora ? "🚗 ПОГНАЛИ НА ПРИОРЕ!" : "ВЫШЕЛ ИЗ ПРИОРЫ",
+        color: "#bef264", age: 0, maxAge: 1.0,
+      });
     } else if (d.action === "enter_entrance") {
       state.returnZone = state.zoneId;
       state.returnX = d.x;
@@ -1081,15 +1916,19 @@
       setPaused(false);
       stopDogBarkLoop();
       stopPrioraMusic();
+      stopLitvinAudio();
       state.started = false;
       state.zoneId = "yard1";
+      state.litBoss = null;
       state.player.x = 200;
       state.player.y = 520;
       state.player.hp = state.player.maxHp;
       updateHpHUD();
+      updateBossHUD();
       startOverlay.classList.remove("hidden");
     });
   }
+  if (bossDialogNext) bossDialogNext.addEventListener("click", advanceBossDialog);
   if (interactBtn) {
     interactBtn.addEventListener("pointerdown", (e) => {
       e.preventDefault();
@@ -1107,6 +1946,7 @@
       if (state.zoneId === "shops_plaza" && ZONES.shops_plaza.priora) {
         updatePrioraMusicVolume(Math.abs(state.player.x - ZONES.shops_plaza.priora.x));
       }
+      syncLitvinAudioVolume();
     });
   }
   if (volSfxEl) {
@@ -1121,6 +1961,7 @@
       settings.voiceVol = Number(volVoiceEl.value) / 100;
       saveSettings();
       syncSettingsUI();
+      syncLitvinAudioVolume();
     });
   }
   if (autoAimChk) {
@@ -1141,6 +1982,72 @@
   }
   if (buyBratvaBtn) buyBratvaBtn.addEventListener("click", buyBratvaSkill);
   if (closeWizardBtn) closeWizardBtn.addEventListener("click", closeWizardDialog);
+  if (closeTajikBtn) closeTajikBtn.addEventListener("click", closeTajikDialog);
+  if (closeInvBtn) closeInvBtn.addEventListener("click", closeInventory);
+  if (invBtn) {
+    invBtn.addEventListener("click", () => {
+      if (state.invOpen) closeInventory();
+      else openInventory();
+    });
+  }
+  if (invHelmetSlot) {
+    invHelmetSlot.addEventListener("click", () => {
+      if (state.inv.helmet === "bucket") {
+        if (addInvItem({ id: "bucket", name: "Ведро на голову", stackable: false, qty: 1 })) {
+          state.inv.helmet = null;
+          saveInv();
+          renderInventory();
+        }
+      }
+    });
+  }
+  if (tajikHandHotspot) {
+    tajikHandHotspot.addEventListener("click", () => {
+      if (state.tajikSecretUnlocked) return;
+      state.tajikSecretUnlocked = true;
+      if (tajikPortraitEl) tajikPortraitEl.src = "assets/tajik_thumb.png";
+      if (tajikSpeechEl) {
+        tajikSpeechEl.textContent =
+          "«Ты что, понял шифр, брат?! Красавчик, брат! Раз так — магу продать тебе секретный товар, брат!»";
+      }
+      renderTajikShop();
+    });
+  }
+  if (buyBucketBtn) {
+    buyBucketBtn.addEventListener("click", () => {
+      if (state.inv.helmet === "bucket" || state.inv.items.some((it) => it.id === "bucket")) return;
+      if (state.follars < 2000) {
+        if (tajikSpeechEl) tajikSpeechEl.textContent = "«2 000 фолларов надо на ведро, брат! Не хватает, брат!»";
+        return;
+      }
+      state.follars -= 2000;
+      state.inv.helmet = "bucket";
+      saveInv();
+      try { localStorage.setItem(STORAGE_KEY, String(state.follars)); } catch (_) {}
+      updateFollarsHUD(false);
+      sfxBillPickup();
+      if (tajikSpeechEl) tajikSpeechEl.textContent = "«Держи крепкое ведро, брат! Надевай на голову — минус 20% урона даёт, брат!»";
+      renderTajikShop();
+    });
+  }
+  if (buyKeyBtn) {
+    buyKeyBtn.addEventListener("click", () => {
+      if (state.inv.hasPrioraKey) return;
+      if (state.follars < 40000) {
+        if (tajikSpeechEl) tajikSpeechEl.textContent = "«Ключ от чёткой Приоры стоит 40 000 фолларов, брат! Копи, брат!»";
+        return;
+      }
+      state.follars -= 40000;
+      state.inv.hasPrioraKey = true;
+      addInvItem({ id: "priora_key", name: "Ключ от Приоры", emoji: "🗝️", stackable: false, qty: 1 });
+      saveInv();
+      try { localStorage.setItem(STORAGE_KEY, String(state.follars)); } catch (_) {}
+      updateFollarsHUD(false);
+      sfxBillPickup();
+      if (tajikSpeechEl) tajikSpeechEl.textContent = "«Ключ твой, брат! Иди в тупик к подъезду 555 — там посередине арка во двор, за ней Приора, брат!»";
+      renderTajikShop();
+    });
+  }
 
   window.addEventListener("keydown", (e) => {
     const tag = document.activeElement && document.activeElement.tagName;
@@ -1152,8 +2059,14 @@
       return;
     }
     if (e.code === "Escape" || e.code === "KeyP") {
-      if (state.wizardOpen) closeWizardDialog();
+      if (state.tajikOpen) closeTajikDialog();
+      else if (state.invOpen) closeInventory();
+      else if (state.wizardOpen) closeWizardDialog();
       else if (state.started && !state.dead) setPaused(!state.paused);
+    } else if (e.code === "KeyI" || e.code === "Tab") {
+      e.preventDefault();
+      if (state.invOpen) closeInventory();
+      else openInventory();
     } else if (e.code === "KeyE") {
       triggerDoorInteract();
     } else if (e.code === "KeyQ" && !e.repeat) {
@@ -1393,6 +2306,9 @@
     state.bills = [];
     state.bullets = [];
     state.popups = [];
+    state.mangoPuddles = [];
+    state.bossGrenades = [];
+    state.bossLaser = null;
     gameoverOverlay.classList.add("hidden");
     updateHpHUD();
     spawnZoneDog(state.zoneId);
@@ -1413,6 +2329,13 @@
           bestDist = d;
           best = { x: g.x, y: g.y - 46, kind: "guy" };
         }
+      }
+    }
+    if (state.litBoss && state.litBoss.hp > 0 && state.litBoss.koTimer <= 0) {
+      const d = Math.hypot(state.litBoss.x - p.x, state.litBoss.y - 68 - (p.y - 68));
+      if (d < bestDist) {
+        bestDist = d;
+        best = { x: state.litBoss.x, y: state.litBoss.y - 68, kind: "boss" };
       }
     }
     if (state.dog && state.dog.hp > 0 && state.dog.koTimer <= 0) {
@@ -1438,7 +2361,14 @@
 
   function triggerAttack() {
     const p = state.player;
-    if (state.transition.active || state.dead || state.paused || p.attackCooldown > 0) return;
+    if (state.transition.active || state.dead || state.paused || state.wizardOpen || state.tajikOpen || state.invOpen || isBossCutsceneLocked() || p.attackCooldown > 0) return;
+
+    if (state.drivingPriora) {
+      p.attackCooldown = 0.45;
+      sfxCarHorn();
+      state.popups.push({ x: p.x, y: p.y - 120, text: "БИ-БИП!", color: "#fef08a", age: 0, maxAge: 0.55 });
+      return;
+    }
 
     // If holding PM or AK with ammo > 0: shoot with strict 0.5s cooldown from exact muzzle tip!
     if ((p.weapon === "pm" || p.weapon === "ak") && p.ammo > 0) {
@@ -1656,7 +2586,8 @@
   function damagePlayer(amount, label) {
     const p = state.player;
     if (state.dead) return;
-    p.hp = Math.max(0, p.hp - amount);
+    const dmgFinal = state.inv.helmet === "bucket" ? Math.max(1, Math.round(amount * 0.8)) : amount;
+    p.hp = Math.max(0, p.hp - dmgFinal);
     p.regenDelay = 2.6;
     state.damageFlash = 0.85;
     state.shakeTimer = 0.2;
@@ -1675,7 +2606,12 @@
       state.dead = true;
       stopDogBarkLoop();
       stopPrioraMusic();
-      gameoverTitleEl.textContent = label.includes("КУСЬ") ? "ЗАГРЫЗЛА СОБАКА" : "ПОДСТРЕЛИЛИ У ПРИОРЫ";
+      stopLitvinAudio();
+      gameoverTitleEl.textContent = label.includes("КУСЬ")
+        ? "ЗАГРЫЗЛА СОБАКА"
+        : state.zoneId === "lit_arena"
+        ? "ПОВЕРЖЕН КОРОЛЁМ LIT ENERGY"
+        : "ПОДСТРЕЛИЛИ У ПРИОРЫ";
       gameoverStatsEl.textContent = `Собранные Фоллары: ${state.follars} F$`;
       gameoverOverlay.classList.remove("hidden");
     }
@@ -1722,6 +2658,13 @@
       }
     }
 
+    if (state.litBoss && state.litBoss.hp > 0 && state.litBoss.koTimer <= 0) {
+      if (Math.hypot(hitX - state.litBoss.x, hitY - (state.litBoss.y - 60)) <= hitRadius + 28) {
+        hitSomething = true;
+        damageLitBoss(meleeDmg, nx);
+      }
+    }
+
     if (hitSomething) {
       p.hitApplied = true;
       if (p.weapon === "hammer" && p.ammo > 0) {
@@ -1736,6 +2679,7 @@
     if (state.transition.active) return;
     stopDogBarkLoop();
     stopPrioraMusic();
+    stopLitvinAudio();
     sfxTransition();
     state.transition = {
       active: true,
@@ -1750,7 +2694,8 @@
   function resolveCollisions(px, py) {
     const zone = ZONES[state.zoneId];
     let x = Math.max(28, Math.min(zone.width - 28, px));
-    let y = Math.max(365, Math.min(682, py));
+    const minY = zone.interior === "lit_arena" ? 452 : 365;
+    let y = Math.max(minY, Math.min(682, py));
 
     for (const b of zone.benches) {
       const left = b.x - b.w * 0.48 - 16;
@@ -1787,6 +2732,27 @@
         else x = right;
       }
     }
+    // EblanShop display fridge & stall colliders
+    if (zone.interior === "eblan_shop") {
+      const boxes = [
+        { left: 195, right: 615, top: 455, bottom: 605 },
+        { left: 775, right: 1185, top: 435, bottom: 510 },
+      ];
+      for (const box of boxes) {
+        if (x > box.left && x < box.right && y > box.top && y < box.bottom) {
+          const dLeft = Math.abs(x - box.left);
+          const dRight = Math.abs(box.right - x);
+          const dTop = Math.abs(y - box.top);
+          const dBot = Math.abs(box.bottom - y);
+          const m = Math.min(dLeft, dRight, dTop, dBot);
+          if (m === dBot) y = box.bottom;
+          else if (m === dTop) y = box.top;
+          else if (m === dLeft) x = box.left;
+          else x = box.right;
+        }
+      }
+    }
+
     return { x, y };
   }
 
@@ -1805,7 +2771,7 @@
       if (s.x > CANVAS_W) s.x -= CANVAS_W;
     }
 
-    if (!state.started || state.dead || state.paused || state.wizardOpen) return;
+    if (!state.started || state.dead || state.paused || state.wizardOpen || state.tajikOpen || state.invOpen) return;
 
     // Fade-to-black zone transition
     if (state.transition.active) {
@@ -1813,6 +2779,8 @@
       if (tr.phase === "out") {
         tr.alpha = Math.min(1, tr.alpha + dt * 3.4);
         if (tr.alpha >= 1) {
+          const prevZoneId = state.zoneId;
+          const prevX = state.player.x;
           state.zoneId = tr.targetZone;
           state.player.x = tr.spawnX;
           state.player.y = tr.spawnY;
@@ -1822,6 +2790,21 @@
           state.popups = [];
           state.punchRings = [];
           const newZone = ZONES[state.zoneId];
+          if (state.drivingPriora) {
+            if (newZone.interior) {
+              state.drivingPriora = false;
+              state.parkedPriora = {
+                zoneId: prevZoneId,
+                x: prevX,
+                y: 445,
+                facingX: state.player.facingX >= 0 ? 1 : -1,
+              };
+            } else {
+              state.parkedPriora.zoneId = state.zoneId;
+              state.parkedPriora.x = state.player.x;
+              state.parkedPriora.y = state.player.y;
+            }
+          }
           state.cameraX = Math.max(0, Math.min(newZone.width - CANVAS_W, state.player.x - CANVAS_W * 0.5));
           for (let bi = 0; bi < state.bratvaSummons.length; bi++) {
             state.bratvaSummons[bi].x = Math.max(40, Math.min(newZone.width - 40, state.player.x + (bi - 1) * 60));
@@ -1841,20 +2824,39 @@
     }
 
     const p = state.player;
+    // Respawn Litvin automatically when 60s cooldown finishes
+    if (state.zoneId === "lit_arena" && !state.litBoss && !state.transition.active && Date.now() >= state.litBossRespawnAt) {
+      spawnLitBoss("lit_arena");
+    }
+    if (state.litBoss && state.litBoss.stage === "pending_cam" && !state.transition.active) {
+      state.litBoss.stage = "cam_player";
+      state.litBoss.stageTimer = 0;
+    }
+    const bossLocked = isBossCutsceneLocked();
+
     let mx = joy.dx;
     let my = joy.dy;
     if (keys.has("KeyA") || keys.has("ArrowLeft")) mx -= 1;
     if (keys.has("KeyD") || keys.has("ArrowRight")) mx += 1;
     if (keys.has("KeyW") || keys.has("ArrowUp")) my -= 1;
     if (keys.has("KeyS") || keys.has("ArrowDown")) my += 1;
+    if (bossLocked) {
+      mx = 0;
+      my = 0;
+    }
+
+    if (state.puddleSlowTimer > 0) state.puddleSlowTimer = Math.max(0, state.puddleSlowTimer - dt);
+    if (state.puddleDamageCd > 0) state.puddleDamageCd = Math.max(0, state.puddleDamageCd - dt);
 
     const mag = Math.hypot(mx, my);
-    if (mag > 0.05 && !state.transition.active) {
+    if (mag > 0.05 && !state.transition.active && !bossLocked) {
       const clampedMag = Math.min(1, mag);
       const nx = (mx / mag) * clampedMag;
       const ny = (my / mag) * clampedMag;
-      p.vx = nx * p.speed;
-      p.vy = ny * p.speed;
+      const slowMul = state.puddleSlowTimer > 0 ? 0.6 : 1.0;
+      const spd = (state.drivingPriora ? 510 : p.speed) * slowMul;
+      p.vx = nx * spd;
+      p.vy = ny * spd;
       p.facingX = nx;
       p.facingY = ny;
       p.isMoving = true;
@@ -1862,10 +2864,71 @@
       const res = resolveCollisions(p.x + p.vx * dt, p.y + p.vy * dt);
       p.x = res.x;
       p.y = res.y;
+      if (state.drivingPriora) {
+        state.parkedPriora.zoneId = state.zoneId;
+        state.parkedPriora.x = p.x;
+        state.parkedPriora.y = p.y;
+        state.parkedPriora.facingX = p.facingX >= 0 ? 1 : -1;
+      }
     } else {
       p.vx = 0;
       p.vy = 0;
       p.isMoving = false;
+    }
+
+    // Driving Priora ramming: run over EVERY enemy on the map except real players (and own bratva)!
+    if (state.drivingPriora) {
+      const movingFast = Math.hypot(p.vx, p.vy) > 40;
+      const ramDir = (p.facingX || 1) >= 0 ? 1 : -1;
+      for (const g of zone.guys) {
+        if (g.carHitCd > 0) g.carHitCd = Math.max(0, g.carHitCd - dt);
+        if (movingFast && g.hp > 0 && g.koTimer <= 0 && (!g.carHitCd || g.carHitCd <= 0)) {
+          if (Math.abs(g.x - p.x) <= 155 && Math.abs(g.y - p.y) <= 56) {
+            g.carHitCd = 0.55;
+            g.x = Math.max(40, Math.min(zone.width - 40, g.x + ramDir * 48));
+            damageGuy(g, 14, ramDir);
+            sfxBite();
+            state.popups.push({ x: g.x, y: g.y - 138, text: "💥 СБИЛ НА ПРИОРЕ!", color: "#f97316", age: 0, maxAge: 0.7 });
+          }
+        }
+      }
+      if (state.dog) {
+        if (state.dog.carHitCd > 0) state.dog.carHitCd = Math.max(0, state.dog.carHitCd - dt);
+        if (movingFast && state.dog.hp > 0 && state.dog.koTimer <= 0 && (!state.dog.carHitCd || state.dog.carHitCd <= 0)) {
+          if (Math.abs(state.dog.x - p.x) <= 155 && Math.abs(state.dog.y - p.y) <= 54) {
+            state.dog.carHitCd = 0.55;
+            damageDog(state.dog, 12, ramDir, 0);
+            sfxBite();
+            state.popups.push({ x: state.dog.x, y: state.dog.y - 84, text: "💥 СБИЛ!", color: "#f97316", age: 0, maxAge: 0.65 });
+          }
+        }
+      }
+      if (state.litBoss) {
+        if (state.litBoss.carHitCd > 0) state.litBoss.carHitCd = Math.max(0, state.litBoss.carHitCd - dt);
+        if (movingFast && state.litBoss.hp > 0 && state.litBoss.koTimer <= 0 && (!state.litBoss.carHitCd || state.litBoss.carHitCd <= 0)) {
+          if (Math.abs(state.litBoss.x - p.x) <= 165 && Math.abs(state.litBoss.y - p.y) <= 62) {
+            state.litBoss.carHitCd = 0.55;
+            damageLitBoss(18, ramDir);
+            sfxBite();
+            state.popups.push({ x: state.litBoss.x, y: state.litBoss.y - 165, text: "💥 ТАРАН БОССА!", color: "#34d399", age: 0, maxAge: 0.75 });
+          }
+        }
+      }
+      for (const bench of zone.benches) {
+        for (const bk of bench.occupants) {
+          if (bk.carHitCd > 0) bk.carHitCd = Math.max(0, bk.carHitCd - dt);
+          if (movingFast && bk.hp > 0 && bk.koTimer <= 0 && (!bk.carHitCd || bk.carHitCd <= 0)) {
+            const bx = bench.x + bk.offsetX;
+            const by = bench.y + 16;
+            if (Math.abs(bx - p.x) <= 155 && Math.abs(by - p.y) <= 58) {
+              bk.carHitCd = 0.55;
+              damageBabka(bk, bench, 12, ramDir);
+              sfxBite();
+              state.popups.push({ x: bx, y: bench.y - 80, text: "💥 СБИЛ!", color: "#f97316", age: 0, maxAge: 0.65 });
+            }
+          }
+        }
+      }
     }
 
     // Priora distance volume & bass shake
@@ -1902,14 +2965,39 @@
       p.aimAngle = Math.atan2(p.facingY, p.facingX);
     }
 
-    // Door & Wizard NPC proximity detection
+    // Door, Wizard, Tajik & Secret Priora proximity detection
     state.nearDoor = null;
     if (!state.transition.active) {
-      if (zone.wizard && Math.hypot(p.x - zone.wizard.x, p.y - (zone.wizard.y + 18)) < 105) {
+      const pp = state.parkedPriora;
+      if (state.drivingPriora) {
+        // Priority: allow entering street arch or exiting Priora!
+        let archDoor = null;
+        if (zone.doors && zone.doors.length > 0) {
+          for (const d of zone.doors) {
+            if (d.targetZone === "playground_yard" || d.targetZone === "fog_alley" || d.targetZone === "mytishchi") {
+              if (Math.hypot(p.x - d.x, p.y - d.y) < 120) {
+                archDoor = d;
+                break;
+              }
+            }
+          }
+        }
+        state.nearDoor = archDoor || { x: p.x, y: p.y, label: "ВЫЙТИ ИЗ ПРИОРЫ", action: "toggle_priora" };
+      } else if (zone.tajik && Math.hypot(p.x - zone.tajik.x, p.y - zone.tajik.y) < 165) {
+        state.nearDoor = { x: zone.tajik.x, y: zone.tajik.y, label: "ПОГОВОРИТЬ С ТАДЖИКОМ", action: "talk_tajik" };
+      } else if (pp.zoneId === state.zoneId && Math.hypot(p.x - pp.x, p.y - pp.y) < 155) {
+        state.nearDoor = {
+          x: pp.x,
+          y: pp.y,
+          label: state.inv.hasPrioraKey ? "СЕСТЬ В ПРИОРУ" : "ПРИОРА (НУЖЕН КЛЮЧ)",
+          action: "toggle_priora",
+        };
+      } else if (zone.wizard && Math.hypot(p.x - zone.wizard.x, p.y - (zone.wizard.y + 18)) < 105) {
         state.nearDoor = { x: zone.wizard.x, y: zone.wizard.y, label: "ПОГОВОРИТЬ С ДЕДОМ", action: "talk_wizard" };
       } else if (zone.doors && zone.doors.length > 0) {
         for (const d of zone.doors) {
-          if (Math.hypot(p.x - d.x, p.y - d.y) < 95) {
+          if (d.requiresBoss && !state.litBossDefeated) continue;
+          if (Math.hypot(p.x - d.x, p.y - d.y) < 105) {
             state.nearDoor = d;
             break;
           }
@@ -1926,7 +3014,14 @@
     if (interactBtn) {
       if (state.nearDoor) {
         interactBtn.classList.remove("hidden");
-        const ico = state.nearDoor.action === "talk_wizard" ? "🧙" : "🚪";
+        const ico =
+          state.nearDoor.action === "talk_wizard"
+            ? "🧙"
+            : state.nearDoor.action === "talk_tajik"
+            ? "🥬"
+            : state.nearDoor.action === "toggle_priora"
+            ? "🚗"
+            : "🚪";
         interactBtn.textContent = `${ico} ${state.nearDoor.label} (E)`;
       } else {
         interactBtn.classList.add("hidden");
@@ -1959,6 +3054,13 @@
             targetDist = d;
             target = { kind: "guy", ref: g, x: g.x, y: g.y };
           }
+        }
+      }
+      if (state.litBoss && state.litBoss.hp > 0 && state.litBoss.koTimer <= 0) {
+        const d = Math.hypot(state.litBoss.x - b.x, state.litBoss.y - b.y);
+        if (d < targetDist) {
+          targetDist = d;
+          target = { kind: "boss", ref: state.litBoss, x: state.litBoss.x, y: state.litBoss.y };
         }
       }
       if (state.dog && state.dog.hp > 0 && state.dog.koTimer <= 0) {
@@ -1994,11 +3096,12 @@
           b.x = Math.max(36, Math.min(zone.width - 36, b.x + (dx / dist) * spd * dt));
           b.y = Math.max(375, Math.min(675, b.y + (dy / dist) * spd * dt));
         }
-        if (dist <= 62 && b.hitCooldown <= 0) {
+        if (dist <= 62 && b.hitCooldown <= 0 && !bossLocked) {
           b.hitCooldown = 2.0; // Strictly 2 seconds cooldown per hit!
           b.attackFlash = 0.22;
           const kdir = dx >= 0 ? 1 : -1;
           if (target.kind === "guy") damageGuy(target.ref, 3, kdir);
+          else if (target.kind === "boss") damageLitBoss(3, kdir);
           else if (target.kind === "dog") damageDog(target.ref, 3, kdir, dy >= 0 ? 1 : -1);
           else if (target.kind === "babka") damageBabka(target.ref, target.bench, 3, kdir);
           state.popups.push({
@@ -2035,15 +3138,456 @@
       }
     }
 
-    const targetCamX = Math.max(0, Math.min(zone.width - CANVAS_W, p.x - CANVAS_W * 0.48));
+    let targetCamX = Math.max(0, Math.min(zone.width - CANVAS_W, p.x - CANVAS_W * 0.48));
+    let targetZoom = 1.0;
+    let targetFocusX = CANVAS_W * 0.5;
+    let targetFocusY = CANVAS_H * 0.5;
+    if (state.litBoss && state.zoneId === "lit_arena" && state.litBoss.hp > 0) {
+      const bs = state.litBoss.stage;
+      if (bs === "cam_player") {
+        targetCamX = 0;
+        targetZoom = 1.42;
+        targetFocusX = p.x;
+        targetFocusY = p.y - 78;
+      } else if (
+        bs === "cam_boss" ||
+        bs === "dialog" ||
+        bs === "video" ||
+        bs === "cans_reveal" ||
+        bs === "cans_spin" ||
+        bs === "phase2_trans"
+      ) {
+        targetCamX = Math.max(0, Math.min(zone.width - CANVAS_W, state.litBoss.x - CANVAS_W * 0.5));
+        targetZoom =
+          bs === "phase2_trans"
+            ? 1.48
+            : bs === "video"
+            ? 1.52
+            : bs === "cans_reveal" || bs === "cans_spin"
+            ? 1.24
+            : 1.42;
+        targetFocusX = state.litBoss.x;
+        targetFocusY = state.litBoss.y - 102;
+      }
+    }
     state.cameraX += (targetCamX - state.cameraX) * Math.min(1, dt * 8);
+    state.camZoom += (targetZoom - state.camZoom) * Math.min(1, dt * 4.2);
+    state.camFocusX += (targetFocusX - state.camFocusX) * Math.min(1, dt * 4.8);
+    state.camFocusY += (targetFocusY - state.camFocusY) * Math.min(1, dt * 4.8);
 
     if (!state.transition.active) {
       for (const ex of zone.exits) {
+        if (ex.requiresBoss && !state.litBossDefeated) continue;
         if (p.x >= ex.x && p.x <= ex.x + ex.w && p.y >= ex.y && p.y <= ex.y + ex.h) {
           startTransition(ex);
           break;
         }
+      }
+    }
+
+    // King Lit Energy Boss AI (Cutscene -> Phase 1 -> 700 HP Vibe Phase 2)
+    if (state.litBoss) {
+      const boss = state.litBoss;
+      if (boss.hitFlash > 0) boss.hitFlash = Math.max(0, boss.hitFlash - dt);
+      if (boss.shakeTimer > 0) boss.shakeTimer = Math.max(0, boss.shakeTimer - dt);
+      if (boss.meleeCooldown > 0) boss.meleeCooldown = Math.max(0, boss.meleeCooldown - dt);
+      if (boss.attackActiveTimer > 0) boss.attackActiveTimer = Math.max(0, boss.attackActiveTimer - dt);
+      if (boss.angryTimer > 0) boss.angryTimer = Math.max(0, boss.angryTimer - dt);
+      if (boss.recentDmgDecay > 0) {
+        boss.recentDmgDecay = Math.max(0, boss.recentDmgDecay - dt);
+        if (boss.recentDmgDecay <= 0) boss.recentDmg = 0;
+      }
+
+      if (boss.koTimer > 0) {
+        boss.koTimer = Math.max(0, boss.koTimer - dt);
+        boss.x += boss.koVx * dt;
+        boss.y += boss.koVy * dt;
+        boss.koVy += 420 * dt;
+        boss.koAngle += (boss.koVx >= 0 ? 1 : -1) * 8 * dt;
+      } else if (boss.hp > 0 && !state.transition.active) {
+        if (boss.stage === "cam_player") {
+          boss.stageTimer += dt;
+          if (boss.stageTimer >= 1.15) {
+            boss.stage = "cam_boss";
+            boss.stageTimer = 0;
+          }
+        } else if (boss.stage === "cam_boss") {
+          boss.stageTimer += dt;
+          if (boss.stageTimer >= 1.25) {
+            showBossDialogStep(0);
+          }
+        } else if (boss.stage === "video") {
+          boss.videoTimer += dt;
+          if (
+            litvinIntroVoiceEl &&
+            !litvinIntroVoiceEl.paused &&
+            Number.isFinite(litvinIntroVoiceEl.currentTime) &&
+            litvinIntroVoiceEl.currentTime > 0.05
+          ) {
+            boss.videoTimer = Math.max(boss.videoTimer, litvinIntroVoiceEl.currentTime);
+          }
+          if (boss.videoTimer >= INTRO_DUR) {
+            finishBossIntroVideo();
+          }
+        } else if (boss.stage === "cans_reveal") {
+          boss.stageTimer += dt;
+          while (
+            boss.revealedCount < BOSS_CAN_REVEALS.length &&
+            boss.stageTimer >= BOSS_CAN_REVEALS[boss.revealedCount].t
+          ) {
+            const cInfo = BOSS_CAN_REVEALS[boss.revealedCount];
+            boss.revealedCount += 1;
+            sfxBillPickup();
+            state.punchRings.push({
+              x: boss.x + cInfo.dx,
+              y: boss.y + cInfo.dy,
+              age: 0,
+              maxAge: 0.45,
+            });
+            state.popups.push({
+              x: boss.x + cInfo.dx,
+              y: boss.y + cInfo.dy - 36,
+              text: `⚡ ${cInfo.label}`,
+              color: cInfo.key === "granat" ? "#f87171" : cInfo.key === "mango" ? "#facc15" : "#6ee7b7",
+              age: 0,
+              maxAge: 1.0,
+            });
+          }
+          if (
+            boss.revealedCount >= BOSS_CAN_REVEALS.length &&
+            boss.stageTimer >= BOSS_CAN_REVEALS[BOSS_CAN_REVEALS.length - 1].t + 1.05
+          ) {
+            boss.stage = "cans_spin";
+            boss.spinTimer = 0;
+            boss.spinSpeed = 1.8;
+            state.popups.push({
+              x: boss.x,
+              y: boss.y - 230,
+              text: "🌪️ СИЛА 7 БАНОК LIT ENERGY!",
+              color: "#34d399",
+              age: 0,
+              maxAge: 1.8,
+            });
+          }
+        } else if (boss.stage === "cans_spin") {
+          boss.spinTimer += dt;
+          boss.spinSpeed = Math.min(11.5, boss.spinSpeed + dt * 4.8);
+          boss.spinAngle += boss.spinSpeed * dt;
+          if (boss.spinTimer >= 3.2) {
+            boss.stage = "fight";
+            boss.attackCooldown = 0.85;
+            updateBossHUD();
+            state.popups.push({
+              x: boss.x,
+              y: boss.y - 220,
+              text: "⚡ В БОЙ!",
+              color: "#a7f3d0",
+              age: 0,
+              maxAge: 1.2,
+            });
+          }
+        } else if (boss.stage === "phase2_trans") {
+          boss.stageTimer += dt;
+          boss.spinAngle += dt * 7.5;
+        } else if (boss.stage === "fight") {
+          const isP2 = boss.phase === 2;
+          const speedMult = isP2 ? 1.38 : 1.0;
+          boss.spinAngle += (isP2 ? 3.2 : 2.1) * dt;
+
+          const wantTilt = boss.attackType === "pure_laser" ? 1 : 0;
+          boss.origTilt += (wantTilt - boss.origTilt) * Math.min(1, dt * 6);
+
+          const dx = p.x - boss.x;
+          const dy = p.y - boss.y;
+          const dist = Math.hypot(dx, dy) || 1;
+          if (Math.abs(dx) > 10) boss.facingX = dx >= 0 ? 1 : -1;
+
+          // Litvin stands still when preparing/executing Granat Bomb, Mango Splash, or Pure Laser!
+          const standsStill =
+            boss.attackType === "granat_bomb" ||
+            boss.attackType === "mango_splash" ||
+            boss.attackType === "pure_laser";
+
+          if (!standsStill && dist > 110) {
+            const bSpd = isP2 ? 205 : 155;
+            boss.x = Math.max(120, Math.min(zone.width - 120, boss.x + (dx / dist) * bSpd * dt));
+            boss.y = Math.max(468, Math.min(668, boss.y + (dy / dist) * bSpd * dt));
+          }
+
+          if (dist <= 78 && boss.meleeCooldown <= 0) {
+            boss.meleeCooldown = isP2 ? 1.05 : 1.35;
+            damagePlayer(isP2 ? 14 : 11, "КОРОЛЬ LIT ENERGY!");
+          }
+
+          if (boss.attackType) {
+            boss.attackActiveTimer = 0.25; // keeps Phase 2 finger sprite up throughout attack
+            boss.attackStepTimer += dt;
+
+            if (boss.attackType === "can_barrage") {
+              const interval = 0.34 / speedMult;
+              const maxShots = isP2 ? 6 : 5;
+              const barrageCans = ["blueberry", "cola", "peach", "strawberry", "granat", "mango"];
+              while (boss.attackStep < maxShots && boss.attackStepTimer >= boss.attackStep * interval) {
+                const ck = barrageCans[boss.attackStep % barrageCans.length];
+                const ang = Math.atan2((p.y - 54) - (boss.y - 90), p.x - boss.x);
+                const spd = 470 * speedMult;
+                sfxGunshot(false);
+                state.bullets.push({
+                  fromPlayer: false,
+                  canKey: ck,
+                  x: boss.x + boss.facingX * 26,
+                  y: boss.y - 90,
+                  vx: Math.cos(ang) * spd,
+                  vy: Math.sin(ang) * spd,
+                  rot: ang,
+                  spin: (boss.attackStep % 2 === 0 ? 1 : -1) * 10,
+                  dmg: isP2 ? 12 : 10,
+                  color: "#10b981",
+                  age: 0,
+                });
+                boss.attackStep += 1;
+              }
+              if (boss.attackStep >= maxShots && boss.attackStepTimer >= maxShots * interval + 0.25) {
+                boss.attackType = null;
+                boss.attackCooldown = 1.45 / speedMult;
+              }
+            } else if (boss.attackType === "granat_bomb") {
+              const windup = 0.65 / speedMult;
+              if (boss.attackStep === 0) {
+                boss.attackStep = 1;
+                state.popups.push({
+                  x: boss.x,
+                  y: boss.y - 195,
+                  text: "💣 ГОТОВИТ ГРАНАТОВУЮ БОМБУ!",
+                  color: "#f87171",
+                  age: 0,
+                  maxAge: 0.9,
+                });
+              }
+              if (boss.attackStep === 1 && boss.attackStepTimer >= windup) {
+                boss.attackStep = 2;
+                const count = isP2 ? 2 : 1;
+                for (let gi = 0; gi < count; gi++) {
+                  const spreadX = gi === 0 ? 0 : (Math.random() < 0.5 ? -130 : 130);
+                  const tx = Math.max(90, Math.min(zone.width - 90, p.x + spreadX));
+                  const ty = Math.max(465, Math.min(675, p.y + (gi * 25)));
+                  state.bossGrenades.push({
+                    startX: boss.x,
+                    startY: boss.y - 110,
+                    targetX: tx,
+                    targetY: ty,
+                    x: boss.x,
+                    y: boss.y - 110,
+                    z: 0,
+                    age: 0,
+                    flightDur: 0.68 / speedMult,
+                    landed: false,
+                    fuse: 1.0, // Explodes strictly 1.0 second after landing!
+                    dmg: isP2 ? 22 : 19,
+                  });
+                }
+                sfxGunshot(true);
+              }
+              if (boss.attackStep === 2 && boss.attackStepTimer >= windup + 0.45) {
+                boss.attackType = null;
+                boss.attackCooldown = 1.65 / speedMult;
+              }
+            } else if (boss.attackType === "mango_splash") {
+              const globInterval = 0.44 / speedMult;
+              const maxGlobs = isP2 ? 4 : 3;
+              if (boss.attackStep === 0 && boss.attackStepTimer < 0.05) {
+                state.popups.push({
+                  x: boss.x,
+                  y: boss.y - 195,
+                  text: "🥭 ВСПЛЕСК МАНГО!",
+                  color: "#facc15",
+                  age: 0,
+                  maxAge: 0.9,
+                });
+              }
+              while (boss.attackStep < maxGlobs && boss.attackStepTimer >= 0.25 + boss.attackStep * globInterval) {
+                const tx = Math.max(95, Math.min(zone.width - 95, p.x + (Math.random() - 0.5) * 90));
+                const ty = Math.max(468, Math.min(672, p.y + (Math.random() - 0.5) * 45));
+                const gdx = tx - boss.x;
+                const gdy = ty - (boss.y - 84);
+                const gDist = Math.hypot(gdx, gdy) || 1;
+                const gSpd = 430 * speedMult;
+                const travelTime = Math.min(1.3, gDist / gSpd);
+                sfxBite();
+                state.bullets.push({
+                  fromPlayer: false,
+                  kind: "mango_glob",
+                  x: boss.x,
+                  y: boss.y - 84,
+                  vx: (gdx / gDist) * gSpd,
+                  vy: (gdy / gDist) * gSpd,
+                  targetX: tx,
+                  targetY: ty,
+                  maxFly: travelTime,
+                  dmg: isP2 ? 10 : 8,
+                  color: "#f59e0b",
+                  age: 0,
+                });
+                boss.attackStep += 1;
+              }
+              if (boss.attackStep >= maxGlobs && boss.attackStepTimer >= 0.4 + maxGlobs * globInterval) {
+                boss.attackType = null;
+                boss.attackCooldown = 1.6 / speedMult;
+              }
+            } else if (boss.attackType === "pure_laser") {
+              const chargeDur = 0.85 / speedMult;
+              const activeDur = isP2 ? 3.8 : 3.3;
+              const origX = boss.x;
+              const origY = boss.y - 192;
+              if (boss.attackStep === 0) {
+                boss.attackStep = 1;
+                const initAng = Math.atan2((p.y - 54) - origY, p.x - origX);
+                state.bossLaser = {
+                  x: origX,
+                  y: origY,
+                  angle: initAng,
+                  charging: true,
+                  timer: 0,
+                  chargeDur,
+                  activeDur,
+                  hitCd: 0,
+                  dmg: isP2 ? 10 : 8,
+                };
+                state.popups.push({
+                  x: boss.x,
+                  y: boss.y - 225,
+                  text: "⚡ ЛУЧ ЧИСТОЙ ЭНЕРГИИ!",
+                  color: "#6ee7b7",
+                  age: 0,
+                  maxAge: 1.1,
+                });
+              }
+              if (state.bossLaser) {
+                const lz = state.bossLaser;
+                lz.x = origX;
+                lz.y = origY;
+                lz.timer += dt;
+                if (lz.charging) {
+                  if (lz.timer >= lz.chargeDur) {
+                    lz.charging = false;
+                    lz.timer = 0;
+                    sfxCarHorn();
+                  }
+                } else {
+                  const wantAng = Math.atan2((p.y - 54) - origY, p.x - origX);
+                  let diffAng = wantAng - lz.angle;
+                  while (diffAng > Math.PI) diffAng -= Math.PI * 2;
+                  while (diffAng < -Math.PI) diffAng += Math.PI * 2;
+                  const maxTurn = (isP2 ? 0.94 : 0.66) * dt;
+                  lz.angle += Math.max(-maxTurn, Math.min(maxTurn, diffAng));
+                  if (lz.hitCd > 0) lz.hitCd = Math.max(0, lz.hitCd - dt);
+
+                  // Beam line collision against player torso
+                  const pxCenter = p.x;
+                  const pyCenter = p.y - 54;
+                  const rx = Math.cos(lz.angle);
+                  const ry = Math.sin(lz.angle);
+                  const proj = (pxCenter - origX) * rx + (pyCenter - origY) * ry;
+                  if (proj > 12) {
+                    const perp = Math.abs((pxCenter - origX) * (-ry) + (pyCenter - origY) * rx);
+                    if (perp <= 26 && lz.hitCd <= 0) {
+                      lz.hitCd = 0.36;
+                      damagePlayer(lz.dmg, "⚡ ЛУЧ ЭНЕРГИИ!");
+                    }
+                  }
+                  if (lz.timer >= lz.activeDur) {
+                    state.bossLaser = null;
+                    boss.attackType = null;
+                    boss.attackCooldown = 1.85 / speedMult;
+                  }
+                }
+              }
+            }
+          } else {
+            boss.attackCooldown = Math.max(0, boss.attackCooldown - dt);
+            if (boss.attackCooldown <= 0) {
+              const cycle = ["can_barrage", "granat_bomb", "mango_splash", "pure_laser"];
+              boss.attackType = cycle[boss.attackCycleIdx % cycle.length];
+              boss.attackCycleIdx += 1;
+              boss.attackStep = 0;
+              boss.attackStepTimer = 0;
+              boss.attackActiveTimer = 0.4;
+              if (boss.attackType === "can_barrage") {
+                state.popups.push({
+                  x: boss.x,
+                  y: boss.y - 195,
+                  text: "🥤 УДАР БАНКАМИ!",
+                  color: "#34d399",
+                  age: 0,
+                  maxAge: 0.75,
+                });
+              }
+            }
+          }
+        }
+      }
+    }
+
+    // Update Granat bombs (1.0s fuse after landing!)
+    for (let i = state.bossGrenades.length - 1; i >= 0; i--) {
+      const g = state.bossGrenades[i];
+      if (!g.landed) {
+        g.age += dt;
+        const u = Math.min(1, g.age / g.flightDur);
+        g.x = g.startX + (g.targetX - g.startX) * u;
+        g.y = g.startY + (g.targetY - g.startY) * u;
+        g.z = Math.sin(u * Math.PI) * 145;
+        if (u >= 1) {
+          g.landed = true;
+          g.x = g.targetX;
+          g.y = g.targetY;
+          g.z = 0;
+          g.fuse = 1.0;
+          sfxBite();
+        }
+      } else {
+        g.fuse -= dt;
+        if (g.fuse <= 0) {
+          sfxGunshot(true);
+          state.shakeTimer = 0.35;
+          state.shakePower = 11;
+          state.punchRings.push({ x: g.x, y: g.y - 12, age: 0, maxAge: 0.55 });
+          state.popups.push({
+            x: g.x,
+            y: g.y - 72,
+            text: "💥 БУМ! GRANAT!",
+            color: "#ef4444",
+            age: 0,
+            maxAge: 0.85,
+          });
+          if (Math.hypot(p.x - g.x, (p.y - 24) - g.y) <= 132) {
+            damagePlayer(g.dmg, "💣 ГРАНАТ!");
+          }
+          state.bossGrenades.splice(i, 1);
+        }
+      }
+    }
+
+    // Update Mango Coconut puddles (slow + periodic tick damage)
+    let standingInPuddle = false;
+    for (let i = state.mangoPuddles.length - 1; i >= 0; i--) {
+      const mp = state.mangoPuddles[i];
+      mp.age += dt;
+      if (mp.age >= mp.maxAge) {
+        state.mangoPuddles.splice(i, 1);
+        continue;
+      }
+      const ndx = (p.x - mp.x) / mp.rx;
+      const ndy = (p.y - mp.y) / mp.ry;
+      if (ndx * ndx + ndy * ndy <= 1.0) {
+        standingInPuddle = true;
+      }
+    }
+    if (standingInPuddle && !bossLocked && state.litBoss && state.litBoss.hp > 0) {
+      state.puddleSlowTimer = 0.15;
+      if (state.puddleDamageCd <= 0) {
+        state.puddleDamageCd = 0.65;
+        damagePlayer(5, "🥭 ЛУЖА МАНГО!");
       }
     }
 
@@ -2169,7 +3713,20 @@
       b.x += b.vx * dt;
       b.y += b.vy * dt;
       b.age += dt;
-      if (b.age > 2.0 || b.x < 0 || b.x > zone.width || b.y < 100 || b.y > 720) {
+      if (b.spin) b.rot = (b.rot || 0) + b.spin * dt;
+      if (b.kind === "mango_glob" && b.age >= b.maxFly) {
+        state.mangoPuddles.push({
+          x: b.targetX || b.x,
+          y: Math.max(465, Math.min(675, b.targetY || b.y)),
+          rx: 76,
+          ry: 32,
+          age: 0,
+          maxAge: 7.5,
+        });
+        state.bullets.splice(i, 1);
+        continue;
+      }
+      if (b.age > 2.2 || b.x < 0 || b.x > zone.width || b.y < 100 || b.y > 720) {
         state.bullets.splice(i, 1);
         continue;
       }
@@ -2181,6 +3738,10 @@
             hit = true;
             break;
           }
+        }
+        if (!hit && state.litBoss && state.litBoss.hp > 0 && state.litBoss.koTimer <= 0 && Math.hypot(b.x - state.litBoss.x, b.y - (state.litBoss.y - 68)) < 58) {
+          damageLitBoss(b.dmg, b.vx);
+          hit = true;
         }
         if (!hit && state.dog && state.dog.hp > 0 && state.dog.koTimer <= 0 && Math.hypot(b.x - state.dog.x, b.y - (state.dog.y - 28)) < 42) {
           damageDog(state.dog, b.dmg, b.vx >= 0 ? 1 : -1, 0);
@@ -2200,9 +3761,21 @@
         }
         if (hit) state.bullets.splice(i, 1);
       } else if (!b.remoteFriendly) {
-        // Enemy bullet hits player
-        if (Math.hypot(b.x - p.x, b.y - (p.y - 60)) < 34) {
-          damagePlayer(b.dmg, "ПУЛЯ!");
+        // Enemy projectile hits player
+        if (Math.hypot(b.x - p.x, b.y - (p.y - 60)) < (b.canKey ? 38 : 34)) {
+          if (b.kind === "mango_glob") {
+            state.mangoPuddles.push({
+              x: p.x,
+              y: Math.max(465, Math.min(675, p.y)),
+              rx: 76,
+              ry: 32,
+              age: 0,
+              maxAge: 7.5,
+            });
+            damagePlayer(b.dmg, "🥭 МАНГО!");
+          } else {
+            damagePlayer(b.dmg, b.canKey ? "🥤 БАНКА LIT!" : "ПУЛЯ!");
+          }
           state.bullets.splice(i, 1);
         }
       }
@@ -2469,7 +4042,7 @@
       ctx.fillRect(dx2 - 64, 146, 128, 22);
       ctx.fillStyle = "#fde68a";
       ctx.fillText("КВАРТИРА №556", dx2, 161);
-    } else {
+    } else if (zone.interior === "apartment") {
       // Apartment interior: dingy warm wallpaper + Soviet rug + sofa + PC desk + fridge + window
       ctx.fillStyle = "#2b2520";
       ctx.fillRect(0, 0, CANVAS_W, 380);
@@ -2550,6 +4123,90 @@
       ctx.moveTo(fx - 42, 248);
       ctx.lineTo(fx + 42, 248);
       ctx.stroke();
+    } else if (zone.interior === "eblan_shop") {
+      // Exact 2D grocery store backdrop matching user's reference
+      if (sprites.eblanInterior.complete && sprites.eblanInterior.naturalWidth > 0) {
+        ctx.drawImage(sprites.eblanInterior, 0, 0, CANVAS_W, CANVAS_H);
+      } else {
+        ctx.fillStyle = "#3f3e38";
+        ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+      }
+
+      // Neat interactive door sign above left metal door
+      ctx.save();
+      ctx.fillStyle = "rgba(10, 12, 16, 0.86)";
+      ctx.fillRect(130 - camX, 66, 116, 22);
+      ctx.strokeStyle = "#94a3b8";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(130 - camX, 66, 116, 22);
+      ctx.fillStyle = "#e2e8f0";
+      ctx.font = "bold 12px Courier New";
+      ctx.textAlign = "center";
+      ctx.fillText("НА УЛИЦУ (E)", 188 - camX, 81);
+      ctx.restore();
+    } else if (zone.interior === "lit_arena") {
+      if (sprites.litArenaBg.complete && sprites.litArenaBg.naturalWidth > 0) {
+        ctx.drawImage(sprites.litArenaBg, 0, 0, CANVAS_W, CANVAS_H);
+      } else {
+        ctx.fillStyle = "#0b1412";
+        ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+      }
+
+      // Subtle return sign on left
+      ctx.save();
+      ctx.fillStyle = "rgba(10, 12, 16, 0.85)";
+      ctx.fillRect(72, 488, 126, 22);
+      ctx.strokeStyle = "#64748b";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(72, 488, 126, 22);
+      ctx.fillStyle = "#e2e8f0";
+      ctx.font = "bold 12px Courier New";
+      ctx.textAlign = "center";
+      ctx.fillText("ВО ДВОР (E)", 135, 503);
+
+      // Portal to Mytishchi on the right once King Lit Energy is defeated!
+      if (state.litBossDefeated) {
+        const t = performance.now() * 0.003;
+        const pulse = 0.72 + Math.sin(t) * 0.28;
+        const px = 1145;
+        const py = 545;
+        const pg = ctx.createRadialGradient(px, py - 25, 10, px, py - 25, 95);
+        pg.addColorStop(0, `rgba(16, 185, 129, ${0.72 * pulse})`);
+        pg.addColorStop(0.5, `rgba(52, 211, 153, ${0.28 * pulse})`);
+        pg.addColorStop(1, "rgba(16, 185, 129, 0)");
+        ctx.fillStyle = pg;
+        ctx.beginPath();
+        ctx.ellipse(px, py - 25, 62, 100, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = "#6ee7b7";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.ellipse(px, py - 25, 38, 72, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.fillStyle = "rgba(6, 24, 18, 0.92)";
+        ctx.fillRect(px - 80, py - 122, 160, 24);
+        ctx.strokeStyle = "#10b981";
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(px - 80, py - 122, 160, 24);
+        ctx.fillStyle = "#a7f3d0";
+        ctx.fillText("В МЫТИЩИ → (E)", px, py - 106);
+      }
+
+      if (!state.litBoss && state.litBossRespawnAt > Date.now()) {
+        const rem = Math.max(1, Math.ceil((state.litBossRespawnAt - Date.now()) / 1000));
+        ctx.fillStyle = "rgba(6, 18, 15, 0.9)";
+        ctx.fillRect(760, 210, 280, 32);
+        ctx.strokeStyle = "#10b981";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(760, 210, 280, 32);
+        ctx.fillStyle = "#6ee7b7";
+        ctx.font = "bold 14px Courier New";
+        ctx.textAlign = "center";
+        ctx.fillText(`⏳ РЕСПАВН ЛИТВИНА: ${rem}с`, 900, 231);
+      }
+      ctx.restore();
     }
   }
 
@@ -2561,7 +4218,7 @@
     ctx.fillStyle = "#0e1217";
     ctx.fillRect(0, 0, CANVAS_W, 380);
 
-    const fac = sprites.facade;
+    const fac = zone.facadeType === "mytishchi" ? sprites.mytishchiFacade : sprites.facade;
     if (fac.complete && fac.naturalWidth > 0) {
       const wallSrcX = 580;
       const wallSrcW = 780;
@@ -2656,6 +4313,93 @@
       }
     }
 
+    if (zone.arch) {
+      const archImg = sprites.archGate;
+      const drawX = Math.round(zone.arch.x - FACADE_ARCH_OFFSET_X - camX);
+      if (drawX + FACADE_TILE_W >= -20 && drawX <= CANVAS_W + 20) {
+        if (archImg.complete && archImg.naturalWidth > 0) {
+          ctx.drawImage(archImg, 0, 0, archImg.naturalWidth, archImg.naturalHeight, drawX, 0, FACADE_TILE_W, FACADE_DRAW_H);
+        }
+        const ax = zone.arch.x - camX;
+        ctx.fillStyle = "rgba(10, 12, 16, 0.88)";
+        ctx.fillRect(ax - 62, 182, 124, 21);
+        ctx.strokeStyle = "#64748b";
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(ax - 62, 182, 124, 21);
+        ctx.fillStyle = "#e2e8f0";
+        ctx.font = "bold 12px Courier New";
+        ctx.textAlign = "center";
+        ctx.fillText(zone.arch.label || "АРКА ВО ДВОР", ax, 197);
+      }
+    }
+
+    if (zone.arenaDoor) {
+      const dImg = sprites.litArenaDoor;
+      const drawX = Math.round(zone.arenaDoor.x - FACADE_DOOR_OFFSET_X - camX);
+      if (drawX + FACADE_TILE_W >= -20 && drawX <= CANVAS_W + 20) {
+        if (dImg.complete && dImg.naturalWidth > 0) {
+          ctx.drawImage(dImg, 0, 0, dImg.naturalWidth, dImg.naturalHeight, drawX, 0, FACADE_TILE_W, FACADE_DRAW_H);
+        }
+        const ax = zone.arenaDoor.x - camX;
+        const pulse = 0.72 + Math.sin(performance.now() * 0.004) * 0.28;
+        const aura = ctx.createRadialGradient(ax, 345, 10, ax, 355, 120);
+        aura.addColorStop(0, `rgba(16, 185, 129, ${0.32 * pulse})`);
+        aura.addColorStop(1, "rgba(16, 185, 129, 0)");
+        ctx.fillStyle = aura;
+        ctx.fillRect(ax - 120, 260, 240, 140);
+      }
+    }
+
+    if (zone.playground) {
+      // Children's playground in the courtyard: slide, swings, sandbox, pull-up bar
+      const sx1 = 820 - camX;
+      if (sx1 > -300 && sx1 < CANVAS_W + 300) {
+        // Swings
+        ctx.strokeStyle = "#eab308";
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(sx1 - 65, 375);
+        ctx.lineTo(sx1 - 45, 245);
+        ctx.lineTo(sx1 + 45, 245);
+        ctx.lineTo(sx1 + 65, 375);
+        ctx.stroke();
+        ctx.strokeStyle = "#94a3b8";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(sx1 - 20, 245);
+        ctx.lineTo(sx1 - 20, 335);
+        ctx.moveTo(sx1 + 20, 245);
+        ctx.lineTo(sx1 + 20, 335);
+        ctx.stroke();
+        ctx.fillStyle = "#dc2626";
+        ctx.fillRect(sx1 - 30, 335, 60, 8);
+      }
+
+      // Slide
+      const sx2 = 1090 - camX;
+      if (sx2 > -280 && sx2 < CANVAS_W + 280) {
+        ctx.fillStyle = "#2563eb";
+        ctx.fillRect(sx2 - 42, 260, 44, 115);
+        ctx.fillStyle = "#ef4444";
+        ctx.fillRect(sx2 - 48, 232, 56, 30);
+        ctx.strokeStyle = "#facc15";
+        ctx.lineWidth = 10;
+        ctx.beginPath();
+        ctx.moveTo(sx2 + 2, 280);
+        ctx.quadraticCurveTo(sx2 + 45, 345, sx2 + 95, 372);
+        ctx.stroke();
+      }
+
+      // Sandbox
+      const sx3 = 1280 - camX;
+      if (sx3 > -200 && sx3 < CANVAS_W + 200) {
+        ctx.fillStyle = "#92400e";
+        ctx.fillRect(sx3 - 68, 355, 136, 26);
+        ctx.fillStyle = "#fde68a";
+        ctx.fillRect(sx3 - 60, 358, 120, 14);
+      }
+    }
+
     if (zone.hasFogMonster) {
       const fx = 2360 - camX;
       if (fx > -200 && fx < CANVAS_W + 200) {
@@ -2678,6 +4422,7 @@
   }
 
   function drawTexturedGround(zone, camX) {
+    if (zone.interior === "eblan_shop" || zone.interior === "lit_arena") return;
     if (zone.interior) {
       ctx.fillStyle = zone.interior === "entrance" ? "#262c30" : "#30231b";
       ctx.fillRect(0, 360, CANVAS_W, 360);
@@ -2731,6 +4476,13 @@
     for (const ex of zone.exits) {
       const sx = ex.x - camX;
       if (sx + ex.w < 0 || sx > CANVAS_W) continue;
+      if (ex.requiresBoss && !state.litBossDefeated) {
+        ctx.fillStyle = "rgba(148, 163, 184, 0.55)";
+        ctx.font = "bold 12px Courier New";
+        ctx.textAlign = "center";
+        ctx.fillText("🔒 БОСС", sx + ex.w / 2, ex.y + ex.h / 2);
+        continue;
+      }
       const grad = ctx.createLinearGradient(
         ex.x === 0 ? sx : sx + ex.w, 0,
         ex.x === 0 ? sx + ex.w : sx, 0
@@ -3064,6 +4816,167 @@
     ctx.fillRect(sx - barW / 2 + 1, b.y - drawH - 17 - jumpH, ((barW - 2) * b.life) / b.maxLife, 3);
   }
 
+  function drawMangoPuddles(camX) {
+    for (const mp of state.mangoPuddles) {
+      const sx = mp.x - camX;
+      if (sx < -220 || sx > CANVAS_W + 220) continue;
+      const fadeOut = mp.age > mp.maxAge - 1.0 ? Math.max(0, mp.maxAge - mp.age) : 1;
+      const appear = Math.min(1, mp.age * 5);
+      ctx.save();
+      ctx.globalAlpha = fadeOut * 0.92;
+      ctx.fillStyle = "rgba(245, 158, 11, 0.24)";
+      ctx.beginPath();
+      ctx.ellipse(sx, mp.y + 4, mp.rx * appear, mp.ry * appear, 0, 0, Math.PI * 2);
+      ctx.fill();
+      const img = sprites.mangoPuddle;
+      if (img && img.complete && img.naturalWidth > 0) {
+        const w = mp.rx * 2.15 * appear;
+        const h = (img.naturalHeight / img.naturalWidth) * w * 0.72;
+        ctx.drawImage(img, sx - w / 2, mp.y - h * 0.52, w, h);
+      }
+      ctx.restore();
+    }
+  }
+
+  function drawLitBoss(camX) {
+    const boss = state.litBoss;
+    if (!boss || (boss.hp <= 0 && boss.koTimer <= 0)) return;
+    const sx = boss.x - camX;
+    if (sx < -260 || sx > CANVAS_W + 260) return;
+
+    const now = performance.now();
+    const pulse = 0.65 + Math.sin(now * 0.006) * 0.35;
+    const aura = ctx.createRadialGradient(sx, boss.y + 4, 14, sx, boss.y + 4, 112);
+    const isP2Visual =
+      boss.phase === 2 && (boss.stage !== "phase2_trans" || boss.stageTimer >= 0.65);
+    aura.addColorStop(
+      0,
+      isP2Visual ? `rgba(16, 185, 129, ${0.58 * pulse})` : `rgba(52, 211, 153, ${0.38 * pulse})`
+    );
+    aura.addColorStop(1, "rgba(16, 185, 129, 0)");
+    ctx.fillStyle = aura;
+    ctx.beginPath();
+    ctx.ellipse(sx, boss.y + 4, 84, 24, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (boss.stage === "video" && sprites.litvinIntroSheet.complete && sprites.litvinIntroSheet.naturalWidth > 0) {
+      const fIdx = Math.min(
+        INTRO_FRAMES - 1,
+        Math.max(0, Math.floor((boss.videoTimer / INTRO_DUR) * INTRO_FRAMES))
+      );
+      const col = fIdx % INTRO_COLS;
+      const row = Math.floor(fIdx / INTRO_COLS);
+      const drawH = 192;
+      const drawW = (INTRO_FW / INTRO_FH) * drawH;
+      ctx.save();
+      ctx.translate(sx, boss.y - drawH / 2 + 8);
+      ctx.drawImage(
+        sprites.litvinIntroSheet,
+        col * INTRO_FW, row * INTRO_FH, INTRO_FW, INTRO_FH,
+        -drawW / 2, -drawH / 2, drawW, drawH
+      );
+      ctx.restore();
+    } else {
+      let img = sprites.litvinP1;
+      if (isP2Visual) {
+        if (boss.angryTimer > 0) img = sprites.litvinAngry;
+        else if (boss.attackActiveTimer > 0 || boss.attackType) img = sprites.litvinFinger;
+        else img = sprites.litvinKing;
+      }
+
+      const drawH = isP2Visual ? 174 : 158;
+      const drawW = img && img.complete && img.naturalWidth ? (img.naturalWidth / img.naturalHeight) * drawH : 185;
+      const bob = boss.koTimer > 0 ? 0 : Math.abs(Math.sin(now * 0.005)) * 6;
+      const shakeX = boss.shakeTimer > 0 ? (Math.random() - 0.5) * 10 : 0;
+
+      ctx.save();
+      ctx.translate(sx + shakeX, boss.y - drawH / 2 + 8 - bob);
+      if (boss.koTimer > 0) {
+        ctx.rotate(boss.koAngle);
+        ctx.globalAlpha = Math.max(0, boss.koTimer);
+      }
+      if (img && img.complete && img.naturalWidth > 0) {
+        ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
+      }
+      if (boss.hitFlash > 0) {
+        ctx.fillStyle = "rgba(52, 211, 153, 0.42)";
+        ctx.fillRect(-drawW / 2, -drawH / 2, drawW, drawH);
+      }
+      ctx.restore();
+    }
+
+    // Draw the 7 Lit Energy cans around Litvin (cutscene reveal, spin vortex, and combat)
+    if (boss.hp > 0 && boss.koTimer <= 0 && (boss.stage === "cans_reveal" || boss.stage === "cans_spin" || boss.stage === "phase2_trans" || boss.stage === "fight")) {
+      if (boss.stage === "cans_reveal") {
+        for (let i = 0; i < boss.revealedCount; i++) {
+          const cInfo = BOSS_CAN_REVEALS[i];
+          const canImg = sprites.cans[cInfo.key];
+          const floatY = Math.sin(now * 0.005 + i * 1.1) * 5;
+          const cx = sx + cInfo.dx;
+          const cy = boss.y + cInfo.dy + floatY;
+          const ch = cInfo.key === "original" ? 66 : 56;
+          const cw = canImg && canImg.complete && canImg.naturalWidth ? (canImg.naturalWidth / canImg.naturalHeight) * ch : 24;
+          const cg = ctx.createRadialGradient(cx, cy, 4, cx, cy, 34);
+          cg.addColorStop(0, "rgba(52, 211, 153, 0.55)");
+          cg.addColorStop(1, "rgba(52, 211, 153, 0)");
+          ctx.fillStyle = cg;
+          ctx.beginPath();
+          ctx.arc(cx, cy, 34, 0, Math.PI * 2);
+          ctx.fill();
+          if (canImg && canImg.complete && canImg.naturalWidth > 0) {
+            ctx.drawImage(canImg, cx - cw / 2, cy - ch / 2, cw, ch);
+          }
+        }
+      } else {
+        // 6 flavored cans orbit in a rapid ring around Litvin; Original levitates on top!
+        const outerKeys = ["blueberry", "granat", "mango", "cola", "peach", "strawberry"];
+        const radX = boss.stage === "cans_spin" ? 132 : 108;
+        const radY = boss.stage === "cans_spin" ? 72 : 52;
+        const centerY = boss.y - 96;
+        for (let i = 0; i < outerKeys.length; i++) {
+          const cKey = outerKeys[i];
+          const canImg = sprites.cans[cKey];
+          const ang = boss.spinAngle + (i * Math.PI * 2) / outerKeys.length;
+          const cx = sx + Math.cos(ang) * radX;
+          const cy = centerY + Math.sin(ang) * radY;
+          const scaleD = 0.86 + (Math.sin(ang) + 1) * 0.12;
+          const ch = 48 * scaleD;
+          const cw = canImg && canImg.complete && canImg.naturalWidth ? (canImg.naturalWidth / canImg.naturalHeight) * ch : 20;
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(Math.sin(ang) * 0.18);
+          if (canImg && canImg.complete && canImg.naturalWidth > 0) {
+            ctx.drawImage(canImg, -cw / 2, -ch / 2, cw, ch);
+          }
+          ctx.restore();
+        }
+
+        // Levitating Original can right above Litvin (turns horizontal for Pure Energy Laser!)
+        const origImg = sprites.cans.original;
+        const ox = sx;
+        const oy = boss.y - 192 + Math.sin(now * 0.007) * 5;
+        const laserAng = state.bossLaser ? state.bossLaser.angle : 0;
+        const rotAng = boss.origTilt * (laserAng + Math.PI / 2);
+        const og = ctx.createRadialGradient(ox, oy, 4, ox, oy, 38);
+        og.addColorStop(0, "rgba(110, 231, 183, 0.7)");
+        og.addColorStop(1, "rgba(16, 185, 129, 0)");
+        ctx.fillStyle = og;
+        ctx.beginPath();
+        ctx.arc(ox, oy, 38, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.save();
+        ctx.translate(ox, oy);
+        ctx.rotate(rotAng);
+        const oh = 64;
+        const ow = origImg && origImg.complete && origImg.naturalWidth ? (origImg.naturalWidth / origImg.naturalHeight) * oh : 25;
+        if (origImg && origImg.complete && origImg.naturalWidth > 0) {
+          ctx.drawImage(origImg, -ow / 2, -oh / 2, ow, oh);
+        }
+        ctx.restore();
+      }
+    }
+  }
+
   function drawStrayDog(camX) {
     const dog = state.dog;
     if (!dog || (dog.hp <= 0 && dog.koTimer <= 0)) return;
@@ -3152,13 +5065,126 @@
       }
     }
 
-    // Bullets
+    // Granat bombs & 1.0s fuse blast radius warning
+    for (const g of state.bossGrenades) {
+      const gx = g.x - camX;
+      const gtx = g.targetX - camX;
+      const pulse = g.landed ? 0.5 + Math.sin((1 - g.fuse) * 28) * 0.35 : 0.35;
+      ctx.save();
+      ctx.strokeStyle = `rgba(239, 68, 68, ${Math.min(1, 0.45 + pulse)})`;
+      ctx.fillStyle = `rgba(239, 68, 68, ${g.landed ? 0.16 + (1 - g.fuse) * 0.18 : 0.1})`;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(gtx, g.targetY, 128, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      if (g.landed) {
+        ctx.strokeStyle = "#fca5a5";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(gtx, g.targetY, 26, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0, g.fuse));
+        ctx.stroke();
+      }
+
+      const gImg = sprites.cans.granat;
+      const gy = g.y - g.z;
+      ctx.translate(gx, gy - 16);
+      ctx.rotate(g.landed ? Math.sin(performance.now() * 0.04) * 0.15 : performance.now() * 0.014);
+      const gh = 48;
+      const gw = gImg && gImg.complete && gImg.naturalWidth ? (gImg.naturalWidth / gImg.naturalHeight) * gh : 20;
+      if (gImg && gImg.complete && gImg.naturalWidth > 0) {
+        ctx.drawImage(gImg, -gw / 2, -gh / 2, gw, gh);
+      }
+      ctx.restore();
+    }
+
+    // Pure Energy Laser sweeping beam from the horizontal Original can
+    if (state.bossLaser) {
+      const lz = state.bossLaser;
+      const lx = lz.x - camX;
+      const ly = lz.y;
+      const mx = lx + Math.cos(lz.angle) * 24;
+      const my = ly + Math.sin(lz.angle) * 24;
+      const endX = mx + Math.cos(lz.angle) * 1600;
+      const endY = my + Math.sin(lz.angle) * 1600;
+      ctx.save();
+      if (lz.charging) {
+        const chProg = Math.min(1, lz.timer / Math.max(0.05, lz.chargeDur));
+        ctx.strokeStyle = `rgba(110, 231, 183, ${0.35 + chProg * 0.55})`;
+        ctx.setLineDash([12, 10]);
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(mx, my);
+        ctx.lineTo(endX, endY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = "rgba(167, 243, 208, 0.9)";
+        ctx.beginPath();
+        ctx.arc(mx, my, 8 + chProg * 16, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.lineCap = "round";
+        ctx.strokeStyle = "rgba(16, 185, 129, 0.35)";
+        ctx.lineWidth = 46;
+        ctx.beginPath();
+        ctx.moveTo(mx, my);
+        ctx.lineTo(endX, endY);
+        ctx.stroke();
+
+        ctx.strokeStyle = "rgba(52, 211, 153, 0.85)";
+        ctx.lineWidth = 22;
+        ctx.beginPath();
+        ctx.moveTo(mx, my);
+        ctx.lineTo(endX, endY);
+        ctx.stroke();
+
+        ctx.strokeStyle = "#ecfdf5";
+        ctx.lineWidth = 8;
+        ctx.beginPath();
+        ctx.moveTo(mx, my);
+        ctx.lineTo(endX, endY);
+        ctx.stroke();
+
+        ctx.fillStyle = "#ecfdf5";
+        ctx.beginPath();
+        ctx.arc(mx, my, 18 + Math.sin(performance.now() * 0.04) * 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // Bullets, Thrown Lit Energy Cans & Mango Globs
     for (const b of state.bullets) {
       const sx = b.x - camX;
-      ctx.fillStyle = b.color;
-      ctx.beginPath();
-      ctx.arc(sx, b.y, 5, 0, Math.PI * 2);
-      ctx.fill();
+      if (b.canKey && sprites.cans[b.canKey]) {
+        const cImg = sprites.cans[b.canKey];
+        const ch = 42;
+        const cw = cImg.complete && cImg.naturalWidth ? (cImg.naturalWidth / cImg.naturalHeight) * ch : 18;
+        ctx.save();
+        ctx.translate(sx, b.y);
+        ctx.rotate(b.rot || 0);
+        if (cImg.complete && cImg.naturalWidth > 0) {
+          ctx.drawImage(cImg, -cw / 2, -ch / 2, cw, ch);
+        }
+        ctx.restore();
+      } else if (b.kind === "mango_glob") {
+        ctx.save();
+        const og = ctx.createRadialGradient(sx, b.y, 3, sx, b.y, 18);
+        og.addColorStop(0, "#fef08a");
+        og.addColorStop(0.5, "#f59e0b");
+        og.addColorStop(1, "rgba(245, 158, 11, 0)");
+        ctx.fillStyle = og;
+        ctx.beginPath();
+        ctx.arc(sx, b.y, 18, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      } else {
+        ctx.fillStyle = b.color;
+        ctx.beginPath();
+        ctx.arc(sx, b.y, 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
   }
 
@@ -3231,7 +5257,91 @@
     ctx.restore();
   }
 
+  function drawBucketOnHead(cx, headY) {
+    if (state.inv.helmet !== "bucket" || !sprites.bucket.complete || sprites.bucket.naturalWidth <= 0) return;
+    const bw = 46;
+    const bh = 44;
+    ctx.save();
+    ctx.translate(cx, headY);
+    ctx.rotate(Math.PI);
+    ctx.drawImage(sprites.bucket, -bw / 2, -bh / 2, bw, bh);
+    ctx.restore();
+  }
+
+  function drawTajikStall(camX) {
+    const cx = 980 - camX;
+    const tx = 1108 - camX;
+    const tImg = sprites.tajikIdle;
+    if (tImg.complete && tImg.naturalWidth > 0) {
+      const th = 172;
+      const tw = (tImg.naturalWidth / tImg.naturalHeight) * th;
+      ctx.drawImage(tImg, tx - tw / 2, 196, tw, th);
+    }
+
+    ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
+    ctx.beginPath();
+    ctx.ellipse(cx, 502, 205, 16, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    const cImg = sprites.cashierCounter;
+    if (cImg.complete && cImg.naturalWidth > 0) {
+      const sw = 410;
+      const sh = (cImg.naturalHeight / cImg.naturalWidth) * sw;
+      ctx.drawImage(cImg, cx - sw / 2, 508 - sh, sw, sh);
+    }
+  }
+
+  function drawSecretPriora(sp, camX) {
+    const sx = sp.x - camX;
+    if (sx < -420 || sx > CANVAS_W + 420) return;
+
+    ctx.fillStyle = "rgba(0, 0, 0, 0.68)";
+    ctx.beginPath();
+    ctx.ellipse(sx, sp.y + 12, 185, 22, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    const img = sprites.prioraSecret;
+    const drawH = 126;
+    const drawW = img.complete && img.naturalWidth ? (img.naturalWidth / img.naturalHeight) * drawH : 375;
+
+    ctx.save();
+    ctx.translate(sx, sp.y - drawH / 2 + 12);
+    if (sp.facingX < 0) ctx.scale(-1, 1);
+    if (img.complete && img.naturalWidth > 0) {
+      ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
+    }
+    if (state.drivingPriora) {
+      // Headlight beam forward!
+      const beam = ctx.createLinearGradient(drawW / 2 - 10, 0, drawW / 2 + 260, 0);
+      beam.addColorStop(0, "rgba(254, 240, 138, 0.5)");
+      beam.addColorStop(1, "rgba(254, 240, 138, 0)");
+      ctx.fillStyle = beam;
+      ctx.beginPath();
+      ctx.moveTo(drawW / 2 - 10, 4);
+      ctx.lineTo(drawW / 2 + 260, -35);
+      ctx.lineTo(drawW / 2 + 260, 58);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+
+    if (!state.drivingPriora) {
+      ctx.save();
+      ctx.font = "bold 12px Courier New";
+      ctx.textAlign = "center";
+      ctx.fillStyle = "rgba(10, 12, 16, 0.88)";
+      ctx.fillRect(sx - 92, sp.y - drawH - 22, 184, 22);
+      ctx.strokeStyle = state.inv.hasPrioraKey ? "#bef264" : "#f59e0b";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(sx - 92, sp.y - drawH - 22, 184, 22);
+      ctx.fillStyle = state.inv.hasPrioraKey ? "#ecfccb" : "#fde68a";
+      ctx.fillText(state.inv.hasPrioraKey ? "ТВОЯ ПРИОРА (E)" : "ЗАВЕТНАЯ ПРИОРА 🔒", sx, sp.y - drawH - 7);
+      ctx.restore();
+    }
+  }
+
   function drawPlayer(camX) {
+    if (state.drivingPriora) return;
     const p = state.player;
     const sx = p.x - camX;
     const sy = p.y;
@@ -3258,6 +5368,7 @@
         -drawW / 2, -drawH / 2, drawW, drawH
       );
       ctx.restore();
+      drawBucketOnHead(sx, sy - 124);
       return;
     }
 
@@ -3277,6 +5388,7 @@
         -drawW / 2, -drawH / 2, drawW, drawH
       );
       ctx.restore();
+      drawBucketOnHead(sx, sy - 126);
     } else {
       const img = sprites.mellIdle;
       const drawH = 148;
@@ -3290,6 +5402,7 @@
         ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
       }
       ctx.restore();
+      drawBucketOnHead(sx, sy - 126 - idleBob);
     }
 
     // Draw equipped Makarov, AK, or Hammer rotated 360° toward aim direction!
@@ -3408,13 +5521,37 @@
     }
 
     ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+    ctx.save();
+    if (state.camZoom > 1.002) {
+      const z = state.camZoom;
+      const rawFx = state.camFocusX - camX;
+      const rawFy = state.camFocusY;
+      const halfW = CANVAS_W / (2 * z);
+      const halfH = CANVAS_H / (2 * z);
+      const cx = Math.max(halfW, Math.min(CANVAS_W - halfW, rawFx));
+      const cy = Math.max(halfH, Math.min(CANVAS_H - halfH, rawFy));
+      ctx.translate(CANVAS_W * 0.5, CANVAS_H * 0.5);
+      ctx.scale(z, z);
+      ctx.translate(-cx, -cy);
+    }
+
     drawScaryMurinoBackdrop(zone, camX);
     drawTexturedGround(zone, camX);
+    drawMangoPuddles(camX);
     drawHorrorStreetLamps(zone, camX);
 
     const drawList = [];
     if (zone.priora) {
       drawList.push({ sortY: zone.priora.y, fn: () => drawPriora(zone.priora, camX) });
+    }
+    if (zone.tajik) {
+      drawList.push({ sortY: 505, fn: () => drawTajikStall(camX) });
+    }
+    if (state.drivingPriora) {
+      const activePriora = { x: state.player.x, y: state.player.y, facingX: state.player.facingX >= 0 ? 1 : -1 };
+      drawList.push({ sortY: activePriora.y, fn: () => drawSecretPriora(activePriora, camX) });
+    } else if (state.parkedPriora.zoneId === state.zoneId) {
+      drawList.push({ sortY: state.parkedPriora.y, fn: () => drawSecretPriora(state.parkedPriora, camX) });
     }
     for (const g of zone.guys) {
       drawList.push({ sortY: g.y, fn: () => drawDancingGuy(g, camX) });
@@ -3427,6 +5564,9 @@
     }
     for (const b of state.bratvaSummons) {
       drawList.push({ sortY: b.y, fn: () => drawBratvaCompanion(b, camX) });
+    }
+    if (state.litBoss) {
+      drawList.push({ sortY: state.litBoss.y, fn: () => drawLitBoss(camX) });
     }
     if (state.dog) {
       drawList.push({ sortY: state.dog.y, fn: () => drawStrayDog(camX) });
@@ -3441,6 +5581,7 @@
     for (const item of drawList) item.fn();
 
     drawDropsAndBullets(camX);
+    ctx.restore();
     drawScaryFogAndVignette(zone, camX);
     ctx.restore();
   }

@@ -37,7 +37,8 @@
       </div>
 
       <div class="hud-right">
-        <div class="hud-pill pc-hint">WASD — идти • Пробел/ЛКМ — удар • E — войти • T — чат • Esc — пауза</div>
+        <div class="hud-pill pc-hint">WASD — идти • Пробел/ЛКМ — удар • E — войти • I — инвентарь • Esc — пауза</div>
+        <button id="inv-btn" class="hud-btn" type="button" aria-label="Инвентарь">🎒</button>
         <button id="chat-btn" class="hud-btn hidden" type="button" aria-label="Чат">💬</button>
         <button id="pause-btn" class="hud-btn" type="button" aria-label="Настройки и пауза">⚙️</button>
       </div>
@@ -45,6 +46,32 @@
 
     <!-- Center Zone Banner -->
     <div id="zone-banner" class="hidden">МУРИНО • ДВОР КОРПУС 1</div>
+
+    <!-- Boss Health Bar (King Lit Energy) -->
+    <div id="boss-bar-wrap" class="boss-bar-wrap hidden">
+      <div class="boss-header">
+        <img src="assets/lit_arena_logo.png" alt="Lit Arena" class="boss-logo" />
+        <span id="boss-name">👑 КОРОЛЬ LIT ENERGY</span>
+        <span id="boss-hp-text">2000/2000</span>
+      </div>
+      <div class="boss-hp-track">
+        <div id="boss-hp-fill" class="boss-hp-fill"></div>
+      </div>
+    </div>
+
+    <!-- Boss Entrance Dialogue Box (Large Centered) -->
+    <div id="boss-dialog-overlay" class="boss-dialog-overlay hidden">
+      <div class="boss-dialog-card">
+        <img id="boss-dialog-portrait" src="assets/litvin_p1.png" alt="Литвин" class="boss-dialog-portrait" />
+        <div class="boss-dialog-body">
+          <div class="boss-dialog-speaker">👑 ЛИТВИН • КОРОЛЬ LIT ENERGY</div>
+          <p id="boss-dialog-text"></p>
+          <div class="boss-dialog-actions">
+            <button id="boss-dialog-next" type="button">ДАЛЕЕ →</button>
+          </div>
+        </div>
+      </div>
+    </div>
 
     <!-- Co-op Mini Chat -->
     <div id="chat-box" class="chat-box hidden">
@@ -110,6 +137,85 @@
           <button id="buy-bratva-btn" type="button">КУПИТЬ СКИЛЛ • 200 $F</button>
           <button id="close-wizard-btn" class="secondary-btn" type="button">ПОЗЖЕ</button>
         </div>
+      </div>
+    </div>
+
+    <!-- Tajik Vegetable Seller Dialogue Overlay -->
+    <div id="tajik-overlay" class="overlay hidden">
+      <div class="overlay-card tajik-card">
+        <div class="badge-tag tajik-tag">ЛАВКА В EBLANSHOP • ОВОЩИ И ФРУКТЫ</div>
+        <div class="tajik-header">
+          <div id="tajik-portrait-wrap" class="tajik-portrait-wrap">
+            <img id="tajik-portrait" src="assets/tajik_idle.png" alt="Продавец" class="tajik-portrait" />
+            <button id="tajik-hand-hotspot" class="tajik-hand-hotspot" type="button" tabindex="-1" aria-label="Продавец"></button>
+          </div>
+          <div class="tajik-speech-box">
+            <h3>РУСТАМ • «ВСЁ СВЕЖЕЕ, БРАТ»</h3>
+            <p id="tajik-speech">
+              «Салам алейкум, брат! Захади, сматри, у меня самый свежий товар с грядки, брат!
+              Дыня сахарный, агурцы хрустящий, памидор как мёд — бери всё, брат!»
+            </p>
+          </div>
+        </div>
+
+        <div id="tajik-shop-grid" class="tajik-grid"></div>
+
+        <div id="tajik-secret-shop" class="tajik-secret hidden">
+          <div class="secret-banner">🤫 СЕКРЕТНЫЙ ТОВАР ДЛЯ СВОИХ, БРАТ</div>
+          <div class="tajik-secret-grid">
+            <button id="buy-bucket-btn" class="tajik-item secret-item" type="button">
+              <img src="assets/bucket.png" alt="Ведро" class="secret-icon flip-y" />
+              <div>
+                <div class="item-title">Ведро на голову</div>
+                <div class="item-desc">-20% входящего урона</div>
+              </div>
+              <span class="item-price">2 000 $F</span>
+            </button>
+            <button id="buy-key-btn" class="tajik-item secret-item" type="button">
+              <span class="item-emoji">🗝️</span>
+              <div>
+                <div class="item-title">Ключ от Приоры</div>
+                <div class="item-desc">От тачки за аркой</div>
+              </div>
+              <span class="item-price">40 000 $F</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="wizard-actions" style="margin-top: 12px;">
+          <button id="close-tajik-btn" class="secondary-btn" type="button">УЙТИ (ESC)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Minecraft-style Inventory Overlay -->
+    <div id="inventory-overlay" class="overlay hidden">
+      <div class="mc-inv-window">
+        <div class="mc-inv-top">
+          <div class="mc-armor-col">
+            <button id="inv-helmet-slot" class="mc-slot mc-armor-slot" type="button" title="Голова (Шлем)">
+              <span class="mc-placeholder">🪖</span>
+            </button>
+            <div class="mc-slot mc-armor-slot"><span class="mc-placeholder">👕</span></div>
+            <div class="mc-slot mc-armor-slot"><span class="mc-placeholder">👖</span></div>
+            <div class="mc-slot mc-armor-slot"><span class="mc-placeholder">🥾</span></div>
+          </div>
+
+          <div class="mc-player-box">
+            <canvas id="inv-preview-canvas" width="128" height="176"></canvas>
+          </div>
+
+          <div class="mc-right-panel">
+            <div class="mc-title">ИНВЕНТАРЬ</div>
+            <div id="mc-armor-stat" class="mc-stat-box">🛡️ Броня: 0%</div>
+            <div id="mc-key-stat" class="mc-stat-box">🗝️ Ключ Приоры: Нет</div>
+            <div class="mc-tip">Клик по предмету — надеть / съесть</div>
+            <button id="close-inv-btn" class="mc-close-btn" type="button">ЗАКРЫТЬ (I)</button>
+          </div>
+        </div>
+
+        <div id="mc-inv-grid" class="mc-grid"></div>
+        <div id="mc-hotbar-grid" class="mc-grid mc-hotbar"></div>
       </div>
     </div>
 
