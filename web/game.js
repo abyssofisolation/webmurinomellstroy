@@ -31,6 +31,22 @@
     { id: "lit_mango", name: "Lit Mango", emoji: "🥭", img: "assets/can_mango.png", price: 42, heal: 44, speedBuff: 14, kind: "drink" },
   ];
 
+  const DORM_CATALOG = [
+    { id: "doshirak", name: "Доширак острый", emoji: "🍜", price: 16, heal: 26, kind: "food" },
+    { id: "sausage_bun", name: "Сосиска в тесте", emoji: "🌭", price: 12, heal: 18, kind: "food" },
+    { id: "tea_mug", name: "Чай с лимоном", emoji: "🍵", price: 10, heal: 15, speedBuff: 6, kind: "drink" },
+    { id: "coffee", name: "Кофе 3в1", emoji: "☕", price: 14, heal: 18, speedBuff: 8, kind: "drink" },
+    { id: "lit_original", name: "Lit Energy", emoji: "⚡", img: "assets/can_original.png", price: 34, heal: 34, speedBuff: 12, kind: "drink" },
+  ];
+
+  const ARMY_CATALOG = [
+    { id: "tushonka", name: "Тушёнка ГОСТ", emoji: "🥫", price: 32, heal: 58, kind: "food" },
+    { id: "irp_pack", name: "Сухпаёк ИРП", emoji: "🍱", price: 58, heal: 100, speedBuff: 10, kind: "food" },
+    { id: "coffee", name: "Крепкий кофе", emoji: "☕", price: 14, heal: 18, speedBuff: 10, kind: "drink" },
+    { id: "army_helmet", name: "Каска СШ-68", emoji: "🪖", price: 4500, desc: "-35% входящего урона", kind: "helmet" },
+    { id: "army_ak", name: "Боекомплект АК-47", emoji: "🔫", img: "assets/gun_ak.png", price: 180, desc: "АК-47 (25 патр.)", kind: "weapon_ak" },
+  ];
+
   const canvas = document.getElementById("game-canvas");
   const ctx = canvas.getContext("2d");
 
@@ -88,6 +104,8 @@
   const buyBratvaBtn = document.getElementById("buy-bratva-btn");
   const closeWizardBtn = document.getElementById("close-wizard-btn");
   const tajikOverlay = document.getElementById("tajik-overlay");
+  const tajikTagEl = tajikOverlay ? tajikOverlay.querySelector(".tajik-tag") : null;
+  const tajikTitleEl = tajikOverlay ? tajikOverlay.querySelector(".tajik-speech-box h3") : null;
   const tajikPortraitEl = document.getElementById("tajik-portrait");
   const tajikHandHotspot = document.getElementById("tajik-hand-hotspot");
   const tajikSpeechEl = document.getElementById("tajik-speech");
@@ -143,6 +161,8 @@
     litArenaBg: new Image(),
     litFactoryBg: new Image(),
     mytishchiFacade: new Image(),
+    dormFacade: new Image(),
+    armyBaseBg: new Image(),
     bratva: [],
     guys: [],
     babkas: [],
@@ -185,6 +205,8 @@
   sprites.litArenaBg.src = "assets/lit_arena_bg.jpg";
   sprites.litFactoryBg.src = "assets/lit_factory_bg.jpg";
   sprites.mytishchiFacade.src = "assets/mytishchi_facade.jpg";
+  sprites.dormFacade.src = "assets/dorm_facade.jpg";
+  sprites.armyBaseBg.src = "assets/army_base_bg.jpg";
   for (let i = 1; i <= 3; i++) {
     const bimg = new Image();
     bimg.src = `assets/bratva_${i}.png`;
@@ -658,11 +680,51 @@
         hitFlash: 0, shakeTimer: 0,
         koTimer: 0, koAngle: 0, koVx: 0, koVy: 0, koOffsetX: 0, koOffsetY: 0,
         respawnTimer: 0, bubbleText: "", bubbleTimer: 0,
+        walkState: "seated",
+        walkX: 0,
+        walkY: 0,
+        walkFacingX: 1,
+        walkPhase: 0,
+        walkAlpha: 1,
       })),
     };
   }
 
-  function makeGuy(idx, x, y, weapon, maxHp) {
+  function getBabkaPos(babka, bench) {
+    if (babka.walkState === "entering") {
+      return { x: babka.walkX, y: babka.walkY };
+    }
+    return { x: bench.x + babka.offsetX, y: bench.y - 5 };
+  }
+
+  function getNearestSpawnOrigin(zone, targetX) {
+    const candidates = [];
+    if (zone.entrances) {
+      for (const e of zone.entrances) candidates.push({ x: e.x, y: 382, kind: "entrance" });
+    }
+    if (zone.doors) {
+      for (const d of zone.doors) candidates.push({ x: d.x, y: 384, kind: "door" });
+    }
+    if (zone.arch) {
+      candidates.push({ x: zone.arch.x, y: 384, kind: "arch" });
+    }
+    if (candidates.length === 0) {
+      const edgeX = targetX < zone.width * 0.5 ? 20 : zone.width - 20;
+      return { x: edgeX, y: 400, kind: "edge" };
+    }
+    let best = candidates[0];
+    let bestD = Math.abs(best.x - targetX);
+    for (const c of candidates) {
+      const d = Math.abs(c.x - targetX);
+      if (d < bestD) {
+        bestD = d;
+        best = c;
+      }
+    }
+    return best;
+  }
+
+  function makeGuy(idx, x, y, weapon, maxHp, dropChance = 0.09) {
     return {
       idx, // 0, 1, 2
       homeX: x,
@@ -671,6 +733,7 @@
       weapon, // 'pm' | 'ak' | 'hammer' | null
       hp: maxHp,
       maxHp,
+      dropChance,
       aggro: false,
       shootTimer: 1.0 + idx * 0.6,
       meleeCooldown: 0.4,
@@ -946,6 +1009,114 @@
           spawnX: 1860, spawnY: 520,
           label: "← МУРИНО",
         },
+        {
+          x: 2690, y: 350, w: 110, h: 340,
+          targetZone: "dorm_yard",
+          spawnX: 165, spawnY: 520,
+          label: "ОБЩАГА →",
+        },
+      ],
+    },
+    dorm_yard: {
+      id: "dorm_yard",
+      name: "МЫТИЩИ • ОБЩЕЖИТИЕ УНИВЕРА",
+      width: 2400,
+      fogDensity: 0.40,
+      exteriorType: "dorm_yard",
+      entrances: [
+        { x: 1200, label: "ОБЩЕЖИТИЕ №3", floorSign: "ЭТ. 1-4", doorOnly: true },
+      ],
+      lamps: [220, 740, 1660, 2180],
+      benches: [
+        makeBench("dm_b1", 660, 386, [0, 3]),
+        makeBench("dm_b2", 1740, 386, [2, 4]),
+      ],
+      shops: [],
+      priora: null,
+      guys: [
+        makeGuy(1, 1460, 510, "hammer", 18, 0.14),
+        makeGuy(0, 1940, 505, "pm", 17, 0.14),
+      ],
+      doors: [
+        { x: 1200, y: 405, label: "ВОЙТИ В ОБЩЕЖИТИЕ", targetZone: "dorm_interior", spawnX: 185, spawnY: 500, doorSound: "wood" },
+      ],
+      exits: [
+        {
+          x: 0, y: 350, w: 110, h: 340,
+          targetZone: "mytishchi",
+          spawnX: 2560, spawnY: 520,
+          label: "← МЫТИЩИ",
+        },
+        {
+          x: 2290, y: 350, w: 110, h: 340,
+          targetZone: "army_base",
+          spawnX: 165, spawnY: 520,
+          label: "ВОИНСКАЯ ЧАСТЬ →",
+        },
+      ],
+    },
+    dorm_interior: {
+      id: "dorm_interior",
+      name: "ОБЩЕЖИТИЕ • КОРИДОР И КУХНЯ",
+      width: 1600,
+      fogDensity: 0.10,
+      interior: "dorm_interior",
+      entrances: [],
+      lamps: [],
+      benches: [],
+      shops: [],
+      priora: null,
+      guys: [],
+      exits: [],
+      merchant: { id: "dorm", x: 470, y: 445, label: "ПОГОВОРИТЬ С КОМЕНДАНТОМ" },
+      doors: [
+        { x: 185, y: 420, label: "НА УЛИЦУ", targetZone: "dorm_yard", spawnX: 1200, spawnY: 435, doorSound: "wood" },
+      ],
+    },
+    army_base: {
+      id: "army_base",
+      name: "ВОИНСКАЯ ЧАСТЬ • КПП И ПЛАЦ",
+      width: 2400,
+      fogDensity: 0.34,
+      exteriorType: "army_base",
+      entrances: [],
+      lamps: [240, 1680, 2180],
+      benches: [],
+      shops: [],
+      priora: null,
+      guys: [
+        makeGuy(0, 1520, 505, "pm", 20, 0.18),
+        makeGuy(2, 1860, 520, "ak", 24, 0.18),
+        makeGuy(1, 2090, 495, "hammer", 22, 0.18),
+      ],
+      doors: [
+        { x: 1045, y: 405, label: "ВОЙТИ В КАЗАРМУ", targetZone: "army_barracks", spawnX: 185, spawnY: 500, doorSound: "heavy" },
+      ],
+      exits: [
+        {
+          x: 0, y: 350, w: 110, h: 340,
+          targetZone: "dorm_yard",
+          spawnX: 2180, spawnY: 520,
+          label: "← ОБЩАГА",
+        },
+      ],
+    },
+    army_barracks: {
+      id: "army_barracks",
+      name: "ВОИНСКАЯ ЧАСТЬ • КАЗАРМА",
+      width: 1600,
+      fogDensity: 0.08,
+      interior: "army_barracks",
+      entrances: [],
+      lamps: [],
+      benches: [],
+      shops: [],
+      priora: null,
+      guys: [],
+      exits: [],
+      merchant: { id: "prapor", x: 1320, y: 445, label: "ПРАПОР • ОРУЖЕЙКА" },
+      doors: [
+        { x: 185, y: 420, label: "НА ПЛАЦ", targetZone: "army_base", spawnX: 1045, spawnY: 435, doorSound: "heavy" },
       ],
     },
   };
@@ -991,6 +1162,7 @@
     autoAimTarget: null,
     wizardOpen: false,
     tajikOpen: false,
+    activeMerchant: "rustam",
     tajikSecretUnlocked: false,
     invOpen: false,
     drivingPriora: false,
@@ -1409,11 +1581,15 @@
     }
     const entIdx = Math.floor(Math.random() * zone.entrances.length);
     const ent = zone.entrances[entIdx];
+    const patrolX = ent.x + (Math.random() < 0.5 ? -44 : 44);
     state.dog = {
       entranceIdx: entIdx,
-      x: ent.x + (Math.random() < 0.5 ? -36 : 36),
-      y: 405,
-      facingX: -1,
+      x: ent.x,
+      y: 378,
+      patrolX,
+      patrolY: 425,
+      spawnTimer: 0.85,
+      facingX: patrolX >= ent.x ? 1 : -1,
       hp: 4,
       maxHp: 4,
       aggro: false,
@@ -1590,6 +1766,8 @@
       if (window.MurinoAudio) {
         window.MurinoAudio.stopPrioraEngine();
         window.MurinoAudio.stopFactoryAmbience();
+        window.MurinoAudio.stopStreetAmbience();
+        window.MurinoAudio.stopShopAmbience();
       }
       for (const tr of prioraTracks) {
         try { if (!tr.paused) tr.pause(); } catch (_) {}
@@ -1774,12 +1952,31 @@
       pctx.rotate(Math.PI);
       pctx.drawImage(sprites.bucket, -bw / 2, -bh / 2, bw, bh);
       pctx.restore();
+    } else if (state.inv.helmet === "helmet") {
+      pctx.save();
+      pctx.translate(cx, baseY - drawH + 14);
+      pctx.fillStyle = "#3f6212";
+      pctx.beginPath();
+      pctx.arc(0, 4, 21, Math.PI, 0);
+      pctx.lineTo(24, 9);
+      pctx.lineTo(-24, 9);
+      pctx.closePath();
+      pctx.fill();
+      pctx.strokeStyle = "#1a2e05";
+      pctx.lineWidth = 2;
+      pctx.stroke();
+      pctx.restore();
     }
   }
 
   function renderInventory() {
     if (mcArmorStat) {
-      mcArmorStat.textContent = state.inv.helmet === "bucket" ? "🛡️ Броня: 20% (Ведро)" : "🛡️ Броня: 0%";
+      mcArmorStat.textContent =
+        state.inv.helmet === "helmet"
+          ? "🪖 Броня: 35% (СШ-68)"
+          : state.inv.helmet === "bucket"
+          ? "🛡️ Броня: 20% (Ведро)"
+          : "🛡️ Броня: 0%";
     }
     if (mcKeyStat) {
       mcKeyStat.textContent = state.inv.hasPrioraKey ? "🗝️ Ключ Приоры: ЕСТЬ" : "🗝️ Ключ Приоры: Нет";
@@ -1787,6 +1984,8 @@
     if (invHelmetSlot) {
       if (state.inv.helmet === "bucket") {
         invHelmetSlot.innerHTML = `<img src="assets/bucket.png" class="flip-y" alt="Ведро" />`;
+      } else if (state.inv.helmet === "helmet") {
+        invHelmetSlot.innerHTML = `<span class="mc-slot-icon">🪖</span>`;
       } else {
         invHelmetSlot.innerHTML = `<span class="mc-placeholder">🪖</span>`;
       }
@@ -1811,12 +2010,21 @@
             btn.innerHTML = `<span class="mc-slot-icon">${it.emoji || "📦"}</span>${it.qty > 1 ? `<span class="mc-slot-qty">${it.qty}</span>` : ""}`;
           }
           btn.addEventListener("click", () => {
-            if (it.id === "bucket") {
-              if (state.inv.helmet === "bucket") {
+            if (it.id === "bucket" || it.id === "army_helmet") {
+              const helmType = it.id === "army_helmet" ? "helmet" : "bucket";
+              if (state.inv.helmet === helmType) {
                 state.inv.helmet = null;
               } else {
-                state.inv.helmet = "bucket";
+                const prevHelm = state.inv.helmet;
+                state.inv.helmet = helmType;
                 state.inv.items.splice(idx, 1);
+                if (prevHelm) {
+                  addInvItem(
+                    prevHelm === "helmet"
+                      ? { id: "army_helmet", name: "Каска СШ-68", emoji: "🪖", stackable: false, qty: 1 }
+                      : { id: "bucket", name: "Ведро на голову", stackable: false, qty: 1 }
+                  );
+                }
               }
               saveInv();
               renderInventory();
@@ -1871,27 +2079,67 @@
   }
 
   function renderTajikShop() {
+    const mId = state.activeMerchant || "rustam";
+    const catalog = mId === "dorm" ? DORM_CATALOG : mId === "prapor" ? ARMY_CATALOG : VEGGIE_CATALOG;
     if (tajikShopGrid) {
       tajikShopGrid.innerHTML = "";
-      for (const v of VEGGIE_CATALOG) {
+      for (const v of catalog) {
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "tajik-item";
+        const alreadyHelmet =
+          v.kind === "helmet" &&
+          (state.inv.helmet === "helmet" || state.inv.items.some((it) => it.id === "army_helmet"));
+        btn.disabled = alreadyHelmet;
         btn.innerHTML = `
           ${v.img ? `<img src="${v.img}" class="shop-item-img" alt="${v.name}" />` : `<span class="item-emoji">${v.emoji}</span>`}
           <div>
             <div class="item-title">${v.name}</div>
-            <div class="item-desc">+${v.heal} HP${v.speedBuff ? " • ⚡ скорость" : ""}</div>
+            <div class="item-desc">${v.desc ? v.desc : `+${v.heal} HP${v.speedBuff ? " • ⚡ скорость" : ""}`}</div>
           </div>
-          <span class="item-price">${v.price} $F</span>
+          <span class="item-price">${alreadyHelmet ? "КУПЛЕНО ✓" : `${v.price} $F`}</span>
         `;
         btn.addEventListener("click", () => {
           if (state.follars < v.price) {
-            if (tajikSpeechEl) tajikSpeechEl.textContent = `«Э, денег нету, брат! Иди фоллары собери, потом приходи, брат!»`;
+            if (tajikSpeechEl) {
+              tajikSpeechEl.textContent =
+                mId === "prapor"
+                  ? "«Боец, денег маловато! Набери Фолларов на плацу и возвращайся!»"
+                  : mId === "dorm"
+                  ? "«Студент, без Фолларов в кредит не даю! Иди заработай!»"
+                  : "«Э, денег нету, брат! Иди фоллары собери, потом приходи, брат!»";
+            }
+            return;
+          }
+          if (v.kind === "weapon_ak") {
+            state.follars -= v.price;
+            try { localStorage.setItem(STORAGE_KEY, String(state.follars)); } catch (_) {}
+            updateFollarsHUD(false);
+            state.player.weapon = "ak";
+            state.player.ammo = 25;
+            updateWeaponHUD();
+            if (window.MurinoAudio) window.MurinoAudio.playCashRegister(audioCtx, settings.sfxVol);
+            if (tajikSpeechEl) tajikSpeechEl.textContent = "«Держи свежий АК-47 с полным рожком, боец! Только не спались комбату!»";
+            return;
+          }
+          if (v.kind === "helmet") {
+            if (alreadyHelmet) return;
+            state.follars -= v.price;
+            const prevHelm = state.inv.helmet;
+            state.inv.helmet = "helmet";
+            if (prevHelm === "bucket") {
+              addInvItem({ id: "bucket", name: "Ведро на голову", stackable: false, qty: 1 });
+            }
+            saveInv();
+            try { localStorage.setItem(STORAGE_KEY, String(state.follars)); } catch (_) {}
+            updateFollarsHUD(false);
+            if (window.MurinoAudio) window.MurinoAudio.playCashRegister(audioCtx, settings.sfxVol);
+            if (tajikSpeechEl) tajikSpeechEl.textContent = "«Настоящая стальная каска СШ-68! Минус 35% урона, держи марку!»";
+            renderTajikShop();
             return;
           }
           if (!addInvItem({ id: v.id, name: v.name, emoji: v.emoji, img: v.img || null, heal: v.heal, speedBuff: v.speedBuff || 0, kind: v.kind || "food", stackable: true, qty: 1 })) {
-            if (tajikSpeechEl) tajikSpeechEl.textContent = `«Рюкзак полный, брат! Съешь что-нибудь сначала, брат!»`;
+            if (tajikSpeechEl) tajikSpeechEl.textContent = `«Рюкзак полный! Освободи место в инвентаре!»`;
             return;
           }
           state.follars -= v.price;
@@ -1899,13 +2147,20 @@
           updateFollarsHUD(false);
           if (window.MurinoAudio) window.MurinoAudio.playCashRegister(audioCtx, settings.sfxVol);
           else sfxMenuPickup();
-          if (tajikSpeechEl) tajikSpeechEl.textContent = `«Держи свежий ${v.name}, брат! Кушай на здоровье, брат!»`;
+          if (tajikSpeechEl) {
+            tajikSpeechEl.textContent =
+              mId === "prapor"
+                ? `«Выдано со склада: ${v.name}. Приятного аппетита, боец!»`
+                : mId === "dorm"
+                ? `«Держи ${v.name}, только в коридоре не мусорь!»`
+                : `«Держи свежий ${v.name}, брат! Кушай на здоровье, брат!»`;
+          }
         });
         tajikShopGrid.appendChild(btn);
       }
     }
     if (tajikSecretShop) {
-      tajikSecretShop.classList.toggle("hidden", !state.tajikSecretUnlocked);
+      tajikSecretShop.classList.toggle("hidden", mId !== "rustam" || !state.tajikSecretUnlocked);
     }
     if (buyBucketBtn) {
       const ownedBucket = state.inv.helmet === "bucket" || state.inv.items.some((it) => it.id === "bucket");
@@ -1918,14 +2173,38 @@
     }
   }
 
-  function openTajikDialog() {
+  function openTajikDialog(merchantId = "rustam") {
     if (!state.started || state.dead || state.paused || state.wizardOpen || state.invOpen) return;
     state.tajikOpen = true;
+    state.activeMerchant = merchantId;
     state.tajikSecretUnlocked = false;
-    if (tajikPortraitEl) tajikPortraitEl.src = "assets/tajik_idle.png";
-    if (tajikSpeechEl) {
-      tajikSpeechEl.textContent =
-        "«Салам алейкум, брат! Захади, сматри, у меня всё самый свежий с грядки, брат! Дыня, агурцы, памидор, морковка, капуста, лук, картошка — бери любой, брат!»";
+    if (merchantId === "dorm") {
+      if (tajikTagEl) tajikTagEl.textContent = "ОБЩЕЖИТИЕ №3 • БУФЕТ НА ВАХТЕ";
+      if (tajikTitleEl) tajikTitleEl.textContent = "ТЁТЯ ЗИНА • «СТУДЕНТАМ СКИДКА»";
+      if (tajikPortraitEl) tajikPortraitEl.src = "assets/babka_1.png";
+      if (tajikSpeechEl) {
+        tajikSpeechEl.textContent =
+          "«Пропуск покажи! Ладно, проходи... Горячий Доширак, сосиски в тесте и энергетики на выбор. И на кухне справа можно бесплатно отдохнуть!»";
+      }
+    } else if (merchantId === "prapor") {
+      if (tajikTagEl) tajikTagEl.textContent = "ВОИНСКАЯ ЧАСТЬ • ВЕЩЕВОЙ И ОРУЖЕЙНЫЙ СКЛАД";
+      if (tajikTitleEl) tajikTitleEl.textContent = "ПРАПОР ШМАТКО • «Ё-МОЁ!»";
+      if (tajikPortraitEl) tajikPortraitEl.src = "assets/guy_2.png";
+      if (tajikSpeechEl) {
+        tajikSpeechEl.textContent =
+          "«Здравия желаю! На складе есть всё по бартеру за Фоллары: тушёнка ГОСТ, ИРП, стальная каска СШ-68 (-35% урона) и боезапас на АК-47!»";
+      }
+    } else {
+      if (tajikTagEl) tajikTagEl.textContent = "ЛАВКА В EBLANSHOP • ОВОЩИ И ФРУКТЫ";
+      if (tajikTitleEl) tajikTitleEl.textContent = "РУСТАМ • «ВСЁ СВЕЖЕЕ, БРАТ»";
+      if (tajikPortraitEl) tajikPortraitEl.src = "assets/tajik_idle.png";
+      if (tajikSpeechEl) {
+        tajikSpeechEl.textContent =
+          "«Салам алейкум, брат! Захади, сматри, у меня всё самый свежий с грядки, брат! Дыня, агурцы, памидор, кофе и Lit Energy — бери любой, брат!»";
+      }
+    }
+    if (tajikHandHotspot) {
+      tajikHandHotspot.style.display = merchantId === "rustam" ? "" : "none";
     }
     renderTajikShop();
     if (tajikOverlay) tajikOverlay.classList.remove("hidden");
@@ -1942,7 +2221,9 @@
     if (d.action === "talk_wizard") {
       openWizardDialog();
     } else if (d.action === "talk_tajik") {
-      openTajikDialog();
+      openTajikDialog("rustam");
+    } else if (d.action === "talk_merchant") {
+      openTajikDialog(d.merchantId || "rustam");
     } else if (d.action === "toggle_priora") {
       if (!state.inv.hasPrioraKey) {
         state.popups.push({ x: state.player.x, y: state.player.y - 125, text: "🔒 НУЖЕН КЛЮЧ ОТ ПРИОРЫ!", color: "#f87171", age: 0, maxAge: 1.2 });
@@ -1975,15 +2256,25 @@
       state.returnZone = state.zoneId;
       state.returnX = d.x;
       state.returnY = 415;
-      startTransition({ targetZone: "entrance_hall", spawnX: 210, spawnY: 500 });
+      startTransition({ targetZone: "entrance_hall", spawnX: 210, spawnY: 500, doorSound: "metal" });
     } else if (d.action === "exit_street") {
       startTransition({
         targetZone: state.returnZone || "yard1",
         spawnX: state.returnX || 380,
         spawnY: state.returnY || 415,
+        doorSound: "metal",
       });
     } else if (d.targetZone) {
-      startTransition({ targetZone: d.targetZone, spawnX: d.spawnX, spawnY: d.spawnY });
+      const ds =
+        d.doorSound ||
+        (d.targetZone === "eblan_shop" || state.zoneId === "eblan_shop"
+          ? "shop"
+          : d.targetZone === "lit_arena" || state.zoneId === "lit_arena" || d.targetZone === "army_barracks" || state.zoneId === "army_barracks"
+          ? "heavy"
+          : d.targetZone === "apartment" || state.zoneId === "apartment" || d.targetZone === "dorm_interior" || state.zoneId === "dorm_interior"
+          ? "wood"
+          : null);
+      startTransition({ targetZone: d.targetZone, spawnX: d.spawnX, spawnY: d.spawnY, doorSound: ds });
     }
   }
 
@@ -2010,6 +2301,8 @@
       if (window.MurinoAudio) {
         window.MurinoAudio.stopPrioraEngine();
         window.MurinoAudio.stopFactoryAmbience();
+        window.MurinoAudio.stopStreetAmbience();
+        window.MurinoAudio.stopShopAmbience();
       }
       if (window.MurinoEffects) window.MurinoEffects.clearAll();
       state.started = false;
@@ -2093,12 +2386,18 @@
           saveInv();
           renderInventory();
         }
+      } else if (state.inv.helmet === "helmet") {
+        if (addInvItem({ id: "army_helmet", name: "Каска СШ-68", emoji: "🪖", stackable: false, qty: 1 })) {
+          state.inv.helmet = null;
+          saveInv();
+          renderInventory();
+        }
       }
     });
   }
   if (tajikHandHotspot) {
     tajikHandHotspot.addEventListener("click", () => {
-      if (state.tajikSecretUnlocked) return;
+      if (state.activeMerchant !== "rustam" || state.tajikSecretUnlocked) return;
       state.tajikSecretUnlocked = true;
       if (tajikPortraitEl) tajikPortraitEl.src = "assets/tajik_thumb.png";
       if (tajikSpeechEl) {
@@ -2445,10 +2744,11 @@
     for (const bench of zone.benches) {
       for (const b of bench.occupants) {
         if (b.hp > 0 && b.koTimer <= 0) {
-          const d = Math.hypot(b.x - p.x, b.y - 44 - (p.y - 68));
+          const bPos = getBabkaPos(b, bench);
+          const d = Math.hypot(bPos.x - p.x, bPos.y - 39 - (p.y - 68));
           if (d < bestDist) {
             bestDist = d;
-            best = { x: b.x, y: b.y - 44, kind: "babka" };
+            best = { x: bPos.x, y: bPos.y - 39, kind: "babka" };
           }
         }
       }
@@ -2567,8 +2867,9 @@
       const occIdx = bench.occupants.indexOf(babka);
       coopSend({ type: "enemy_hit", targetType: "babka", benchId: bench.id, occIdx, dmg, knockX: knockDirX, knockY: 0 });
     }
-    const bx = bench.x + babka.offsetX;
-    const by = bench.y - 38;
+    const bPos = getBabkaPos(babka, bench);
+    const bx = bPos.x;
+    const by = bPos.y - 33;
     babka.hp = Math.max(0, babka.hp - dmg);
     babka.hitFlash = 0.18;
     babka.shakeTimer = 0.26;
@@ -2689,8 +2990,8 @@
       guy.respawnTimer = 15.0; // Respawns 15s after kill!
       spawnFollarBills(guy.x, guy.y + 10, 2 + Math.floor(Math.random() * 2));
 
-      // 9% chance to drop equipped PM, AK, or Hammer!
-      if (guy.weapon && Math.random() < 0.09) {
+      // Chance to drop equipped PM, AK, or Hammer!
+      if (guy.weapon && Math.random() < (guy.dropChance || 0.09)) {
         state.weaponDrops.push({
           type: guy.weapon,
           x: guy.x,
@@ -2720,7 +3021,8 @@
   function damagePlayer(amount, label, hurtKind = null) {
     const p = state.player;
     if (state.dead) return;
-    const dmgFinal = state.inv.helmet === "bucket" ? Math.max(1, Math.round(amount * 0.8)) : amount;
+    const armorMul = state.inv.helmet === "helmet" ? 0.65 : state.inv.helmet === "bucket" ? 0.8 : 1.0;
+    const dmgFinal = Math.max(1, Math.round(amount * armorMul));
     p.hp = Math.max(0, p.hp - dmgFinal);
     p.regenDelay = 2.6;
     state.damageFlash = 0.92;
@@ -2757,6 +3059,8 @@
       if (window.MurinoAudio) {
         window.MurinoAudio.stopPrioraEngine();
         window.MurinoAudio.stopFactoryAmbience();
+        window.MurinoAudio.stopStreetAmbience();
+        window.MurinoAudio.stopShopAmbience();
       }
       gameoverTitleEl.textContent = label.includes("КУСЬ")
         ? "ЗАГРЫЗЛА СОБАКА"
@@ -2784,8 +3088,9 @@
     for (const bench of zone.benches) {
       for (const babka of bench.occupants) {
         if (babka.koTimer > 0 || babka.respawnTimer > 0) continue;
-        const bx = bench.x + babka.offsetX;
-        const by = bench.y - 38;
+        const bPos = getBabkaPos(babka, bench);
+        const bx = bPos.x;
+        const by = bPos.y - 33;
         if (Math.hypot(hitX - bx, hitY - by) <= hitRadius) {
           hitSomething = true;
           damageBabka(babka, bench, meleeDmg, nx);
@@ -2834,9 +3139,14 @@
     if (window.MurinoAudio) {
       window.MurinoAudio.stopPrioraEngine();
       window.MurinoAudio.stopFactoryAmbience();
+      window.MurinoAudio.stopStreetAmbience();
+      window.MurinoAudio.stopShopAmbience();
+      if (exitObj.doorSound) {
+        window.MurinoAudio.playDoorOpen(audioCtx, settings.sfxVol, exitObj.doorSound);
+      }
     }
     if (window.MurinoEffects) window.MurinoEffects.clearAll();
-    sfxTransition();
+    if (!exitObj.doorSound) sfxTransition();
     state.transition = {
       active: true,
       phase: "out",
@@ -2850,7 +3160,12 @@
   function resolveCollisions(px, py) {
     const zone = ZONES[state.zoneId];
     let x = Math.max(28, Math.min(zone.width - 28, px));
-    const minY = zone.interior === "lit_arena" ? 452 : 365;
+    const minY =
+      zone.interior === "lit_arena"
+        ? 452
+        : zone.interior === "dorm_interior" || zone.interior === "army_barracks"
+        ? 395
+        : 365;
     let y = Math.max(minY, Math.min(682, py));
 
     for (const b of zone.benches) {
@@ -3026,9 +3341,9 @@
         const surf =
           zone.interior === "lit_arena"
             ? "metal"
-            : zone.interior === "eblan_shop"
+            : zone.interior === "eblan_shop" || zone.interior === "dorm_interior"
             ? "tile"
-            : zone.interior === "apartment"
+            : zone.interior === "apartment" || zone.interior === "army_barracks"
             ? "wood"
             : zone.interior === "entrance"
             ? "concrete"
@@ -3062,6 +3377,19 @@
       window.MurinoAudio.updateFactoryAmbience(
         audioCtx,
         state.zoneId === "lit_arena" && !state.dead && !state.transition.active,
+        state.paused,
+        settings.sfxVol
+      );
+      window.MurinoAudio.updateStreetAmbience(
+        audioCtx,
+        !zone.interior && !state.dead && !state.transition.active,
+        zone.fogDensity,
+        state.paused,
+        settings.sfxVol
+      );
+      window.MurinoAudio.updateShopAmbience(
+        audioCtx,
+        zone.interior === "eblan_shop" && !state.dead && !state.transition.active,
         state.paused,
         settings.sfxVol
       );
@@ -3109,13 +3437,14 @@
         for (const bk of bench.occupants) {
           if (bk.carHitCd > 0) bk.carHitCd = Math.max(0, bk.carHitCd - dt);
           if (movingFast && bk.hp > 0 && bk.koTimer <= 0 && (!bk.carHitCd || bk.carHitCd <= 0)) {
-            const bx = bench.x + bk.offsetX;
-            const by = bench.y + 16;
+            const bPos = getBabkaPos(bk, bench);
+            const bx = bPos.x;
+            const by = bPos.y + 20;
             if (Math.abs(bx - p.x) <= 155 && Math.abs(by - p.y) <= 58) {
               bk.carHitCd = 0.55;
               damageBabka(bk, bench, 12, ramDir);
               sfxBite();
-              state.popups.push({ x: bx, y: bench.y - 80, text: "💥 СБИЛ!", color: "#f97316", age: 0, maxAge: 0.65 });
+              state.popups.push({ x: bx, y: bPos.y - 75, text: "💥 СБИЛ!", color: "#f97316", age: 0, maxAge: 0.65 });
             }
           }
         }
@@ -3130,8 +3459,10 @@
       state.bassLevel = 0;
     }
 
-    // HP regeneration (faster on the apartment sofa!)
-    const onSofa = zone.interior === "apartment" && p.x >= 450 && p.x <= 850 && p.y <= 540;
+    // HP regeneration (faster on apartment sofa or shared dorm kitchen!)
+    const onSofa =
+      (zone.interior === "apartment" && p.x >= 450 && p.x <= 850 && p.y <= 540) ||
+      (zone.interior === "dorm_interior" && p.x >= 1120 && p.x <= 1500 && p.y <= 540);
     if (p.regenDelay > 0 && !onSofa) {
       p.regenDelay = Math.max(0, p.regenDelay - dt);
     } else if (p.hp < p.maxHp) {
@@ -3178,6 +3509,14 @@
         state.nearDoor = archDoor || { x: p.x, y: p.y, label: "ВЫЙТИ ИЗ ПРИОРЫ", action: "toggle_priora" };
       } else if (zone.tajik && Math.hypot(p.x - zone.tajik.x, p.y - zone.tajik.y) < 165) {
         state.nearDoor = { x: zone.tajik.x, y: zone.tajik.y, label: "ПОГОВОРИТЬ С ТАДЖИКОМ", action: "talk_tajik" };
+      } else if (zone.merchant && Math.hypot(p.x - zone.merchant.x, p.y - zone.merchant.y) < 130) {
+        state.nearDoor = {
+          x: zone.merchant.x,
+          y: zone.merchant.y,
+          label: zone.merchant.label,
+          action: "talk_merchant",
+          merchantId: zone.merchant.id,
+        };
       } else if (pp.zoneId === state.zoneId && Math.hypot(p.x - pp.x, p.y - pp.y) < 155) {
         state.nearDoor = {
           x: pp.x,
@@ -3197,6 +3536,7 @@
         }
       } else if (zone.entrances && zone.entrances.length > 0) {
         for (const ent of zone.entrances) {
+          if (ent.doorOnly) continue;
           if (p.y < 435 && Math.abs(p.x - ent.x) < 78) {
             state.nearDoor = { x: ent.x, y: 390, label: `ВОЙТИ В ${ent.label}`, action: "enter_entrance" };
             break;
@@ -3212,6 +3552,10 @@
             ? "🧙"
             : state.nearDoor.action === "talk_tajik"
             ? "🥬"
+            : state.nearDoor.action === "talk_merchant"
+            ? state.nearDoor.merchantId === "prapor"
+              ? "🪖"
+              : "🍜"
             : state.nearDoor.action === "toggle_priora"
             ? "🚗"
             : "🚪";
@@ -3267,8 +3611,9 @@
         for (const bench of zone.benches) {
           for (const bk of bench.occupants) {
             if (bk.hp > 0 && bk.koTimer <= 0) {
-              const bx = bk.x;
-              const by = bench.y + 20;
+              const bPos = getBabkaPos(bk, bench);
+              const bx = bPos.x;
+              const by = bPos.y + 20;
               const d = Math.hypot(bx - b.x, by - b.y);
               if (d < targetDist) {
                 targetDist = d;
@@ -3835,7 +4180,7 @@
       }
     }
 
-    // Babkas update
+    // Babkas update (with natural entrance emergence animation!)
     for (const bench of zone.benches) {
       for (const b of bench.occupants) {
         if (b.hitFlash > 0) b.hitFlash = Math.max(0, b.hitFlash - dt);
@@ -3850,10 +4195,37 @@
         } else if (b.hp <= 0 && b.respawnTimer > 0) {
           b.respawnTimer = Math.max(0, b.respawnTimer - dt);
           if (b.respawnTimer <= 0) {
+            const origin = getNearestSpawnOrigin(zone, bench.x + b.offsetX);
             b.hp = b.maxHp;
             b.koOffsetX = 0;
             b.koOffsetY = 0;
             b.koAngle = 0;
+            b.walkState = "entering";
+            b.walkX = origin.x;
+            b.walkY = origin.y;
+            b.walkFacingX = bench.x + b.offsetX >= origin.x ? 1 : -1;
+            b.walkPhase = 0;
+            b.walkAlpha = 0.05;
+            if (window.MurinoAudio && Math.abs(p.x - origin.x) < 620 && (origin.kind === "entrance" || origin.kind === "door")) {
+              window.MurinoAudio.playDoorOpen(audioCtx, settings.sfxVol * 0.65, "metal");
+            }
+          }
+        } else if (b.hp > 0 && b.walkState === "entering") {
+          const tx = bench.x + b.offsetX;
+          const ty = bench.y - 5;
+          const dx = tx - b.walkX;
+          const dy = ty - b.walkY;
+          const dist = Math.hypot(dx, dy);
+          b.walkAlpha = Math.min(1, b.walkAlpha + dt * 2.5);
+          b.walkPhase += dt * 11;
+          if (Math.abs(dx) > 2) b.walkFacingX = dx >= 0 ? 1 : -1;
+          const spd = 92;
+          if (dist <= spd * dt + 4) {
+            b.walkState = "seated";
+            b.walkAlpha = 1;
+          } else {
+            b.walkX += (dx / dist) * spd * dt;
+            b.walkY += (dy / dist) * spd * dt;
           }
         }
       }
@@ -4005,10 +4377,13 @@
         if (!hit) {
           for (const bench of zone.benches) {
             for (const babka of bench.occupants) {
-              if (babka.hp > 0 && babka.koTimer <= 0 && Math.hypot(b.x - (bench.x + babka.offsetX), b.y - (bench.y - 38)) < 38) {
-                damageBabka(babka, bench, b.dmg, b.vx, false, true);
-                hit = true;
-                break;
+              if (babka.hp > 0 && babka.koTimer <= 0) {
+                const bPos = getBabkaPos(babka, bench);
+                if (Math.hypot(b.x - bPos.x, b.y - (bPos.y - 33)) < 38) {
+                  damageBabka(babka, bench, b.dmg, b.vx, false, true);
+                  hit = true;
+                  break;
+                }
               }
             }
             if (hit) break;
@@ -4066,7 +4441,20 @@
         if (dog.respawnTimer <= 0) spawnZoneDog(state.zoneId);
       } else if (zone.entrances.length > 0) {
         const ent = zone.entrances[dog.entranceIdx];
-        if (!dog.aggro && Math.abs(p.x - ent.x) <= 275 && p.y <= 595) {
+        if (dog.spawnTimer > 0) {
+          dog.spawnTimer = Math.max(0, dog.spawnTimer - dt);
+          const dx = (dog.patrolX || ent.x) - dog.x;
+          const dy = (dog.patrolY || 425) - dog.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist > 2) {
+            dog.facingX = dx >= 0 ? 1 : -1;
+            const step = Math.min(dist, 95 * dt);
+            dog.x += (dx / dist) * step;
+            dog.y += (dy / dist) * step;
+            dog.runPhase += dt * 15;
+          }
+        }
+        if (!dog.aggro && dog.spawnTimer <= 0.15 && Math.abs(p.x - ent.x) <= 275 && p.y <= 595) {
           dog.aggro = true;
           startDogBarkLoop();
           state.popups.push({ x: dog.x, y: dog.y - 65, text: "ГАВ! ГАВ!", color: "#ef4444", age: 0, maxAge: 0.9 });
@@ -4418,6 +4806,10 @@
       } else if (sprites.litArenaBg.complete && sprites.litArenaBg.naturalWidth > 0) {
         ctx.drawImage(sprites.litArenaBg, 0, 0, CANVAS_W, CANVAS_H);
       }
+    } else if (zone.interior === "dorm_interior" && window.MurinoEffects) {
+      window.MurinoEffects.drawDormInteriorBackdrop(ctx, camX, CANVAS_W, zone);
+    } else if (zone.interior === "army_barracks" && window.MurinoEffects) {
+      window.MurinoEffects.drawArmyBarracksBackdrop(ctx, camX, CANVAS_W);
     }
   }
 
@@ -4426,15 +4818,26 @@
       drawInteriorBackdrop(zone, camX);
       return;
     }
+    if (zone.exteriorType === "dorm_yard" && window.MurinoEffects) {
+      window.MurinoEffects.drawDormYardBackdrop(ctx, camX, CANVAS_W, zone, sprites);
+      return;
+    }
+    if (zone.exteriorType === "army_base" && window.MurinoEffects) {
+      window.MurinoEffects.drawArmyBaseBackdrop(ctx, camX, CANVAS_W, zone, sprites);
+      return;
+    }
     ctx.fillStyle = "#0e1217";
     ctx.fillRect(0, 0, CANVAS_W, 380);
 
-    const fac = zone.facadeType === "mytishchi" ? sprites.mytishchiFacade : sprites.facade;
+    const isMyt = zone.facadeType === "mytishchi";
+    const fac = isMyt ? sprites.mytishchiFacade : sprites.facade;
     if (fac.complete && fac.naturalWidth > 0) {
-      const wallSrcX = 580;
-      const wallSrcW = 780;
+      // Exact seam-to-seam wall span so no windows are ever sliced at tile boundaries
+      const wallSrcX = isMyt ? 567 : 561;
+      const wallSrcW = isMyt ? 294 : 743;
       const wallDrawW = Math.round(wallSrcW * FACADE_SCALE);
       let flip = false;
+      let panelIdx = 0;
       for (let wx = 0; wx < zone.width; wx += wallDrawW) {
         const sx = wx - camX;
         if (sx + wallDrawW >= -10 && sx <= CANVAS_W + 10) {
@@ -4447,14 +4850,44 @@
             ctx.drawImage(fac, wallSrcX, 0, wallSrcW, 768, sx, 0, wallDrawW + 1, FACADE_DRAW_H);
           }
           ctx.restore();
+          // Crisp vertical concrete panel seam & occasional drainpipe hiding tile boundary
+          ctx.fillStyle = "rgba(8, 10, 14, 0.72)";
+          ctx.fillRect(sx - 1, 0, 3, FACADE_DRAW_H);
+          if (panelIdx % 2 === 1) {
+            ctx.fillStyle = "#1f2937";
+            ctx.fillRect(sx + 4, 0, 7, FACADE_DRAW_H - 8);
+            ctx.fillStyle = "#334155";
+            ctx.fillRect(sx + 5, 0, 2, FACADE_DRAW_H - 8);
+          }
         }
         flip = !flip;
+        panelIdx += 1;
       }
 
+      // Winter snowdrifts along the building foundation
+      ctx.fillStyle = "rgba(203, 213, 225, 0.24)";
+      const snowStep = 140;
+      const snowStart = Math.floor(camX / snowStep) * snowStep;
+      for (let swx = snowStart; swx <= camX + CANVAS_W + snowStep; swx += snowStep) {
+        const srx = swx - camX;
+        ctx.beginPath();
+        ctx.ellipse(srx + 42, FACADE_DRAW_H - 2, 54, 7, 0, Math.PI, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Draw entrances cropped strictly from panel seam to panel seam (never slicing adjacent wall windows!)
+      const entSrcX = isMyt ? 296 : 327;
+      const entSrcW = isMyt ? 271 : 234;
+      const entDoorOffset = Math.round((429 - entSrcX) * FACADE_SCALE);
+      const entDrawW = Math.round(entSrcW * FACADE_SCALE);
       for (const ent of zone.entrances) {
-        const drawX = Math.round(ent.x - FACADE_DOOR_OFFSET_X - camX);
-        if (drawX + FACADE_TILE_W < -20 || drawX > CANVAS_W + 20) continue;
-        ctx.drawImage(fac, 0, 0, 1376, 768, drawX, 0, FACADE_TILE_W, FACADE_DRAW_H);
+        const drawX = Math.round(ent.x - entDoorOffset - camX);
+        if (drawX + entDrawW < -20 || drawX > CANVAS_W + 20) continue;
+        ctx.drawImage(fac, entSrcX, 0, entSrcW, 768, drawX, 0, entDrawW, FACADE_DRAW_H);
+        // Clean vertical joint seams framing the entrance shaft
+        ctx.fillStyle = "rgba(8, 10, 14, 0.8)";
+        ctx.fillRect(drawX - 1, 0, 3, FACADE_DRAW_H);
+        ctx.fillRect(drawX + entDrawW - 2, 0, 3, FACADE_DRAW_H);
 
         const entScreenX = ent.x - camX;
         ctx.fillStyle = "rgba(10, 12, 16, 0.9)";
@@ -4526,11 +4959,18 @@
 
     if (zone.arch) {
       const archImg = sprites.archGate;
-      const drawX = Math.round(zone.arch.x - FACADE_ARCH_OFFSET_X - camX);
-      if (drawX + FACADE_TILE_W >= -20 && drawX <= CANVAS_W + 20) {
+      const archSrcX = 590;
+      const archSrcW = 298;
+      const archDrawW = Math.round(archSrcW * FACADE_SCALE);
+      const archOffset = Math.round((760 - archSrcX) * FACADE_SCALE);
+      const drawX = Math.round(zone.arch.x - archOffset - camX);
+      if (drawX + archDrawW >= -20 && drawX <= CANVAS_W + 20) {
         if (archImg.complete && archImg.naturalWidth > 0) {
-          ctx.drawImage(archImg, 0, 0, archImg.naturalWidth, archImg.naturalHeight, drawX, 0, FACADE_TILE_W, FACADE_DRAW_H);
+          ctx.drawImage(archImg, archSrcX, 0, archSrcW, archImg.naturalHeight, drawX, 0, archDrawW, FACADE_DRAW_H);
         }
+        ctx.fillStyle = "rgba(8, 10, 14, 0.82)";
+        ctx.fillRect(drawX - 1, 0, 3, FACADE_DRAW_H);
+        ctx.fillRect(drawX + archDrawW - 2, 0, 3, FACADE_DRAW_H);
         const ax = zone.arch.x - camX;
         ctx.fillStyle = "rgba(10, 12, 16, 0.88)";
         ctx.fillRect(ax - 62, 182, 124, 21);
@@ -4546,11 +4986,18 @@
 
     if (zone.arenaDoor) {
       const dImg = sprites.litArenaDoor;
-      const drawX = Math.round(zone.arenaDoor.x - FACADE_DOOR_OFFSET_X - camX);
-      if (drawX + FACADE_TILE_W >= -20 && drawX <= CANVAS_W + 20) {
+      const dSrcX = 327;
+      const dSrcW = 234;
+      const dDrawW = Math.round(dSrcW * FACADE_SCALE);
+      const dOffset = Math.round((429 - dSrcX) * FACADE_SCALE);
+      const drawX = Math.round(zone.arenaDoor.x - dOffset - camX);
+      if (drawX + dDrawW >= -20 && drawX <= CANVAS_W + 20) {
         if (dImg.complete && dImg.naturalWidth > 0) {
-          ctx.drawImage(dImg, 0, 0, dImg.naturalWidth, dImg.naturalHeight, drawX, 0, FACADE_TILE_W, FACADE_DRAW_H);
+          ctx.drawImage(dImg, dSrcX, 0, dSrcW, dImg.naturalHeight, drawX, 0, dDrawW, FACADE_DRAW_H);
         }
+        ctx.fillStyle = "rgba(8, 10, 14, 0.82)";
+        ctx.fillRect(drawX - 1, 0, 3, FACADE_DRAW_H);
+        ctx.fillRect(drawX + dDrawW - 2, 0, 3, FACADE_DRAW_H);
         const ax = zone.arenaDoor.x - camX;
         const pulse = 0.72 + Math.sin(performance.now() * 0.004) * 0.28;
         const aura = ctx.createRadialGradient(ax, 345, 10, ax, 355, 120);
@@ -4562,52 +5009,8 @@
     }
 
     if (zone.playground) {
-      // Children's playground in the courtyard: slide, swings, sandbox, pull-up bar
-      const sx1 = 820 - camX;
-      if (sx1 > -300 && sx1 < CANVAS_W + 300) {
-        // Swings
-        ctx.strokeStyle = "#eab308";
-        ctx.lineWidth = 5;
-        ctx.beginPath();
-        ctx.moveTo(sx1 - 65, 375);
-        ctx.lineTo(sx1 - 45, 245);
-        ctx.lineTo(sx1 + 45, 245);
-        ctx.lineTo(sx1 + 65, 375);
-        ctx.stroke();
-        ctx.strokeStyle = "#94a3b8";
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(sx1 - 20, 245);
-        ctx.lineTo(sx1 - 20, 335);
-        ctx.moveTo(sx1 + 20, 245);
-        ctx.lineTo(sx1 + 20, 335);
-        ctx.stroke();
-        ctx.fillStyle = "#dc2626";
-        ctx.fillRect(sx1 - 30, 335, 60, 8);
-      }
-
-      // Slide
-      const sx2 = 1090 - camX;
-      if (sx2 > -280 && sx2 < CANVAS_W + 280) {
-        ctx.fillStyle = "#2563eb";
-        ctx.fillRect(sx2 - 42, 260, 44, 115);
-        ctx.fillStyle = "#ef4444";
-        ctx.fillRect(sx2 - 48, 232, 56, 30);
-        ctx.strokeStyle = "#facc15";
-        ctx.lineWidth = 10;
-        ctx.beginPath();
-        ctx.moveTo(sx2 + 2, 280);
-        ctx.quadraticCurveTo(sx2 + 45, 345, sx2 + 95, 372);
-        ctx.stroke();
-      }
-
-      // Sandbox
-      const sx3 = 1280 - camX;
-      if (sx3 > -200 && sx3 < CANVAS_W + 200) {
-        ctx.fillStyle = "#92400e";
-        ctx.fillRect(sx3 - 68, 355, 136, 26);
-        ctx.fillStyle = "#fde68a";
-        ctx.fillRect(sx3 - 60, 358, 120, 14);
+      if (window.MurinoEffects) {
+        window.MurinoEffects.drawDetailedPlayground(ctx, camX, CANVAS_W);
       }
     }
 
@@ -4635,9 +5038,19 @@
   function drawTexturedGround(zone, camX) {
     if (zone.interior === "eblan_shop" || zone.interior === "lit_arena") return;
     if (zone.interior) {
-      ctx.fillStyle = zone.interior === "entrance" ? "#262c30" : "#30231b";
+      ctx.fillStyle =
+        zone.interior === "entrance"
+          ? "#262c30"
+          : zone.interior === "dorm_interior"
+          ? "#283431"
+          : zone.interior === "army_barracks"
+          ? "#2c2419"
+          : "#30231b";
       ctx.fillRect(0, 360, CANVAS_W, 360);
-      ctx.strokeStyle = zone.interior === "entrance" ? "rgba(15, 23, 42, 0.45)" : "rgba(20, 12, 8, 0.45)";
+      ctx.strokeStyle =
+        zone.interior === "entrance" || zone.interior === "dorm_interior"
+          ? "rgba(15, 23, 42, 0.45)"
+          : "rgba(20, 12, 8, 0.45)";
       ctx.lineWidth = 1.5;
       const step = zone.interior === "entrance" ? 80 : 64;
       for (let gx = 0; gx < CANVAS_W; gx += step) {
@@ -4714,31 +5127,19 @@
     const t = performance.now() * 0.001;
     for (let i = 0; i < zone.lamps.length; i++) {
       const sx = zone.lamps[i] - camX;
-      if (sx < -200 || sx > CANVAS_W + 200) continue;
+      if (sx < -220 || sx > CANVAS_W + 220) continue;
       const flicker = (i % 2 === 1 && Math.sin(t * 19 + i) > 0.88) ? 0.3 : 1.0;
-
-      const light = ctx.createRadialGradient(sx, 450, 10, sx, 450, 210);
-      light.addColorStop(0, `rgba(245, 158, 66, ${0.24 * flicker})`);
-      light.addColorStop(0.6, `rgba(180, 100, 35, ${0.09 * flicker})`);
-      light.addColorStop(1, "rgba(180, 100, 35, 0)");
-      ctx.fillStyle = light;
-      ctx.beginPath();
-      ctx.ellipse(sx, 455, 210, 130, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = "#0d0f14";
-      ctx.fillRect(sx - 3, 224, 6, 196);
-      ctx.beginPath();
-      ctx.moveTo(sx - 3, 224);
-      ctx.quadraticCurveTo(sx + 10, 212, sx + 22, 218);
-      ctx.lineWidth = 4;
-      ctx.strokeStyle = "#0d0f14";
-      ctx.stroke();
-
-      ctx.fillStyle = `rgba(255, 200, 110, ${0.92 * flicker})`;
-      ctx.beginPath();
-      ctx.ellipse(sx + 22, 222, 9, 4, 0, 0, Math.PI * 2);
-      ctx.fill();
+      if (window.MurinoEffects) {
+        window.MurinoEffects.drawDetailedLamp(ctx, sx, i, flicker, t);
+      } else {
+        const light = ctx.createRadialGradient(sx, 450, 10, sx, 450, 210);
+        light.addColorStop(0, `rgba(245, 158, 66, ${0.24 * flicker})`);
+        light.addColorStop(1, "rgba(180, 100, 35, 0)");
+        ctx.fillStyle = light;
+        ctx.beginPath();
+        ctx.ellipse(sx, 455, 210, 130, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
   }
 
@@ -4865,12 +5266,93 @@
     }
   }
 
+  function drawSingleBabka(babka, px, py) {
+    const img = sprites.babkas[babka.bType];
+    const isEntering = babka.walkState === "entering";
+    const shakeX = babka.shakeTimer > 0 ? (Math.random() - 0.5) * 10 : 0;
+    const shakeY = babka.shakeTimer > 0 ? (Math.random() - 0.5) * 6 : 0;
+    const drawPx = px + (isEntering ? 0 : babka.koOffsetX) + shakeX;
+    const drawPy = py + (isEntering ? 0 : babka.koOffsetY) + shakeY;
+
+    const drawH = 76;
+    const drawW = img && img.complete && img.naturalWidth ? (img.naturalWidth / img.naturalHeight) * drawH : 64;
+
+    if (isEntering) {
+      ctx.fillStyle = "rgba(0, 0, 0, 0.42)";
+      ctx.beginPath();
+      ctx.ellipse(drawPx, drawPy + 2, 20, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    const walkBob = isEntering ? Math.abs(Math.sin(babka.walkPhase || 0)) * 5 : 0;
+    const walkTilt = isEntering ? Math.sin(babka.walkPhase || 0) * 0.06 : 0;
+
+    ctx.save();
+    if (isEntering) {
+      ctx.globalAlpha = Math.max(0.05, Math.min(1, babka.walkAlpha != null ? babka.walkAlpha : 1));
+    }
+    ctx.translate(drawPx, drawPy - drawH / 2 - walkBob);
+    if (babka.koTimer > 0) {
+      ctx.rotate(babka.koAngle);
+      ctx.globalAlpha = Math.max(0, babka.koTimer / 0.65);
+    } else if (isEntering) {
+      ctx.rotate(walkTilt);
+      if (babka.walkFacingX < 0) ctx.scale(-1, 1);
+    }
+    if (img && img.complete && img.naturalWidth > 0) {
+      ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
+    }
+    if (babka.hitFlash > 0) {
+      ctx.fillStyle = "rgba(220, 38, 38, 0.55)";
+      ctx.fillRect(-drawW / 2, -drawH / 2, drawW, drawH);
+    }
+    ctx.restore();
+
+    if (babka.hp > 0 && babka.hp < babka.maxHp) {
+      const barW = 46;
+      ctx.fillStyle = "#090b0f";
+      ctx.fillRect(drawPx - barW / 2, drawPy - drawH - 12 - walkBob, barW, 7);
+      ctx.fillStyle = "#dc2626";
+      ctx.fillRect(drawPx - barW / 2 + 1, drawPy - drawH - 11 - walkBob, ((barW - 2) * babka.hp) / babka.maxHp, 5);
+    }
+
+    if (babka.bubbleTimer > 0 && babka.bubbleText) {
+      ctx.save();
+      ctx.font = "bold 13px Courier New";
+      const tw = ctx.measureText(babka.bubbleText).width;
+      const bwBox = tw + 16;
+      const bxBox = drawPx - bwBox / 2;
+      const byBox = drawPy - drawH - 42 - walkBob;
+      ctx.fillStyle = "#f8fafc";
+      ctx.fillRect(bxBox, byBox, bwBox, 24);
+      ctx.strokeStyle = "#000000";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(bxBox, byBox, bwBox, 24);
+      ctx.fillStyle = "#000000";
+      ctx.textAlign = "center";
+      ctx.fillText(babka.bubbleText, drawPx, byBox + 16);
+      ctx.restore();
+    }
+  }
+
   function drawBenchAndBabkas(bench, camX) {
     const bx = bench.x - camX;
     if (bx < -220 || bx > CANVAS_W + 220) return;
 
     const by = bench.y;
     const bw = bench.w;
+    const drawSeated = () => {
+      for (const babka of bench.occupants) {
+        if (babka.walkState === "entering") continue;
+        if (babka.hp <= 0 && babka.koTimer <= 0) continue;
+        drawSingleBabka(babka, bx + babka.offsetX, by - 5);
+      }
+    };
+
+    if (window.MurinoEffects && window.MurinoEffects.drawDetailedBench) {
+      window.MurinoEffects.drawDetailedBench(ctx, bx, by, bw, drawSeated);
+      return;
+    }
 
     ctx.fillStyle = "rgba(0, 0, 0, 0.55)";
     ctx.beginPath();
@@ -4887,58 +5369,7 @@
     ctx.fillStyle = "rgba(203, 213, 225, 0.35)";
     ctx.fillRect(bx - bw / 2 + 2, by - 55, bw - 4, 3);
 
-    for (const babka of bench.occupants) {
-      if (babka.hp <= 0 && babka.koTimer <= 0) continue;
-      const img = sprites.babkas[babka.bType];
-      const shakeX = babka.shakeTimer > 0 ? (Math.random() - 0.5) * 10 : 0;
-      const shakeY = babka.shakeTimer > 0 ? (Math.random() - 0.5) * 6 : 0;
-      const px = bx + babka.offsetX + babka.koOffsetX + shakeX;
-      const py = by - 5 + babka.koOffsetY + shakeY;
-
-      const drawH = 76;
-      const drawW = img && img.complete && img.naturalWidth ? (img.naturalWidth / img.naturalHeight) * drawH : 64;
-
-      ctx.save();
-      ctx.translate(px, py - drawH / 2);
-      if (babka.koTimer > 0) {
-        ctx.rotate(babka.koAngle);
-        ctx.globalAlpha = Math.max(0, babka.koTimer / 0.65);
-      }
-      if (img && img.complete && img.naturalWidth > 0) {
-        ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
-      }
-      if (babka.hitFlash > 0) {
-        ctx.fillStyle = "rgba(220, 38, 38, 0.55)";
-        ctx.fillRect(-drawW / 2, -drawH / 2, drawW, drawH);
-      }
-      ctx.restore();
-
-      if (babka.hp > 0 && babka.hp < babka.maxHp) {
-        const barW = 46;
-        ctx.fillStyle = "#090b0f";
-        ctx.fillRect(px - barW / 2, py - drawH - 12, barW, 7);
-        ctx.fillStyle = "#dc2626";
-        ctx.fillRect(px - barW / 2 + 1, py - drawH - 11, ((barW - 2) * babka.hp) / babka.maxHp, 5);
-      }
-
-      if (babka.bubbleTimer > 0 && babka.bubbleText) {
-        ctx.save();
-        ctx.font = "bold 13px Courier New";
-        const tw = ctx.measureText(babka.bubbleText).width;
-        const bwBox = tw + 16;
-        const bxBox = px - bwBox / 2;
-        const byBox = py - drawH - 42;
-        ctx.fillStyle = "#f8fafc";
-        ctx.fillRect(bxBox, byBox, bwBox, 24);
-        ctx.strokeStyle = "#000000";
-        ctx.lineWidth = 2;
-        ctx.strokeRect(bxBox, byBox, bwBox, 24);
-        ctx.fillStyle = "#000000";
-        ctx.textAlign = "center";
-        ctx.fillText(babka.bubbleText, px, byBox + 16);
-        ctx.restore();
-      }
-    }
+    drawSeated();
 
     ctx.fillStyle = "#422c1d";
     ctx.fillRect(bx - bw / 2 - 4, by - 12, bw + 8, 14);
@@ -5227,7 +5658,8 @@
     if (sx < -160 || sx > CANVAS_W + 160) return;
 
     const img = sprites.dog;
-    const bob = dog.aggro ? Math.abs(Math.sin(dog.runPhase)) * 7 : Math.sin(performance.now() * 0.005) * 1.5;
+    const isEmerging = (dog.spawnTimer || 0) > 0;
+    const bob = (dog.aggro || isEmerging) ? Math.abs(Math.sin(dog.runPhase)) * 7 : Math.sin(performance.now() * 0.005) * 1.5;
     const shakeX = dog.shakeTimer > 0 ? (Math.random() - 0.5) * 10 : 0;
     const drawH = 74;
     const drawW = img.complete && img.naturalWidth ? (img.naturalWidth / img.naturalHeight) * drawH : 90;
@@ -5238,6 +5670,9 @@
     ctx.fill();
 
     ctx.save();
+    if (isEmerging) {
+      ctx.globalAlpha = Math.max(0.12, Math.min(1, 1.05 - dog.spawnTimer));
+    }
     ctx.translate(sx + shakeX, dog.y - drawH / 2 - bob);
     if (dog.koTimer > 0) {
       ctx.rotate(dog.koAngle);
@@ -5544,14 +5979,55 @@
   }
 
   function drawBucketOnHead(cx, headY) {
-    if (state.inv.helmet !== "bucket" || !sprites.bucket.complete || sprites.bucket.naturalWidth <= 0) return;
-    const bw = 46;
-    const bh = 44;
-    ctx.save();
-    ctx.translate(cx, headY);
-    ctx.rotate(Math.PI);
-    ctx.drawImage(sprites.bucket, -bw / 2, -bh / 2, bw, bh);
-    ctx.restore();
+    if (state.inv.helmet === "bucket" && sprites.bucket.complete && sprites.bucket.naturalWidth > 0) {
+      const bw = 46;
+      const bh = 44;
+      ctx.save();
+      ctx.translate(cx, headY);
+      ctx.rotate(Math.PI);
+      ctx.drawImage(sprites.bucket, -bw / 2, -bh / 2, bw, bh);
+      ctx.restore();
+      return;
+    }
+    if (state.inv.helmet === "helmet") {
+      ctx.save();
+      ctx.translate(cx, headY - 7);
+      // Olive SSh-68 steel dome seated above eyes
+      const domeGrad = ctx.createRadialGradient(-4, -8, 2, 0, -2, 18);
+      domeGrad.addColorStop(0, "#7c8d52");
+      domeGrad.addColorStop(0.55, "#4d5a32");
+      domeGrad.addColorStop(1, "#29331a");
+      ctx.fillStyle = domeGrad;
+      ctx.beginPath();
+      ctx.ellipse(0, -1, 16, 12, 0, Math.PI, Math.PI * 2);
+      ctx.lineTo(18, 2);
+      ctx.quadraticCurveTo(0, 5, -18, 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = "#1a2210";
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+      // Specular gleam
+      ctx.strokeStyle = "rgba(217, 249, 157, 0.35)";
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.arc(-4, -5, 8, Math.PI * 1.15, Math.PI * 1.68);
+      ctx.stroke();
+      // Faded red star badge on front
+      ctx.fillStyle = "#b91c1c";
+      ctx.beginPath();
+      ctx.arc(0, -5, 2.4, 0, Math.PI * 2);
+      ctx.fill();
+      // Subtle chin strap along jaw edges
+      ctx.strokeStyle = "rgba(63, 46, 30, 0.78)";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(-12, 3);
+      ctx.quadraticCurveTo(-9, 18, 0, 21);
+      ctx.quadraticCurveTo(9, 18, 12, 3);
+      ctx.stroke();
+      ctx.restore();
+    }
   }
 
   function drawTajikStall(camX) {
@@ -5852,6 +6328,11 @@
     }
     for (const bench of zone.benches) {
       drawList.push({ sortY: bench.y + 4, fn: () => drawBenchAndBabkas(bench, camX) });
+      for (const babka of bench.occupants) {
+        if (babka.walkState === "entering" && (babka.hp > 0 || babka.koTimer > 0)) {
+          drawList.push({ sortY: babka.walkY, fn: () => drawSingleBabka(babka, babka.walkX - camX, babka.walkY) });
+        }
+      }
     }
     if (zone.wizard) {
       drawList.push({ sortY: zone.wizard.y, fn: () => drawWizardNpc(zone.wizard, camX) });

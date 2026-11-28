@@ -664,6 +664,693 @@
     }
   }
 
+  function drawDetailedLamp(ctx, sx, idx, flicker, t) {
+    // Ground reflection pool
+    const light = ctx.createRadialGradient(sx + 16, 452, 10, sx + 16, 452, 225);
+    light.addColorStop(0, `rgba(245, 168, 76, ${0.27 * flicker})`);
+    light.addColorStop(0.55, `rgba(180, 105, 40, ${0.1 * flicker})`);
+    light.addColorStop(1, "rgba(180, 105, 40, 0)");
+    ctx.fillStyle = light;
+    ctx.beginPath();
+    ctx.ellipse(sx + 16, 456, 225, 134, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Base plinth + tapered iron pole
+    const poleGrad = ctx.createLinearGradient(sx - 5, 210, sx + 5, 420);
+    poleGrad.addColorStop(0, "#1e293b");
+    poleGrad.addColorStop(0.5, "#0f172a");
+    poleGrad.addColorStop(1, "#090c10");
+    ctx.fillStyle = poleGrad;
+    ctx.beginPath();
+    ctx.moveTo(sx - 8, 422);
+    ctx.lineTo(sx + 8, 422);
+    ctx.lineTo(sx + 5, 386);
+    ctx.lineTo(sx + 3.2, 222);
+    ctx.lineTo(sx - 3.2, 222);
+    ctx.lineTo(sx - 5, 386);
+    ctx.closePath();
+    ctx.fill();
+
+    // Collar rings
+    ctx.fillStyle = "#334155";
+    ctx.fillRect(sx - 6, 384, 12, 5);
+    ctx.fillRect(sx - 4, 290, 8, 4);
+
+    // Snow cap on plinth
+    ctx.fillStyle = "rgba(226, 232, 240, 0.55)";
+    ctx.beginPath();
+    ctx.ellipse(sx, 422, 12, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Curved bracket arm & hood
+    ctx.strokeStyle = "#1e293b";
+    ctx.lineWidth = 4.5;
+    ctx.beginPath();
+    ctx.moveTo(sx, 224);
+    ctx.quadraticCurveTo(sx + 10, 206, sx + 26, 214);
+    ctx.stroke();
+
+    ctx.fillStyle = "#334155";
+    ctx.beginPath();
+    ctx.ellipse(sx + 26, 216, 13, 5, 0.12, Math.PI, Math.PI * 2);
+    ctx.fill();
+
+    // Bulb glow cone
+    const cone = ctx.createRadialGradient(sx + 26, 222, 2, sx + 26, 275, 115);
+    cone.addColorStop(0, `rgba(254, 240, 138, ${0.42 * flicker})`);
+    cone.addColorStop(1, "rgba(254, 240, 138, 0)");
+    ctx.fillStyle = cone;
+    ctx.beginPath();
+    ctx.moveTo(sx + 16, 220);
+    ctx.lineTo(sx + 36, 220);
+    ctx.lineTo(sx + 85, 380);
+    ctx.lineTo(sx - 35, 380);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = `rgba(255, 220, 140, ${0.95 * flicker})`;
+    ctx.beginPath();
+    ctx.ellipse(sx + 26, 220, 9, 4.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function drawDetailedBench(ctx, bx, by, bw, drawOccupantsFn) {
+    // Contact shadow
+    ctx.fillStyle = "rgba(0, 0, 0, 0.58)";
+    ctx.beginPath();
+    ctx.ellipse(bx, by + 11, bw * 0.56, 15, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Cast iron rear posts
+    ctx.fillStyle = "#0f172a";
+    ctx.fillRect(bx - bw / 2 + 6, by - 56, 6, 48);
+    ctx.fillRect(bx + bw / 2 - 12, by - 56, 6, 48);
+
+    // Backrest wooden planks with grain & bolts
+    for (const py of [by - 56, by - 41]) {
+      const plankGrad = ctx.createLinearGradient(0, py, 0, py + 12);
+      plankGrad.addColorStop(0, "#4b3322");
+      plankGrad.addColorStop(1, "#26180f");
+      ctx.fillStyle = plankGrad;
+      ctx.fillRect(bx - bw / 2, py, bw, 11);
+      ctx.strokeStyle = "#160e08";
+      ctx.lineWidth = 1.4;
+      ctx.strokeRect(bx - bw / 2, py, bw, 11);
+      ctx.fillStyle = "#64748b";
+      ctx.fillRect(bx - bw / 2 + 8, py + 4, 2, 2);
+      ctx.fillRect(bx + bw / 2 - 10, py + 4, 2, 2);
+    }
+
+    // Snow crust along top plank
+    ctx.fillStyle = "rgba(226, 232, 240, 0.52)";
+    ctx.fillRect(bx - bw / 2 + 3, by - 58, bw - 6, 3.5);
+
+    if (drawOccupantsFn) drawOccupantsFn();
+
+    // Seat plank
+    const seatGrad = ctx.createLinearGradient(0, by - 13, 0, by + 2);
+    seatGrad.addColorStop(0, "#5c3d28");
+    seatGrad.addColorStop(1, "#2e1d12");
+    ctx.fillStyle = seatGrad;
+    ctx.fillRect(bx - bw / 2 - 4, by - 13, bw + 8, 14);
+    ctx.strokeStyle = "#160e08";
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(bx - bw / 2 - 4, by - 13, bw + 8, 14);
+
+    // Cast iron scrolled armrests & legs
+    ctx.fillStyle = "#0f172a";
+    ctx.fillRect(bx - bw / 2 + 4, by + 1, 7, 14);
+    ctx.fillRect(bx + bw / 2 - 11, by + 1, 7, 14);
+    ctx.strokeStyle = "#1e293b";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(bx - bw / 2 - 2, by - 1);
+    ctx.lineTo(bx - bw / 2 - 2, by - 25);
+    ctx.arc(bx - bw / 2 + 4, by - 25, 6, Math.PI, 0);
+    ctx.moveTo(bx + bw / 2 + 2, by - 1);
+    ctx.lineTo(bx + bw / 2 + 2, by - 25);
+    ctx.arc(bx + bw / 2 - 4, by - 25, 6, 0, Math.PI, true);
+    ctx.stroke();
+  }
+
+  function drawDetailedPlayground(ctx, camX, canvasW) {
+    // Swings with A-frame shadow, chains & snow caps
+    const sx1 = 820 - camX;
+    if (sx1 > -300 && sx1 < canvasW + 300) {
+      ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
+      ctx.beginPath();
+      ctx.ellipse(sx1, 378, 72, 10, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = "#ca8a04";
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(sx1 - 66, 376);
+      ctx.lineTo(sx1 - 46, 244);
+      ctx.lineTo(sx1 + 46, 244);
+      ctx.lineTo(sx1 + 66, 376);
+      ctx.stroke();
+
+      // Crossbar snow
+      ctx.fillStyle = "rgba(226, 232, 240, 0.65)";
+      ctx.fillRect(sx1 - 44, 240, 88, 4);
+
+      const swingAng = Math.sin(performance.now() * 0.0022) * 0.06;
+      ctx.save();
+      ctx.translate(sx1, 244);
+      ctx.rotate(swingAng);
+      ctx.strokeStyle = "#94a3b8";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-20, 0);
+      ctx.lineTo(-20, 92);
+      ctx.moveTo(20, 0);
+      ctx.lineTo(20, 92);
+      ctx.stroke();
+      ctx.fillStyle = "#b91c1c";
+      ctx.fillRect(-30, 90, 60, 9);
+      ctx.strokeStyle = "#7f1d1d";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(-30, 90, 60, 9);
+      ctx.restore();
+    }
+
+    // Slide with ladder rungs, roof & snow
+    const sx2 = 1090 - camX;
+    if (sx2 > -280 && sx2 < canvasW + 280) {
+      ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
+      ctx.beginPath();
+      ctx.ellipse(sx2 + 20, 378, 92, 11, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#1d4ed8";
+      ctx.fillRect(sx2 - 42, 260, 44, 116);
+      ctx.strokeStyle = "#0f172a";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(sx2 - 42, 260, 44, 116);
+
+      // Ladder rungs on left side
+      ctx.fillStyle = "#94a3b8";
+      for (let ry = 280; ry <= 360; ry += 20) {
+        ctx.fillRect(sx2 - 52, ry, 12, 4);
+      }
+
+      // Pitched roof
+      ctx.fillStyle = "#dc2626";
+      ctx.beginPath();
+      ctx.moveTo(sx2 - 52, 262);
+      ctx.lineTo(sx2 - 20, 224);
+      ctx.lineTo(sx2 + 12, 262);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = "rgba(226, 232, 240, 0.65)";
+      ctx.beginPath();
+      ctx.moveTo(sx2 - 54, 262);
+      ctx.lineTo(sx2 - 20, 221);
+      ctx.lineTo(sx2 + 14, 262);
+      ctx.lineTo(sx2 - 20, 229);
+      ctx.closePath();
+      ctx.fill();
+
+      // Slide chute
+      ctx.strokeStyle = "#eab308";
+      ctx.lineWidth = 12;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(sx2 + 2, 282);
+      ctx.quadraticCurveTo(sx2 + 46, 346, sx2 + 96, 372);
+      ctx.stroke();
+      ctx.strokeStyle = "#fef08a";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(sx2 + 2, 279);
+      ctx.quadraticCurveTo(sx2 + 46, 343, sx2 + 96, 369);
+      ctx.stroke();
+    }
+
+    // Wooden sandbox with snow rims
+    const sx3 = 1280 - camX;
+    if (sx3 > -200 && sx3 < canvasW + 200) {
+      ctx.fillStyle = "#78350f";
+      ctx.fillRect(sx3 - 72, 354, 144, 26);
+      ctx.strokeStyle = "#451a03";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(sx3 - 72, 354, 144, 26);
+      ctx.fillStyle = "#fde68a";
+      ctx.fillRect(sx3 - 64, 358, 128, 13);
+      ctx.fillStyle = "rgba(226, 232, 240, 0.65)";
+      ctx.fillRect(sx3 - 74, 351, 148, 4);
+    }
+  }
+
+  function getFeatheredCanvas(img, cropW, cropH, sideFade, bottomFade) {
+    const key = `${cropW}x${cropH}_${sideFade}_${bottomFade}`;
+    if (img._featheredKey === key && img._featheredCanvas) return img._featheredCanvas;
+    const off = document.createElement("canvas");
+    off.width = cropW;
+    off.height = cropH;
+    const octx = off.getContext("2d");
+    octx.drawImage(img, 0, 0, cropW, cropH, 0, 0, cropW, cropH);
+
+    // Horizontal edge feathering so illustrated backdrops melt into tiled terrain
+    octx.globalCompositeOperation = "destination-in";
+    const hMask = octx.createLinearGradient(0, 0, cropW, 0);
+    const sf = Math.min(0.4, sideFade / cropW);
+    hMask.addColorStop(0, "rgba(0,0,0,0)");
+    hMask.addColorStop(sf, "rgba(0,0,0,1)");
+    hMask.addColorStop(1 - sf, "rgba(0,0,0,1)");
+    hMask.addColorStop(1, "rgba(0,0,0,0)");
+    octx.fillStyle = hMask;
+    octx.fillRect(0, 0, cropW, cropH);
+
+    if (bottomFade > 0) {
+      const bf = Math.min(0.4, bottomFade / cropH);
+      const vMask = octx.createLinearGradient(0, 0, 0, cropH);
+      vMask.addColorStop(0, "rgba(0,0,0,1)");
+      vMask.addColorStop(1 - bf, "rgba(0,0,0,1)");
+      vMask.addColorStop(1, "rgba(0,0,0,0)");
+      octx.fillStyle = vMask;
+      octx.fillRect(0, 0, cropW, cropH);
+    }
+
+    img._featheredKey = key;
+    img._featheredCanvas = off;
+    return off;
+  }
+
+  function drawDormYardBackdrop(ctx, camX, canvasW, zone, sprites) {
+    const sky = ctx.createLinearGradient(0, 0, 0, 380);
+    sky.addColorStop(0, "#10161e");
+    sky.addColorStop(1, "#1e2936");
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, canvasW, 380);
+
+    // Continuous neighboring apartment wings behind feathered dormitory edges (zero gaps)
+    const fac = sprites.mytishchiFacade && sprites.mytishchiFacade.complete && sprites.mytishchiFacade.naturalWidth > 0
+      ? sprites.mytishchiFacade
+      : sprites.facade;
+    if (fac && fac.complete && fac.naturalWidth > 0) {
+      const wingSrcX = 567;
+      const wingSrcW = 294;
+      const wingDrawW = Math.round(wingSrcW * (376 / 768));
+      for (let wx = 0; wx < zone.width; wx += wingDrawW) {
+        if (wx >= 760 && wx + wingDrawW <= 1640) continue;
+        const sx = wx - camX;
+        if (sx + wingDrawW < -10 || sx > canvasW + 10) continue;
+        ctx.drawImage(fac, wingSrcX, 0, wingSrcW, 768, sx, 0, wingDrawW + 1, 376);
+        ctx.fillStyle = "rgba(8, 10, 14, 0.65)";
+        ctx.fillRect(sx, 0, 2, 376);
+      }
+    }
+
+    // Center Dormitory building facade (feathered smoothly into flanking apartments)
+    const dImg = sprites.dormFacade;
+    const drawW = 1140;
+    const drawH = 382;
+    const dx = Math.round(1200 - drawW / 2 - camX);
+    if (dImg && dImg.complete && dImg.naturalWidth > 0) {
+      const src = getFeatheredCanvas(dImg, dImg.naturalWidth, 610, 130, 36);
+      ctx.drawImage(src, 0, 0, src.width, src.height, dx, 0, drawW, drawH);
+    }
+    // Soft warm glow from dorm porch
+    const porchX = 1200 - camX;
+    if (porchX > -200 && porchX < canvasW + 200) {
+      const g = ctx.createRadialGradient(porchX, 330, 10, porchX, 355, 160);
+      g.addColorStop(0, "rgba(251, 191, 36, 0.25)");
+      g.addColorStop(1, "rgba(251, 191, 36, 0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(porchX - 160, 240, 320, 150);
+
+      ctx.fillStyle = "rgba(10, 12, 16, 0.88)";
+      ctx.fillRect(porchX - 88, 174, 176, 22);
+      ctx.strokeStyle = "#f59e0b";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(porchX - 88, 174, 176, 22);
+      ctx.fillStyle = "#fde68a";
+      ctx.font = "bold 12px Courier New";
+      ctx.textAlign = "center";
+      ctx.fillText("ОБЩЕЖИТИЕ №3 (E)", porchX, 189);
+    }
+  }
+
+  function drawArmyBaseBackdrop(ctx, camX, canvasW, zone, sprites) {
+    // Night winter sky matched to base backdrop palette
+    const sky = ctx.createLinearGradient(0, 0, 0, 380);
+    sky.addColorStop(0, "#121922");
+    sky.addColorStop(0.7, "#1e2935");
+    sky.addColorStop(1, "#27333e");
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, canvasW, 380);
+
+    // Continuous concrete PO-2 military fence running underneath feathered KPP vista
+    const drawFenceSpan = (startX, endX) => {
+      const segW = 86;
+      for (let fx = startX; fx < endX; fx += segW) {
+        const sx = fx - camX;
+        if (sx + segW < -20 || sx > canvasW + 20) continue;
+        // Concrete slab
+        ctx.fillStyle = "#333d45";
+        ctx.fillRect(sx, 210, segW - 2, 166);
+        ctx.strokeStyle = "#1e262d";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(sx, 210, segW - 2, 166);
+        // Diamond reliefs
+        ctx.strokeStyle = "#475569";
+        ctx.lineWidth = 1.5;
+        for (let r = 0; r < 2; r++) {
+          for (let c = 0; c < 2; c++) {
+            const cx = sx + 22 + c * 40;
+            const cy = 248 + r * 58;
+            ctx.beginPath();
+            ctx.moveTo(cx, cy - 20);
+            ctx.lineTo(cx + 15, cy);
+            ctx.lineTo(cx, cy + 20);
+            ctx.lineTo(cx - 15, cy);
+            ctx.closePath();
+            ctx.stroke();
+          }
+        }
+        // Coiled barbed wire on top
+        ctx.strokeStyle = "#64748b";
+        ctx.lineWidth = 1.4;
+        for (let wx = sx + 6; wx < sx + segW - 6; wx += 14) {
+          ctx.beginPath();
+          ctx.ellipse(wx, 198, 9, 12, 0.25, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+    };
+    drawFenceSpan(0, 780);
+    drawFenceSpan(1620, zone.width);
+
+    // Center KPP checkpoint & base vista (feathered so left/right edges melt seamlessly)
+    const aImg = sprites.armyBaseBg;
+    const drawW = 1140;
+    const drawH = 382;
+    const dx = Math.round(1200 - drawW / 2 - camX);
+    if (aImg && aImg.complete && aImg.naturalWidth > 0) {
+      const src = getFeatheredCanvas(aImg, aImg.naturalWidth, 610, 145, 42);
+      ctx.drawImage(src, 0, 0, src.width, src.height, dx, 0, drawW, drawH);
+    }
+
+    // Sweeping watchtower searchlight beam on right
+    const t = performance.now() * 0.001;
+    const towerX = dx + 1015;
+    if (towerX > -300 && towerX < canvasW + 300) {
+      const sweep = Math.sin(t * 0.9) * 140;
+      ctx.save();
+      const beam = ctx.createLinearGradient(towerX, 95, towerX - 240 + sweep, 380);
+      beam.addColorStop(0, "rgba(226, 232, 240, 0.24)");
+      beam.addColorStop(1, "rgba(226, 232, 240, 0)");
+      ctx.fillStyle = beam;
+      ctx.beginPath();
+      ctx.moveTo(towerX, 95);
+      ctx.lineTo(towerX - 310 + sweep, 380);
+      ctx.lineTo(towerX - 160 + sweep, 380);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // KPP entrance label
+    const kppX = 1045 - camX;
+    if (kppX > -200 && kppX < canvasW + 200) {
+      ctx.fillStyle = "rgba(10, 12, 16, 0.9)";
+      ctx.fillRect(kppX - 78, 178, 156, 22);
+      ctx.strokeStyle = "#84cc16";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(kppX - 78, 178, 156, 22);
+      ctx.fillStyle = "#d9f99d";
+      ctx.font = "bold 12px Courier New";
+      ctx.textAlign = "center";
+      ctx.fillText("КПП • В КАЗАРМУ (E)", kppX, 193);
+    }
+  }
+
+  function drawDormInteriorBackdrop(ctx, camX, canvasW, zone) {
+    const t = performance.now() * 0.001;
+    // Upper painted plaster + classic Soviet turquoise-green lower corridor wall
+    ctx.fillStyle = "#4b4a3e";
+    ctx.fillRect(0, 0, canvasW, 190);
+    ctx.fillStyle = "#1d3b36";
+    ctx.fillRect(0, 190, canvasW, 190);
+    ctx.fillStyle = "#10221f";
+    ctx.fillRect(0, 188, canvasW, 5);
+
+    // Fluorescent ceiling lamps
+    for (const lxWorld of [320, 800, 1280]) {
+      const lx = lxWorld - camX;
+      if (lx < -260 || lx > canvasW + 260) continue;
+      const flick = lxWorld === 800 && Math.sin(t * 21) > 0.93 ? 0.35 : 1.0;
+      const cone = ctx.createRadialGradient(lx, 40, 10, lx, 220, 290);
+      cone.addColorStop(0, `rgba(224, 242, 254, ${0.28 * flick})`);
+      cone.addColorStop(1, "rgba(224, 242, 254, 0)");
+      ctx.fillStyle = cone;
+      ctx.fillRect(lx - 290, 0, 580, 380);
+      ctx.fillStyle = `rgba(240, 249, 255, ${0.95 * flick})`;
+      ctx.fillRect(lx - 48, 22, 96, 8);
+    }
+
+    // Exit door (left)
+    const dx1 = 185 - camX;
+    if (dx1 > -120 && dx1 < canvasW + 120) {
+      ctx.fillStyle = "#3f2618";
+      ctx.fillRect(dx1 - 46, 176, 92, 200);
+      ctx.strokeStyle = "#78350f";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(dx1 - 46, 176, 92, 200);
+      ctx.fillStyle = "rgba(10, 12, 16, 0.88)";
+      ctx.fillRect(dx1 - 54, 144, 108, 22);
+      ctx.fillStyle = "#e2e8f0";
+      ctx.font = "bold 12px Courier New";
+      ctx.textAlign = "center";
+      ctx.fillText("НА УЛИЦУ (E)", dx1, 159);
+    }
+
+    // Vahta / Komendant booth (x = 470)
+    const vx = 470 - camX;
+    if (vx > -220 && vx < canvasW + 220) {
+      ctx.fillStyle = "#2b1d14";
+      ctx.fillRect(vx - 88, 255, 176, 122);
+      ctx.fillStyle = "#172523";
+      ctx.fillRect(vx - 72, 145, 144, 110);
+      ctx.strokeStyle = "#94a3b8";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(vx - 72, 145, 144, 110);
+      // Komendant Zina behind window (kerchief, glasses, cardigan)
+      ctx.fillStyle = "#5b21b6";
+      ctx.beginPath();
+      ctx.arc(vx, 194, 24, Math.PI, Math.PI * 2);
+      ctx.lineTo(vx + 26, 224);
+      ctx.lineTo(vx - 26, 224);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = "#fcd9b6";
+      ctx.beginPath();
+      ctx.arc(vx, 198, 16, 0, Math.PI * 2);
+      ctx.fill();
+      // Glasses & smile
+      ctx.strokeStyle = "#1e293b";
+      ctx.lineWidth = 1.6;
+      ctx.strokeRect(vx - 10, 192, 8, 6);
+      ctx.strokeRect(vx + 2, 192, 8, 6);
+      ctx.beginPath();
+      ctx.moveTo(vx - 2, 195);
+      ctx.lineTo(vx + 2, 195);
+      ctx.stroke();
+      ctx.fillStyle = "#9f1239";
+      ctx.fillRect(vx - 28, 218, 56, 37);
+
+      ctx.fillStyle = "rgba(10, 12, 16, 0.9)";
+      ctx.fillRect(vx - 92, 112, 184, 22);
+      ctx.strokeStyle = "#f59e0b";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(vx - 92, 112, 184, 22);
+      ctx.fillStyle = "#fde68a";
+      ctx.font = "bold 12px Courier New";
+      ctx.textAlign = "center";
+      ctx.fillText("ВАХТА • ДОШИКИ (E)", vx, 127);
+    }
+
+    // Dorm room doors (№101 - №103)
+    const rooms = [
+      { x: 740, num: "101" },
+      { x: 960, num: "102" },
+    ];
+    for (const r of rooms) {
+      const rx = r.x - camX;
+      if (rx < -120 || rx > canvasW + 120) continue;
+      ctx.fillStyle = "#452818";
+      ctx.fillRect(rx - 42, 182, 84, 194);
+      ctx.strokeStyle = "#1c1917";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(rx - 42, 182, 84, 194);
+      ctx.fillStyle = "#fef08a";
+      ctx.fillRect(rx - 18, 210, 36, 18);
+      ctx.fillStyle = "#1c1917";
+      ctx.font = "bold 12px Courier New";
+      ctx.textAlign = "center";
+      ctx.fillText(r.num, rx, 223);
+    }
+
+    // Shared dorm kitchen zone (x = 1180..1490)
+    const kx = 1320 - camX;
+    if (kx > -260 && kx < canvasW + 260) {
+      // Stove
+      ctx.fillStyle = "#e2e8f0";
+      ctx.fillRect(kx - 110, 268, 92, 108);
+      ctx.strokeStyle = "#475569";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(kx - 110, 268, 92, 108);
+      ctx.fillStyle = "#1e293b";
+      ctx.fillRect(kx - 96, 294, 64, 58);
+      // Boiling pot on stove
+      ctx.fillStyle = "#94a3b8";
+      ctx.fillRect(kx - 84, 242, 40, 26);
+      // Shared fridge
+      ctx.fillStyle = "#cbd5e1";
+      ctx.fillRect(kx + 20, 165, 86, 211);
+      ctx.strokeStyle = "#64748b";
+      ctx.strokeRect(kx + 20, 165, 86, 211);
+      ctx.beginPath();
+      ctx.moveTo(kx + 20, 250);
+      ctx.lineTo(kx + 106, 250);
+      ctx.stroke();
+
+      ctx.fillStyle = "#86efac";
+      ctx.font = "bold 12px Courier New";
+      ctx.textAlign = "center";
+      ctx.fillText("ОБЩАЯ КУХНЯ • ХИЛ (+HP)", kx, 146);
+    }
+  }
+
+  function drawArmyBarracksBackdrop(ctx, camX, canvasW) {
+    // Khaki / military olive upper & dark green lower barracks walls
+    ctx.fillStyle = "#36402f";
+    ctx.fillRect(0, 0, canvasW, 195);
+    ctx.fillStyle = "#1c281b";
+    ctx.fillRect(0, 195, canvasW, 185);
+    ctx.fillStyle = "#111a10";
+    ctx.fillRect(0, 193, canvasW, 5);
+
+    // Exit door back to parade ground (left)
+    const dx1 = 185 - camX;
+    if (dx1 > -120 && dx1 < canvasW + 120) {
+      ctx.fillStyle = "#1e293b";
+      ctx.fillRect(dx1 - 46, 176, 92, 200);
+      ctx.strokeStyle = "#475569";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(dx1 - 46, 176, 92, 200);
+      ctx.fillStyle = "rgba(10, 12, 16, 0.9)";
+      ctx.fillRect(dx1 - 54, 144, 108, 22);
+      ctx.fillStyle = "#d9f99d";
+      ctx.font = "bold 12px Courier New";
+      ctx.textAlign = "center";
+      ctx.fillText("НА ПЛАЦ (E)", dx1, 159);
+    }
+
+    // Poster "НЕ БОЛТАЙ!" / Daily schedule
+    const px = 385 - camX;
+    if (px > -120 && px < canvasW + 120) {
+      ctx.fillStyle = "#991b1b";
+      ctx.fillRect(px - 36, 110, 72, 95);
+      ctx.strokeStyle = "#fef08a";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(px - 36, 110, 72, 95);
+      ctx.fillStyle = "#fef08a";
+      ctx.font = "bold 11px Courier New";
+      ctx.textAlign = "center";
+      ctx.fillText("УСТАВ", px, 146);
+      ctx.fillText("ЧАСТИ", px, 164);
+    }
+
+    // Double bunk beds + nightstands
+    for (const bxWorld of [610, 865]) {
+      const bx = bxWorld - camX;
+      if (bx < -160 || bx > canvasW + 160) continue;
+      // Steel frame
+      ctx.fillStyle = "#334155";
+      ctx.fillRect(bx - 75, 175, 6, 200);
+      ctx.fillRect(bx + 69, 175, 6, 200);
+      // Lower & upper mattresses with neat blue army blankets
+      for (const by of [235, 320]) {
+        ctx.fillStyle = "#1e3a8a";
+        ctx.fillRect(bx - 69, by, 138, 16);
+        ctx.fillStyle = "#f8fafc";
+        ctx.fillRect(bx - 66, by - 7, 26, 9);
+      }
+      // Nightstand
+      ctx.fillStyle = "#4b3621";
+      ctx.fillRect(bx + 84, 305, 38, 70);
+      ctx.strokeStyle = "#1c1209";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(bx + 84, 305, 38, 70);
+    }
+
+    // Armory / Prapor counter (x = 1320)
+    const ax = 1320 - camX;
+    if (ax > -240 && ax < canvasW + 240) {
+      // Barred armory window
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(ax - 95, 135, 190, 135);
+      ctx.strokeStyle = "#64748b";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(ax - 95, 135, 190, 135);
+      for (let gx = ax - 75; gx <= ax + 75; gx += 25) {
+        ctx.beginPath();
+        ctx.moveTo(gx, 135);
+        ctx.lineTo(gx, 270);
+        ctx.stroke();
+      }
+      // Prapor Shmatko figure (face, eyes, mustache, peaked cap with visor & badge)
+      ctx.fillStyle = "#fcd9b6";
+      ctx.beginPath();
+      ctx.arc(ax, 196, 17, 0, Math.PI * 2);
+      ctx.fill();
+      // Mustache & stern eyes
+      ctx.fillStyle = "#1c1917";
+      ctx.fillRect(ax - 7, 191, 3, 3);
+      ctx.fillRect(ax + 4, 191, 3, 3);
+      ctx.fillStyle = "#451a03";
+      ctx.fillRect(ax - 8, 200, 16, 4);
+      // Uniform shoulders & collar
+      ctx.fillStyle = "#3f6212";
+      ctx.fillRect(ax - 28, 214, 56, 56);
+      ctx.fillStyle = "#dc2626";
+      ctx.fillRect(ax - 12, 216, 6, 10);
+      ctx.fillRect(ax + 6, 216, 6, 10);
+      // Officer peaked cap
+      ctx.fillStyle = "#365314";
+      ctx.beginPath();
+      ctx.moveTo(ax - 22, 174);
+      ctx.lineTo(ax + 22, 174);
+      ctx.lineTo(ax + 18, 185);
+      ctx.lineTo(ax - 18, 185);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(ax - 16, 183, 32, 4);
+      ctx.fillStyle = "#facc15";
+      ctx.beginPath();
+      ctx.arc(ax, 179, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Counter
+      ctx.fillStyle = "#365314";
+      ctx.fillRect(ax - 105, 270, 210, 106);
+
+      ctx.fillStyle = "rgba(10, 12, 16, 0.9)";
+      ctx.fillRect(ax - 104, 104, 208, 24);
+      ctx.strokeStyle = "#84cc16";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(ax - 104, 104, 208, 24);
+      ctx.fillStyle = "#bef264";
+      ctx.font = "bold 12px Courier New";
+      ctx.textAlign = "center";
+      ctx.fillText("ПРАПОР • ОРУЖЕЙКА (E)", ax, 120);
+    }
+  }
+
   window.MurinoEffects = {
     FLAVOR_META,
     getFlavorMeta,
@@ -680,5 +1367,12 @@
     update,
     drawWorld,
     drawLitFactoryBackdrop,
+    drawDetailedLamp,
+    drawDetailedBench,
+    drawDetailedPlayground,
+    drawDormYardBackdrop,
+    drawArmyBaseBackdrop,
+    drawDormInteriorBackdrop,
+    drawArmyBarracksBackdrop,
   };
 })();

@@ -26,6 +26,27 @@
     ctx: null,
   };
 
+  const streetWind = {
+    active: false,
+    noiseSrc: null,
+    filter: null,
+    lfo: null,
+    lfoGain: null,
+    gain: null,
+    ctx: null,
+  };
+
+  const shopHum = {
+    active: false,
+    osc1: null,
+    osc2: null,
+    oscGain: null,
+    noiseSrc: null,
+    noiseFilter: null,
+    noiseGain: null,
+    ctx: null,
+  };
+
   function ensureNoiseBuffer(ctx) {
     if (noiseBuffer && noiseBuffer.sampleRate === ctx.sampleRate) return noiseBuffer;
     const len = ctx.sampleRate * 2;
@@ -193,8 +214,34 @@
 
   function playCashRegister(ctx, sfxVol) {
     if (!ctx || sfxVol <= 0.001) return;
-    playOsc(ctx, sfxVol, { freq: 1760, dur: 0.06, delay: 0, type: "square", vol: 0.055 });
-    playOsc(ctx, sfxVol, { freq: 2349, dur: 0.09, delay: 0.05, type: "triangle", vol: 0.07 });
+    // Barcode scanner beep followed by cash register ding
+    playOsc(ctx, sfxVol, { freq: 2480, dur: 0.055, delay: 0, type: "sine", vol: 0.065 });
+    playOsc(ctx, sfxVol, { freq: 1760, dur: 0.06, delay: 0.075, type: "square", vol: 0.05 });
+    playOsc(ctx, sfxVol, { freq: 2349, dur: 0.09, delay: 0.125, type: "triangle", vol: 0.07 });
+  }
+
+  function playDoorOpen(ctx, sfxVol, kind = "metal") {
+    if (!ctx || sfxVol <= 0.001) return;
+    if (kind === "shop") {
+      // Glass shop door + pleasant store chime
+      playNoiseBurst(ctx, sfxVol, { dur: 0.08, delay: 0, filterType: "bandpass", freq: 950, q: 1.5, vol: 0.07 });
+      playOsc(ctx, sfxVol, { freq: 1318.5, dur: 0.16, delay: 0.03, type: "sine", vol: 0.075 });
+      playOsc(ctx, sfxVol, { freq: 1046.5, dur: 0.22, delay: 0.13, type: "sine", vol: 0.07 });
+    } else if (kind === "wood") {
+      // Latch click + wooden creak + soft thud
+      playOsc(ctx, sfxVol, { freq: 620, endFreq: 240, dur: 0.035, delay: 0, type: "triangle", vol: 0.08 });
+      playOsc(ctx, sfxVol, { freq: 195, endFreq: 255, dur: 0.14, delay: 0.04, type: "sawtooth", vol: 0.045 });
+      playNoiseBurst(ctx, sfxVol, { dur: 0.07, delay: 0.15, filterType: "lowpass", freq: 520, q: 1.2, vol: 0.09 });
+    } else if (kind === "heavy") {
+      // Industrial / military gate clank
+      playOsc(ctx, sfxVol, { freq: 135, endFreq: 52, dur: 0.2, delay: 0, type: "sawtooth", vol: 0.1 });
+      playNoiseBurst(ctx, sfxVol, { dur: 0.18, delay: 0.03, filterType: "bandpass", freq: 640, endFreq: 380, q: 2.0, vol: 0.12 });
+    } else {
+      // Heavy Murino stairwell iron door latch + creak + thud
+      playOsc(ctx, sfxVol, { freq: 440, endFreq: 180, dur: 0.04, delay: 0, type: "square", vol: 0.05 });
+      playOsc(ctx, sfxVol, { freq: 290, endFreq: 360, dur: 0.16, delay: 0.05, type: "sawtooth", vol: 0.035 });
+      playOsc(ctx, sfxVol, { freq: 92, endFreq: 42, dur: 0.14, delay: 0.18, type: "triangle", vol: 0.11 });
+    }
   }
 
   function playBratvaShout(ctx, voiceVol, mode = "attack") {
@@ -399,6 +446,154 @@
     } catch (_) {}
   }
 
+  function stopStreetAmbience() {
+    if (!streetWind.active) return;
+    streetWind.active = false;
+    try {
+      if (streetWind.gain && streetWind.ctx) {
+        streetWind.gain.gain.setTargetAtTime(0.0001, streetWind.ctx.currentTime, 0.08);
+      }
+      setTimeout(() => {
+        try { streetWind.noiseSrc && streetWind.noiseSrc.stop(); } catch (_) {}
+        try { streetWind.lfo && streetWind.lfo.stop(); } catch (_) {}
+        streetWind.noiseSrc = null;
+        streetWind.filter = null;
+        streetWind.lfo = null;
+        streetWind.lfoGain = null;
+        streetWind.gain = null;
+      }, 240);
+    } catch (_) {}
+  }
+
+  function updateStreetAmbience(ctx, active, fogDensity, paused, sfxVol) {
+    if (!ctx || !active || paused || sfxVol <= 0.001) {
+      stopStreetAmbience();
+      return;
+    }
+    if (!streetWind.active) {
+      try {
+        const noiseSrc = ctx.createBufferSource();
+        noiseSrc.buffer = ensureNoiseBuffer(ctx);
+        noiseSrc.loop = true;
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = "bandpass";
+        filter.frequency.value = 380;
+        filter.Q.value = 1.6;
+
+        const lfo = ctx.createOscillator();
+        const lfoGain = ctx.createGain();
+        lfo.type = "sine";
+        lfo.frequency.value = 0.22;
+        lfoGain.gain.value = 140;
+        lfo.connect(lfoGain);
+        lfoGain.connect(filter.frequency);
+
+        const gain = ctx.createGain();
+        gain.gain.value = 0.0001;
+        noiseSrc.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+
+        noiseSrc.start();
+        lfo.start();
+
+        streetWind.active = true;
+        streetWind.noiseSrc = noiseSrc;
+        streetWind.filter = filter;
+        streetWind.lfo = lfo;
+        streetWind.lfoGain = lfoGain;
+        streetWind.gain = gain;
+        streetWind.ctx = ctx;
+      } catch (_) {
+        return;
+      }
+    }
+    try {
+      const t = ctx.currentTime;
+      const fog = Math.max(0.1, Math.min(1.0, Number(fogDensity) || 0.45));
+      streetWind.filter.frequency.setTargetAtTime(440 - fog * 150, t, 0.2);
+      streetWind.gain.gain.setTargetAtTime((0.022 + fog * 0.025) * sfxVol, t, 0.15);
+    } catch (_) {}
+  }
+
+  function stopShopAmbience() {
+    if (!shopHum.active) return;
+    shopHum.active = false;
+    try {
+      if (shopHum.ctx) {
+        const t = shopHum.ctx.currentTime;
+        if (shopHum.oscGain) shopHum.oscGain.gain.setTargetAtTime(0.0001, t, 0.08);
+        if (shopHum.noiseGain) shopHum.noiseGain.gain.setTargetAtTime(0.0001, t, 0.08);
+      }
+      setTimeout(() => {
+        try { shopHum.osc1 && shopHum.osc1.stop(); } catch (_) {}
+        try { shopHum.osc2 && shopHum.osc2.stop(); } catch (_) {}
+        try { shopHum.noiseSrc && shopHum.noiseSrc.stop(); } catch (_) {}
+        shopHum.osc1 = null;
+        shopHum.osc2 = null;
+        shopHum.oscGain = null;
+        shopHum.noiseSrc = null;
+        shopHum.noiseFilter = null;
+        shopHum.noiseGain = null;
+      }, 240);
+    } catch (_) {}
+  }
+
+  function updateShopAmbience(ctx, active, paused, sfxVol) {
+    if (!ctx || !active || paused || sfxVol <= 0.001) {
+      stopShopAmbience();
+      return;
+    }
+    if (!shopHum.active) {
+      try {
+        const osc1 = ctx.createOscillator();
+        const osc2 = ctx.createOscillator();
+        const oscGain = ctx.createGain();
+        osc1.type = "sine";
+        osc2.type = "triangle";
+        osc1.frequency.value = 50;
+        osc2.frequency.value = 100;
+        oscGain.gain.value = 0.0001;
+        osc1.connect(oscGain);
+        osc2.connect(oscGain);
+        oscGain.connect(ctx.destination);
+        osc1.start();
+        osc2.start();
+
+        const noiseSrc = ctx.createBufferSource();
+        noiseSrc.buffer = ensureNoiseBuffer(ctx);
+        noiseSrc.loop = true;
+        const noiseFilter = ctx.createBiquadFilter();
+        noiseFilter.type = "bandpass";
+        noiseFilter.frequency.value = 390;
+        noiseFilter.Q.value = 1.4;
+        const noiseGain = ctx.createGain();
+        noiseGain.gain.value = 0.0001;
+        noiseSrc.connect(noiseFilter);
+        noiseFilter.connect(noiseGain);
+        noiseGain.connect(ctx.destination);
+        noiseSrc.start();
+
+        shopHum.active = true;
+        shopHum.osc1 = osc1;
+        shopHum.osc2 = osc2;
+        shopHum.oscGain = oscGain;
+        shopHum.noiseSrc = noiseSrc;
+        shopHum.noiseFilter = noiseFilter;
+        shopHum.noiseGain = noiseGain;
+        shopHum.ctx = ctx;
+      } catch (_) {
+        return;
+      }
+    }
+    try {
+      const t = ctx.currentTime;
+      shopHum.oscGain.gain.setTargetAtTime(0.022 * sfxVol, t, 0.12);
+      shopHum.noiseGain.gain.setTargetAtTime(0.018 * sfxVol, t, 0.12);
+    } catch (_) {}
+  }
+
   window.MurinoAudio = {
     playMeleeHit,
     playBulletHit,
@@ -409,6 +604,7 @@
     playEatCrunch,
     playDrinkSoda,
     playCashRegister,
+    playDoorOpen,
     playBratvaShout,
     playFootstep,
     playPrioraStart,
@@ -416,5 +612,9 @@
     stopPrioraEngine,
     updateFactoryAmbience,
     stopFactoryAmbience,
+    updateStreetAmbience,
+    stopStreetAmbience,
+    updateShopAmbience,
+    stopShopAmbience,
   };
 })();

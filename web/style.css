@@ -181,7 +181,7 @@ html, body {
 
 #zone-banner {
   position: absolute;
-  top: 66px;
+  top: 108px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 18;
