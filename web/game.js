@@ -19,13 +19,16 @@
   const INTRO_DUR = 6.97;
 
   const VEGGIE_CATALOG = [
-    { id: "melon", name: "Дыня", emoji: "🍈", price: 15, heal: 22 },
-    { id: "cucumber", name: "Огурцы", emoji: "🥒", price: 8, heal: 10 },
-    { id: "tomato", name: "Помидоры", emoji: "🍅", price: 9, heal: 12 },
-    { id: "carrot", name: "Морковка", emoji: "🥕", price: 7, heal: 10 },
-    { id: "cabbage", name: "Капуста", emoji: "🥬", price: 10, heal: 14 },
-    { id: "onion", name: "Лук", emoji: "🧅", price: 6, heal: 8 },
-    { id: "potato", name: "Картошка", emoji: "🥔", price: 8, heal: 11 },
+    { id: "melon", name: "Дыня", emoji: "🍈", price: 15, heal: 22, kind: "food" },
+    { id: "cucumber", name: "Огурцы", emoji: "🥒", price: 8, heal: 10, kind: "food" },
+    { id: "tomato", name: "Помидоры", emoji: "🍅", price: 9, heal: 12, kind: "food" },
+    { id: "carrot", name: "Морковка", emoji: "🥕", price: 7, heal: 10, kind: "food" },
+    { id: "cabbage", name: "Капуста", emoji: "🥬", price: 10, heal: 14, kind: "food" },
+    { id: "onion", name: "Лук", emoji: "🧅", price: 6, heal: 8, kind: "food" },
+    { id: "potato", name: "Картошка", emoji: "🥔", price: 8, heal: 11, kind: "food" },
+    { id: "coffee", name: "Кофе 3в1", emoji: "☕", price: 14, heal: 16, speedBuff: 8, kind: "drink" },
+    { id: "lit_original", name: "Lit Energy", emoji: "⚡", img: "assets/can_original.png", price: 35, heal: 34, speedBuff: 12, kind: "drink" },
+    { id: "lit_mango", name: "Lit Mango", emoji: "🥭", img: "assets/can_mango.png", price: 42, heal: 44, speedBuff: 14, kind: "drink" },
   ];
 
   const canvas = document.getElementById("game-canvas");
@@ -138,6 +141,7 @@
     litArenaLogo: new Image(),
     litArenaDoor: new Image(),
     litArenaBg: new Image(),
+    litFactoryBg: new Image(),
     mytishchiFacade: new Image(),
     bratva: [],
     guys: [],
@@ -179,6 +183,7 @@
   sprites.litArenaLogo.src = "assets/lit_arena_logo.png";
   sprites.litArenaDoor.src = "assets/lit_arena_door.png";
   sprites.litArenaBg.src = "assets/lit_arena_bg.jpg";
+  sprites.litFactoryBg.src = "assets/lit_factory_bg.jpg";
   sprites.mytishchiFacade.src = "assets/mytishchi_facade.jpg";
   for (let i = 1; i <= 3; i++) {
     const bimg = new Image();
@@ -393,17 +398,22 @@
           .then((d) => { if (d) buffers.dogBark = d; })
           .catch(() => {});
       }
-      // Attach AnalyserNode on HTTP (skip if file:// throws CORS taint)
+      // Attach Bass-boosted AnalyserNode on HTTP (skip if file:// throws CORS taint)
       if (!prioraAnalyser && location.protocol !== "file:") {
         try {
           prioraAnalyser = audioCtx.createAnalyser();
           prioraAnalyser.fftSize = 256;
           prioraFreqData = new Uint8Array(prioraAnalyser.frequencyBinCount);
+          const bassBoost = audioCtx.createBiquadFilter();
+          bassBoost.type = "lowshelf";
+          bassBoost.frequency.value = 88;
+          bassBoost.gain.value = 7.5;
           for (let i = 0; i < 2; i++) {
             const node = audioCtx.createMediaElementSource(prioraTracks[i]);
-            node.connect(prioraAnalyser);
+            node.connect(bassBoost);
             prioraMediaNodes[i] = node;
           }
+          bassBoost.connect(prioraAnalyser);
           prioraAnalyser.connect(audioCtx.destination);
         } catch (_) {
           prioraAnalyser = null;
@@ -588,8 +598,32 @@
   }
 
   function sfxBillPickup() {
+    if (window.MurinoAudio) {
+      window.MurinoAudio.playBillRustle(audioCtx, settings.sfxVol);
+      return;
+    }
     playTone(880, 0.05, "triangle", 0.06);
     playTone(1244, 0.1, "triangle", 0.06, null, 0.045);
+  }
+
+  function sfxMenuPickup() {
+    playTone(880, 0.05, "triangle", 0.06);
+    playTone(1244, 0.1, "triangle", 0.06, null, 0.045);
+  }
+
+  function checkFullHpChime(prevHp) {
+    const p = state.player;
+    if (prevHp < p.maxHp && p.hp >= p.maxHp && window.MurinoAudio) {
+      window.MurinoAudio.playFullHpChime(audioCtx, settings.sfxVol);
+      state.popups.push({
+        x: p.x,
+        y: p.y - 134,
+        text: "❤ ПОЛНОЕ ЗДОРОВЬЕ!",
+        color: "#4ade80",
+        age: 0,
+        maxAge: 0.95,
+      });
+    }
   }
 
   function sfxTransition() {
@@ -866,13 +900,13 @@
       arenaDoor: { x: 1810 },
       doors: [
         { x: 260, y: 405, label: "В АРКУ (ТУПИК)", targetZone: "fog_alley", spawnX: 1220, spawnY: 430 },
-        { x: 1810, y: 405, label: "ВОЙТИ В LIT ARENA", targetZone: "lit_arena", spawnX: 210, spawnY: 550 },
+        { x: 1810, y: 405, label: "ВОЙТИ НА ЗАВОД LIT ENERGY", targetZone: "lit_arena", spawnX: 210, spawnY: 550 },
       ],
     },
     lit_arena: {
       id: "lit_arena",
-      name: "МУРИНО • LIT ARENA",
-      width: 1280,
+      name: "МУРИНО • ЗАВОД LIT ENERGY",
+      width: 2400,
       fogDensity: 0.14,
       interior: "lit_arena",
       entrances: [],
@@ -884,7 +918,7 @@
       exits: [],
       doors: [
         { x: 135, y: 540, label: "ВЫЙТИ ВО ДВОР", targetZone: "playground_yard", spawnX: 1810, spawnY: 455 },
-        { x: 1145, y: 540, label: "ЕХАТЬ В МЫТИЩИ", targetZone: "mytishchi", spawnX: 185, spawnY: 520, requiresBoss: true },
+        { x: 2245, y: 540, label: "ЕХАТЬ В МЫТИЩИ", targetZone: "mytishchi", spawnX: 185, spawnY: 520, requiresBoss: true },
       ],
     },
     mytishchi: {
@@ -1002,6 +1036,8 @@
     bossLaser: null,
     puddleSlowTimer: 0,
     puddleDamageCd: 0,
+    puddleFlavor: "mango",
+    drinkBuffTimer: 0,
     bratvaCooldown: 0,
     bratvaSummons: [],
     cameraX: 0,
@@ -1230,7 +1266,7 @@
     state.camZoom = 1;
     if (zoneId === "lit_arena" && Date.now() >= state.litBossRespawnAt) {
       state.litBoss = {
-        x: 900,
+        x: 1620,
         y: 565,
         facingX: -1,
         hp: 2000,
@@ -1270,9 +1306,16 @@
     updateBossHUD();
   }
 
-  function damageLitBoss(rawDmg, knockDirX) {
+  function damageLitBoss(rawDmg, knockDirX, fromBullet = false) {
     const b = state.litBoss;
     if (!b || b.hp <= 0 || b.koTimer > 0 || b.stage !== "fight") return;
+    if (window.MurinoAudio) {
+      if (fromBullet) window.MurinoAudio.playBulletHit(audioCtx, settings.sfxVol);
+      else if (rawDmg !== 3) window.MurinoAudio.playMeleeHit(audioCtx, settings.sfxVol, rawDmg === 2);
+    }
+    if (window.MurinoEffects) {
+      window.MurinoEffects.spawnHitSparks(b.x, b.y - 78, b.phase === 2 ? "#f87171" : "#34d399", 10);
+    }
     const baseHit =
       rawDmg >= 15
         ? 62
@@ -1328,6 +1371,19 @@
         localStorage.setItem(LIT_BOSS_RESPAWN_KEY, String(state.litBossRespawnAt));
       } catch (_) {}
       spawnFollarBills(b.x, b.y + 10, 26);
+      if (addInvItem({ id: "lit_original", name: "Lit Energy", emoji: "⚡", img: "assets/can_original.png", heal: 34, speedBuff: 12, kind: "drink", stackable: true, qty: 2 })) {
+        state.popups.push({
+          x: b.x,
+          y: b.y - 132,
+          text: "+2 БАНКИ LIT ENERGY!",
+          color: "#6ee7b7",
+          age: 0,
+          maxAge: 2.0,
+        });
+      }
+      if (window.MurinoEffects) {
+        window.MurinoEffects.spawnSodaSpray(b.x, b.y - 75, "original", 36, 320);
+      }
       sfxCarHorn();
       state.shakeTimer = 0.55;
       state.shakePower = 13;
@@ -1531,6 +1587,10 @@
     if (pauseOverlay) pauseOverlay.classList.toggle("hidden", !paused);
     if (paused) {
       stopDogBarkLoop();
+      if (window.MurinoAudio) {
+        window.MurinoAudio.stopPrioraEngine();
+        window.MurinoAudio.stopFactoryAmbience();
+      }
       for (const tr of prioraTracks) {
         try { if (!tr.paused) tr.pause(); } catch (_) {}
       }
@@ -1606,7 +1666,7 @@
       localStorage.setItem(SKILL_BRATVA_KEY, "1");
     } catch (_) {}
     updateFollarsHUD(false);
-    sfxBillPickup();
+    sfxMenuPickup();
     playTone(523.25, 0.14, "triangle", 0.09);
     playTone(659.25, 0.18, "triangle", 0.09, null, 0.09);
     state.popups.push({
@@ -1648,9 +1708,16 @@
         attackFlash: 0,
       });
       state.punchRings.push({ x: bx, y: by - 36, age: 0, maxAge: 0.35 });
+      if (window.MurinoEffects) {
+        window.MurinoEffects.spawnHitSparks(bx, by - 36, "#c084fc", 10);
+      }
     }
-    playTone(330, 0.12, "sawtooth", 0.07, 660);
-    playTone(495, 0.16, "triangle", 0.08, 880, 0.06);
+    if (window.MurinoAudio) {
+      window.MurinoAudio.playBratvaShout(audioCtx, settings.voiceVol, "summon");
+    } else {
+      playTone(330, 0.12, "sawtooth", 0.07, 660);
+      playTone(495, 0.16, "triangle", 0.08, 880, 0.06);
+    }
     coopSend({ type: "summon_bratva", x: p.x, y: p.y });
     state.popups.push({
       x: p.x,
@@ -1738,6 +1805,8 @@
           btn.title = it.name;
           if (it.id === "bucket") {
             btn.innerHTML = `<img src="assets/bucket.png" class="flip-y" alt="Ведро" />`;
+          } else if (it.img) {
+            btn.innerHTML = `<img src="${it.img}" alt="${it.name}" />${it.qty > 1 ? `<span class="mc-slot-qty">${it.qty}</span>` : ""}`;
           } else {
             btn.innerHTML = `<span class="mc-slot-icon">${it.emoji || "📦"}</span>${it.qty > 1 ? `<span class="mc-slot-qty">${it.qty}</span>` : ""}`;
           }
@@ -1752,10 +1821,28 @@
               saveInv();
               renderInventory();
             } else if (it.heal) {
-              if (state.player.hp >= state.player.maxHp) return;
+              const isDrink = it.kind === "drink";
+              if (state.player.hp >= state.player.maxHp && !isDrink) return;
+              const prevHp = state.player.hp;
               state.player.hp = Math.min(state.player.maxHp, state.player.hp + it.heal);
               updateHpHUD();
-              sfxBillPickup();
+              if (isDrink) {
+                if (window.MurinoAudio) window.MurinoAudio.playDrinkSoda(audioCtx, settings.sfxVol);
+                if (it.speedBuff) {
+                  state.drinkBuffTimer = Math.max(state.drinkBuffTimer, it.speedBuff);
+                  state.popups.push({
+                    x: state.player.x,
+                    y: state.player.y - 122,
+                    text: `⚡ БОДРЯК! +28% СКОРОСТЬ (${it.speedBuff}с)`,
+                    color: "#6ee7b7",
+                    age: 0,
+                    maxAge: 1.4,
+                  });
+                }
+              } else if (window.MurinoAudio) {
+                window.MurinoAudio.playEatCrunch(audioCtx, settings.sfxVol);
+              }
+              checkFullHpChime(prevHp);
               it.qty -= 1;
               if (it.qty <= 0) state.inv.items.splice(idx, 1);
               saveInv();
@@ -1791,10 +1878,10 @@
         btn.type = "button";
         btn.className = "tajik-item";
         btn.innerHTML = `
-          <span class="item-emoji">${v.emoji}</span>
+          ${v.img ? `<img src="${v.img}" class="shop-item-img" alt="${v.name}" />` : `<span class="item-emoji">${v.emoji}</span>`}
           <div>
             <div class="item-title">${v.name}</div>
-            <div class="item-desc">+${v.heal} HP в инвентаре</div>
+            <div class="item-desc">+${v.heal} HP${v.speedBuff ? " • ⚡ скорость" : ""}</div>
           </div>
           <span class="item-price">${v.price} $F</span>
         `;
@@ -1803,14 +1890,15 @@
             if (tajikSpeechEl) tajikSpeechEl.textContent = `«Э, денег нету, брат! Иди фоллары собери, потом приходи, брат!»`;
             return;
           }
-          if (!addInvItem({ id: v.id, name: v.name, emoji: v.emoji, heal: v.heal, stackable: true, qty: 1 })) {
+          if (!addInvItem({ id: v.id, name: v.name, emoji: v.emoji, img: v.img || null, heal: v.heal, speedBuff: v.speedBuff || 0, kind: v.kind || "food", stackable: true, qty: 1 })) {
             if (tajikSpeechEl) tajikSpeechEl.textContent = `«Рюкзак полный, брат! Съешь что-нибудь сначала, брат!»`;
             return;
           }
           state.follars -= v.price;
           try { localStorage.setItem(STORAGE_KEY, String(state.follars)); } catch (_) {}
           updateFollarsHUD(false);
-          sfxBillPickup();
+          if (window.MurinoAudio) window.MurinoAudio.playCashRegister(audioCtx, settings.sfxVol);
+          else sfxMenuPickup();
           if (tajikSpeechEl) tajikSpeechEl.textContent = `«Держи свежий ${v.name}, брат! Кушай на здоровье, брат!»`;
         });
         tajikShopGrid.appendChild(btn);
@@ -1866,15 +1954,17 @@
         state.player.y = state.parkedPriora.y;
         state.player.facingX = state.parkedPriora.facingX || 1;
         sfxCarHorn();
+        if (window.MurinoAudio) window.MurinoAudio.playPrioraStart(audioCtx, settings.sfxVol);
       } else {
         state.drivingPriora = false;
+        if (window.MurinoAudio) window.MurinoAudio.stopPrioraEngine();
         state.parkedPriora = {
           zoneId: state.zoneId,
           x: state.player.x,
           y: state.player.y,
           facingX: state.player.facingX >= 0 ? 1 : -1,
         };
-        sfxBillPickup();
+        sfxMenuPickup();
       }
       state.popups.push({
         x: state.player.x, y: state.player.y - 135,
@@ -1917,6 +2007,11 @@
       stopDogBarkLoop();
       stopPrioraMusic();
       stopLitvinAudio();
+      if (window.MurinoAudio) {
+        window.MurinoAudio.stopPrioraEngine();
+        window.MurinoAudio.stopFactoryAmbience();
+      }
+      if (window.MurinoEffects) window.MurinoEffects.clearAll();
       state.started = false;
       state.zoneId = "yard1";
       state.litBoss = null;
@@ -2025,7 +2120,8 @@
       saveInv();
       try { localStorage.setItem(STORAGE_KEY, String(state.follars)); } catch (_) {}
       updateFollarsHUD(false);
-      sfxBillPickup();
+      if (window.MurinoAudio) window.MurinoAudio.playCashRegister(audioCtx, settings.sfxVol);
+      else sfxMenuPickup();
       if (tajikSpeechEl) tajikSpeechEl.textContent = "«Держи крепкое ведро, брат! Надевай на голову — минус 20% урона даёт, брат!»";
       renderTajikShop();
     });
@@ -2043,7 +2139,8 @@
       saveInv();
       try { localStorage.setItem(STORAGE_KEY, String(state.follars)); } catch (_) {}
       updateFollarsHUD(false);
-      sfxBillPickup();
+      if (window.MurinoAudio) window.MurinoAudio.playCashRegister(audioCtx, settings.sfxVol);
+      else sfxMenuPickup();
       if (tajikSpeechEl) tajikSpeechEl.textContent = "«Ключ твой, брат! Иди в тупик к подъезду 555 — там посередине арка во двор, за ней Приора, брат!»";
       renderTajikShop();
     });
@@ -2406,6 +2503,10 @@
         color: isAk ? "#fde047" : "#fb923c",
         age: 0,
       });
+      if (window.MurinoEffects) {
+        window.MurinoEffects.spawnMuzzleFlash(muzzleX, muzzleY, aimAngle, isAk ? "#fde047" : "#fb923c");
+        window.MurinoEffects.spawnShellCasing(pivotX, p.y, nx >= 0 ? 1 : -1);
+      }
       coopSend({
         type: "bullet",
         x: muzzleX,
@@ -2429,6 +2530,18 @@
     p.attackCooldown = 0.48;
     p.hitApplied = false;
     playPunchNaSound();
+    if (window.MurinoEffects) {
+      const isHammer = p.weapon === "hammer" && p.ammo > 0;
+      const dirAng = Math.atan2(p.facingY, p.facingX);
+      window.MurinoEffects.spawnSlash(
+        p.x + Math.cos(dirAng) * 22,
+        p.y - 62 + Math.sin(dirAng) * 16,
+        dirAng,
+        isHammer ? "#fb923c" : "#fef08a",
+        isHammer ? 64 : 52,
+        isHammer ? 14 : 10
+      );
+    }
   }
 
   function spawnFollarBills(x, y, count) {
@@ -2449,7 +2562,7 @@
     }
   }
 
-  function damageBabka(babka, bench, dmg, knockDirX, fromRemote = false) {
+  function damageBabka(babka, bench, dmg, knockDirX, fromRemote = false, fromBullet = false) {
     if (!fromRemote && coop.connected) {
       const occIdx = bench.occupants.indexOf(babka);
       coopSend({ type: "enemy_hit", targetType: "babka", benchId: bench.id, occIdx, dmg, knockX: knockDirX, knockY: 0 });
@@ -2461,6 +2574,13 @@
     babka.shakeTimer = 0.26;
     babka.bubbleText = BABKA_LINES[Math.floor(Math.random() * BABKA_LINES.length)];
     babka.bubbleTimer = 1.4;
+    if (!fromRemote && window.MurinoAudio) {
+      if (fromBullet) window.MurinoAudio.playBulletHit(audioCtx, settings.sfxVol);
+      else if (dmg !== 3) window.MurinoAudio.playMeleeHit(audioCtx, settings.sfxVol, dmg === 2);
+    }
+    if (window.MurinoEffects) {
+      window.MurinoEffects.spawnHitSparks(bx, by, "#fde047", 8);
+    }
     state.punchRings.push({ x: bx, y: by, age: 0, maxAge: 0.25 });
     state.popups.push({
       x: bx + (Math.random() - 0.5) * 20,
@@ -2489,7 +2609,7 @@
     }
   }
 
-  function damageDog(dog, dmg, knockDirX, knockDirY, fromRemote = false) {
+  function damageDog(dog, dmg, knockDirX, knockDirY, fromRemote = false, fromBullet = false) {
     if (!fromRemote && coop.connected) {
       coopSend({ type: "enemy_hit", targetType: "dog", dmg, knockX: knockDirX, knockY: knockDirY });
     }
@@ -2500,6 +2620,13 @@
     dog.aggro = true;
     dog.x = Math.max(36, Math.min(zone.width - 36, dog.x + knockDirX * 36));
     dog.y = Math.max(360, Math.min(675, dog.y + knockDirY * 22));
+    if (!fromRemote && window.MurinoAudio) {
+      if (fromBullet) window.MurinoAudio.playBulletHit(audioCtx, settings.sfxVol);
+      else if (dmg !== 3) window.MurinoAudio.playMeleeHit(audioCtx, settings.sfxVol, dmg === 2);
+    }
+    if (window.MurinoEffects) {
+      window.MurinoEffects.spawnHitSparks(dog.x, dog.y - 26, "#f87171", 9);
+    }
     state.punchRings.push({ x: dog.x, y: dog.y - 26, age: 0, maxAge: 0.25 });
     state.popups.push({
       x: dog.x, y: dog.y - 68,
@@ -2523,7 +2650,7 @@
     }
   }
 
-  function damageGuy(guy, dmg, knockDirX, fromRemote = false) {
+  function damageGuy(guy, dmg, knockDirX, fromRemote = false, fromBullet = false) {
     if (!fromRemote && coop.connected) {
       const zone = ZONES[state.zoneId];
       const targetId = zone.guys.indexOf(guy);
@@ -2536,6 +2663,13 @@
     if (guy.voiceCooldown <= 0) {
       playGuyVoice(guy.idx);
       guy.voiceCooldown = 4.5;
+    }
+    if (!fromRemote && window.MurinoAudio) {
+      if (fromBullet) window.MurinoAudio.playBulletHit(audioCtx, settings.sfxVol);
+      else if (dmg !== 3) window.MurinoAudio.playMeleeHit(audioCtx, settings.sfxVol, dmg === 2);
+    }
+    if (window.MurinoEffects) {
+      window.MurinoEffects.spawnHitSparks(guy.x, guy.y - 52, "#fde047", 9);
     }
     state.punchRings.push({ x: guy.x, y: guy.y - 50, age: 0, maxAge: 0.25 });
     state.popups.push({
@@ -2583,21 +2717,34 @@
     }
   }
 
-  function damagePlayer(amount, label) {
+  function damagePlayer(amount, label, hurtKind = null) {
     const p = state.player;
     if (state.dead) return;
     const dmgFinal = state.inv.helmet === "bucket" ? Math.max(1, Math.round(amount * 0.8)) : amount;
     p.hp = Math.max(0, p.hp - dmgFinal);
     p.regenDelay = 2.6;
-    state.damageFlash = 0.85;
-    state.shakeTimer = 0.2;
+    state.damageFlash = 0.92;
+    state.shakeTimer = 0.22;
     state.shakePower = 8;
-    sfxBite();
+    const resolvedKind =
+      hurtKind ||
+      (label.includes("КУСЬ")
+        ? "bite"
+        : label.includes("ПУЛЯ") || label.includes("БАНКА")
+        ? "bullet"
+        : label.includes("ЛУЧ") || label.includes("ЛУЖА") || label.includes("МАНГО") || label.includes("ГРАНАТ") || label.includes("ГАЗЯВА")
+        ? "burn"
+        : "hit");
+    if (window.MurinoAudio) {
+      window.MurinoAudio.playPlayerHurt(audioCtx, settings.sfxVol, resolvedKind);
+    } else {
+      sfxBite();
+    }
     updateHpHUD();
     state.popups.push({
       x: p.x,
       y: p.y - 108,
-      text: `${label} -${amount} HP`,
+      text: `${label} -${dmgFinal} HP`,
       color: "#ef4444",
       age: 0,
       maxAge: 0.75,
@@ -2607,6 +2754,10 @@
       stopDogBarkLoop();
       stopPrioraMusic();
       stopLitvinAudio();
+      if (window.MurinoAudio) {
+        window.MurinoAudio.stopPrioraEngine();
+        window.MurinoAudio.stopFactoryAmbience();
+      }
       gameoverTitleEl.textContent = label.includes("КУСЬ")
         ? "ЗАГРЫЗЛА СОБАКА"
         : state.zoneId === "lit_arena"
@@ -2680,6 +2831,11 @@
     stopDogBarkLoop();
     stopPrioraMusic();
     stopLitvinAudio();
+    if (window.MurinoAudio) {
+      window.MurinoAudio.stopPrioraEngine();
+      window.MurinoAudio.stopFactoryAmbience();
+    }
+    if (window.MurinoEffects) window.MurinoEffects.clearAll();
     sfxTransition();
     state.transition = {
       active: true,
@@ -2847,20 +3003,38 @@
 
     if (state.puddleSlowTimer > 0) state.puddleSlowTimer = Math.max(0, state.puddleSlowTimer - dt);
     if (state.puddleDamageCd > 0) state.puddleDamageCd = Math.max(0, state.puddleDamageCd - dt);
+    if (state.drinkBuffTimer > 0) state.drinkBuffTimer = Math.max(0, state.drinkBuffTimer - dt);
 
     const mag = Math.hypot(mx, my);
     if (mag > 0.05 && !state.transition.active && !bossLocked) {
       const clampedMag = Math.min(1, mag);
       const nx = (mx / mag) * clampedMag;
       const ny = (my / mag) * clampedMag;
-      const slowMul = state.puddleSlowTimer > 0 ? 0.6 : 1.0;
-      const spd = (state.drivingPriora ? 510 : p.speed) * slowMul;
+      const puddleMeta = state.puddleSlowTimer > 0 && window.MurinoEffects
+        ? window.MurinoEffects.getFlavorMeta(state.puddleFlavor)
+        : null;
+      const slowMul = puddleMeta ? puddleMeta.slowMul : (state.puddleSlowTimer > 0 ? 0.6 : 1.0);
+      const buffMul = state.drinkBuffTimer > 0 ? 1.28 : 1.0;
+      const spd = (state.drivingPriora ? 510 : p.speed * buffMul) * slowMul;
       p.vx = nx * spd;
       p.vy = ny * spd;
       p.facingX = nx;
       p.facingY = ny;
       p.isMoving = true;
       p.walkTime += dt;
+      if (!state.drivingPriora && window.MurinoAudio) {
+        const surf =
+          zone.interior === "lit_arena"
+            ? "metal"
+            : zone.interior === "eblan_shop"
+            ? "tile"
+            : zone.interior === "apartment"
+            ? "wood"
+            : zone.interior === "entrance"
+            ? "concrete"
+            : "snow";
+        window.MurinoAudio.playFootstep(audioCtx, settings.sfxVol, surf);
+      }
       const res = resolveCollisions(p.x + p.vx * dt, p.y + p.vy * dt);
       p.x = res.x;
       p.y = res.y;
@@ -2874,6 +3048,23 @@
       p.vx = 0;
       p.vy = 0;
       p.isMoving = false;
+    }
+
+    if (window.MurinoAudio) {
+      const speedRatio = state.drivingPriora ? Math.min(1, Math.hypot(p.vx, p.vy) / 510) : 0;
+      window.MurinoAudio.updatePrioraEngine(
+        audioCtx,
+        state.drivingPriora && !state.dead && !state.transition.active,
+        speedRatio,
+        state.paused,
+        settings.sfxVol
+      );
+      window.MurinoAudio.updateFactoryAmbience(
+        audioCtx,
+        state.zoneId === "lit_arena" && !state.dead && !state.transition.active,
+        state.paused,
+        settings.sfxVol
+      );
     }
 
     // Driving Priora ramming: run over EVERY enemy on the map except real players (and own bratva)!
@@ -2944,8 +3135,10 @@
     if (p.regenDelay > 0 && !onSofa) {
       p.regenDelay = Math.max(0, p.regenDelay - dt);
     } else if (p.hp < p.maxHp) {
+      const prevHp = p.hp;
       p.hp = Math.min(p.maxHp, p.hp + (onSofa ? 12.0 : 3.2) * dt);
       updateHpHUD();
+      checkFullHpChime(prevHp);
     }
 
     // Auto-aim target lock & 360-degree gun aim angle
@@ -3100,6 +3293,11 @@
           b.hitCooldown = 2.0; // Strictly 2 seconds cooldown per hit!
           b.attackFlash = 0.22;
           const kdir = dx >= 0 ? 1 : -1;
+          if (window.MurinoAudio) window.MurinoAudio.playBratvaShout(audioCtx, settings.voiceVol, "attack");
+          if (window.MurinoEffects) {
+            const slashAng = Math.atan2(dy, dx);
+            window.MurinoEffects.spawnSlash(b.x + Math.cos(slashAng) * 20, b.y - 36, slashAng, "#c084fc", 46, 9);
+          }
           if (target.kind === "guy") damageGuy(target.ref, 3, kdir);
           else if (target.kind === "boss") damageLitBoss(3, kdir);
           else if (target.kind === "dog") damageDog(target.ref, 3, kdir, dy >= 0 ? 1 : -1);
@@ -3128,7 +3326,7 @@
       }
     }
 
-    if (state.damageFlash > 0) state.damageFlash = Math.max(0, state.damageFlash - dt * 2.2);
+    if (state.damageFlash > 0) state.damageFlash = Math.max(0, state.damageFlash - dt * 1.45);
 
     if (p.attackCooldown > 0) p.attackCooldown = Math.max(0, p.attackCooldown - dt);
     if (p.attackTimer > 0) {
@@ -3145,7 +3343,7 @@
     if (state.litBoss && state.zoneId === "lit_arena" && state.litBoss.hp > 0) {
       const bs = state.litBoss.stage;
       if (bs === "cam_player") {
-        targetCamX = 0;
+        targetCamX = Math.max(0, Math.min(zone.width - CANVAS_W, p.x - CANVAS_W * 0.5));
         targetZoom = 1.42;
         targetFocusX = p.x;
         targetFocusY = p.y - 78;
@@ -3237,7 +3435,7 @@
           ) {
             const cInfo = BOSS_CAN_REVEALS[boss.revealedCount];
             boss.revealedCount += 1;
-            sfxBillPickup();
+            sfxMenuPickup();
             state.punchRings.push({
               x: boss.x + cInfo.dx,
               y: boss.y + cInfo.dy,
@@ -3332,9 +3530,14 @@
                 const ang = Math.atan2((p.y - 54) - (boss.y - 90), p.x - boss.x);
                 const spd = 470 * speedMult;
                 sfxGunshot(false);
+                if (window.MurinoEffects) {
+                  window.MurinoEffects.spawnSodaSpray(boss.x + boss.facingX * 26, boss.y - 90, ck, 7, 145);
+                }
+                const fMeta = window.MurinoEffects ? window.MurinoEffects.getFlavorMeta(ck) : { color: "#10b981" };
                 state.bullets.push({
                   fromPlayer: false,
                   canKey: ck,
+                  flavor: ck,
                   x: boss.x + boss.facingX * 26,
                   y: boss.y - 90,
                   vx: Math.cos(ang) * spd,
@@ -3342,7 +3545,7 @@
                   rot: ang,
                   spin: (boss.attackStep % 2 === 0 ? 1 : -1) * 10,
                   dmg: isP2 ? 12 : 10,
-                  color: "#10b981",
+                  color: fMeta.color,
                   age: 0,
                 });
                 boss.attackStep += 1;
@@ -3394,29 +3597,36 @@
               }
             } else if (boss.attackType === "mango_splash") {
               const globInterval = 0.44 / speedMult;
-              const maxGlobs = isP2 ? 4 : 3;
+              const maxGlobs = isP2 ? 5 : 4;
+              const splashFlavors = ["mango", "blueberry", "granat", "cola", "peach", "strawberry"];
               if (boss.attackStep === 0 && boss.attackStepTimer < 0.05) {
                 state.popups.push({
                   x: boss.x,
                   y: boss.y - 195,
-                  text: "🥭 ВСПЛЕСК МАНГО!",
+                  text: "🥤 ВСПЛЕСК ГАЗЯВЫ!",
                   color: "#facc15",
                   age: 0,
                   maxAge: 0.9,
                 });
               }
               while (boss.attackStep < maxGlobs && boss.attackStepTimer >= 0.25 + boss.attackStep * globInterval) {
-                const tx = Math.max(95, Math.min(zone.width - 95, p.x + (Math.random() - 0.5) * 90));
-                const ty = Math.max(468, Math.min(672, p.y + (Math.random() - 0.5) * 45));
+                const flavor = splashFlavors[(boss.attackCycleIdx + boss.attackStep) % splashFlavors.length];
+                const fMeta = window.MurinoEffects ? window.MurinoEffects.getFlavorMeta(flavor) : { color: "#f59e0b" };
+                const tx = Math.max(95, Math.min(zone.width - 95, p.x + (Math.random() - 0.5) * 120));
+                const ty = Math.max(468, Math.min(672, p.y + (Math.random() - 0.5) * 55));
                 const gdx = tx - boss.x;
                 const gdy = ty - (boss.y - 84);
                 const gDist = Math.hypot(gdx, gdy) || 1;
                 const gSpd = 430 * speedMult;
                 const travelTime = Math.min(1.3, gDist / gSpd);
                 sfxBite();
+                if (window.MurinoEffects) {
+                  window.MurinoEffects.spawnSodaSpray(boss.x, boss.y - 84, flavor, 8, 160);
+                }
                 state.bullets.push({
                   fromPlayer: false,
                   kind: "mango_glob",
+                  flavor,
                   x: boss.x,
                   y: boss.y - 84,
                   vx: (gdx / gDist) * gSpd,
@@ -3425,7 +3635,7 @@
                   targetY: ty,
                   maxFly: travelTime,
                   dmg: isP2 ? 10 : 8,
-                  color: "#f59e0b",
+                  color: fMeta.color,
                   age: 0,
                 });
                 boss.attackStep += 1;
@@ -3468,6 +3678,9 @@
                 lz.y = origY;
                 lz.timer += dt;
                 if (lz.charging) {
+                  if (window.MurinoEffects && Math.random() < 0.6) {
+                    window.MurinoEffects.spawnLaserChargeParticle(origX, origY, "#6ee7b7");
+                  }
                   if (lz.timer >= lz.chargeDur) {
                     lz.charging = false;
                     lz.timer = 0;
@@ -3481,6 +3694,16 @@
                   const maxTurn = (isP2 ? 0.94 : 0.66) * dt;
                   lz.angle += Math.max(-maxTurn, Math.min(maxTurn, diffAng));
                   if (lz.hitCd > 0) lz.hitCd = Math.max(0, lz.hitCd - dt);
+                  if (window.MurinoEffects && Math.random() < 0.55) {
+                    const beamDist = 80 + Math.random() * 540;
+                    window.MurinoEffects.spawnSodaSpray(
+                      origX + Math.cos(lz.angle) * beamDist,
+                      origY + Math.sin(lz.angle) * beamDist,
+                      "original",
+                      1,
+                      120
+                    );
+                  }
 
                   // Beam line collision against player torso
                   const pxCenter = p.x;
@@ -3552,6 +3775,18 @@
           state.shakeTimer = 0.35;
           state.shakePower = 11;
           state.punchRings.push({ x: g.x, y: g.y - 12, age: 0, maxAge: 0.55 });
+          if (window.MurinoEffects) {
+            window.MurinoEffects.spawnSodaSpray(g.x, g.y - 12, "granat", 28, 310);
+          }
+          state.mangoPuddles.push({
+            x: g.x,
+            y: Math.max(465, Math.min(675, g.y)),
+            rx: 66,
+            ry: 28,
+            flavor: "granat",
+            age: 0,
+            maxAge: 6.0,
+          });
           state.popups.push({
             x: g.x,
             y: g.y - 72,
@@ -3561,15 +3796,16 @@
             maxAge: 0.85,
           });
           if (Math.hypot(p.x - g.x, (p.y - 24) - g.y) <= 132) {
-            damagePlayer(g.dmg, "💣 ГРАНАТ!");
+            damagePlayer(g.dmg, "💣 ГРАНАТ!", "burn");
           }
           state.bossGrenades.splice(i, 1);
         }
       }
     }
 
-    // Update Mango Coconut puddles (slow + periodic tick damage)
+    // Update colorful soda puddles (slow + fizzy bubbles + periodic flavor tick damage)
     let standingInPuddle = false;
+    let standingFlavor = "mango";
     for (let i = state.mangoPuddles.length - 1; i >= 0; i--) {
       const mp = state.mangoPuddles[i];
       mp.age += dt;
@@ -3577,17 +3813,25 @@
         state.mangoPuddles.splice(i, 1);
         continue;
       }
+      if (window.MurinoEffects && Math.random() < dt * 3.5) {
+        window.MurinoEffects.spawnPuddleBubble(mp.x, mp.y, mp.rx, mp.ry, mp.flavor || "mango");
+      }
       const ndx = (p.x - mp.x) / mp.rx;
       const ndy = (p.y - mp.y) / mp.ry;
       if (ndx * ndx + ndy * ndy <= 1.0) {
         standingInPuddle = true;
+        standingFlavor = mp.flavor || "mango";
       }
     }
     if (standingInPuddle && !bossLocked && state.litBoss && state.litBoss.hp > 0) {
-      state.puddleSlowTimer = 0.15;
+      state.puddleSlowTimer = 0.16;
+      state.puddleFlavor = standingFlavor;
+      const fMeta = window.MurinoEffects
+        ? window.MurinoEffects.getFlavorMeta(standingFlavor)
+        : { tickDmg: 5, name: "МАНГО" };
       if (state.puddleDamageCd <= 0) {
         state.puddleDamageCd = 0.65;
-        damagePlayer(5, "🥭 ЛУЖА МАНГО!");
+        damagePlayer(fMeta.tickDmg, `🥤 ЛУЖА ${fMeta.name}!`, "burn");
       }
     }
 
@@ -3695,6 +3939,10 @@
                 color: isAk ? "#ef4444" : "#f97316",
                 age: 0,
               });
+              if (window.MurinoEffects) {
+                window.MurinoEffects.spawnMuzzleFlash(muzzleX, muzzleY, g.aimAngle, isAk ? "#ef4444" : "#f97316");
+                window.MurinoEffects.spawnShellCasing(pivotX, g.y, nx >= 0 ? 1 : -1);
+              }
               state.punchRings.push({ x: muzzleX, y: muzzleY, age: 0, maxAge: 0.14 });
               state.popups.push({
                 x: g.x, y: g.y - 125,
@@ -3715,14 +3963,21 @@
       b.age += dt;
       if (b.spin) b.rot = (b.rot || 0) + b.spin * dt;
       if (b.kind === "mango_glob" && b.age >= b.maxFly) {
+        const puddleFlavor = b.flavor || "mango";
+        const px = b.targetX || b.x;
+        const py = Math.max(465, Math.min(675, b.targetY || b.y));
         state.mangoPuddles.push({
-          x: b.targetX || b.x,
-          y: Math.max(465, Math.min(675, b.targetY || b.y)),
+          x: px,
+          y: py,
           rx: 76,
           ry: 32,
+          flavor: puddleFlavor,
           age: 0,
           maxAge: 7.5,
         });
+        if (window.MurinoEffects) {
+          window.MurinoEffects.spawnSodaSpray(px, py, puddleFlavor, 16, 200);
+        }
         state.bullets.splice(i, 1);
         continue;
       }
@@ -3734,24 +3989,24 @@
         let hit = false;
         for (const g of zone.guys) {
           if (g.hp > 0 && g.koTimer <= 0 && Math.hypot(b.x - g.x, b.y - (g.y - 55)) < 42) {
-            damageGuy(g, b.dmg, b.vx);
+            damageGuy(g, b.dmg, b.vx, false, true);
             hit = true;
             break;
           }
         }
         if (!hit && state.litBoss && state.litBoss.hp > 0 && state.litBoss.koTimer <= 0 && Math.hypot(b.x - state.litBoss.x, b.y - (state.litBoss.y - 68)) < 58) {
-          damageLitBoss(b.dmg, b.vx);
+          damageLitBoss(b.dmg, b.vx, true);
           hit = true;
         }
         if (!hit && state.dog && state.dog.hp > 0 && state.dog.koTimer <= 0 && Math.hypot(b.x - state.dog.x, b.y - (state.dog.y - 28)) < 42) {
-          damageDog(state.dog, b.dmg, b.vx >= 0 ? 1 : -1, 0);
+          damageDog(state.dog, b.dmg, b.vx >= 0 ? 1 : -1, 0, false, true);
           hit = true;
         }
         if (!hit) {
           for (const bench of zone.benches) {
             for (const babka of bench.occupants) {
               if (babka.hp > 0 && babka.koTimer <= 0 && Math.hypot(b.x - (bench.x + babka.offsetX), b.y - (bench.y - 38)) < 38) {
-                damageBabka(babka, bench, b.dmg, b.vx);
+                damageBabka(babka, bench, b.dmg, b.vx, false, true);
                 hit = true;
                 break;
               }
@@ -3764,17 +4019,29 @@
         // Enemy projectile hits player
         if (Math.hypot(b.x - p.x, b.y - (p.y - 60)) < (b.canKey ? 38 : 34)) {
           if (b.kind === "mango_glob") {
+            const puddleFlavor = b.flavor || "mango";
+            const fMeta = window.MurinoEffects
+              ? window.MurinoEffects.getFlavorMeta(puddleFlavor)
+              : { name: "МАНГО" };
+            const py = Math.max(465, Math.min(675, p.y));
             state.mangoPuddles.push({
               x: p.x,
-              y: Math.max(465, Math.min(675, p.y)),
+              y: py,
               rx: 76,
               ry: 32,
+              flavor: puddleFlavor,
               age: 0,
               maxAge: 7.5,
             });
-            damagePlayer(b.dmg, "🥭 МАНГО!");
+            if (window.MurinoEffects) {
+              window.MurinoEffects.spawnSodaSpray(p.x, py, puddleFlavor, 16, 210);
+            }
+            damagePlayer(b.dmg, `🥤 ${fMeta.name}!`, "burn");
           } else {
-            damagePlayer(b.dmg, b.canKey ? "🥤 БАНКА LIT!" : "ПУЛЯ!");
+            if (b.canKey && window.MurinoEffects) {
+              window.MurinoEffects.spawnSodaSpray(b.x, b.y, b.flavor || b.canKey, 12, 180);
+            }
+            damagePlayer(b.dmg, b.canKey ? "🥤 БАНКА LIT!" : "ПУЛЯ!", b.canKey ? "hit" : "bullet");
           }
           state.bullets.splice(i, 1);
         }
@@ -3830,7 +4097,7 @@
         p.weapon = wd.type;
         p.ammo = 20;
         updateWeaponHUD();
-        sfxBillPickup();
+        sfxMenuPickup();
         const gotLabel =
           wd.type === "ak"
             ? "+АК-47 (20 ПАТР.)"
@@ -3910,6 +4177,7 @@
     }
 
     if (state.shakeTimer > 0) state.shakeTimer = Math.max(0, state.shakeTimer - dt);
+    if (window.MurinoEffects) window.MurinoEffects.update(dt);
 
     // Co-op sync: send local state at 20 Hz & advance remote walk animations
     if (coop.connected) {
@@ -4145,68 +4413,11 @@
       ctx.fillText("НА УЛИЦУ (E)", 188 - camX, 81);
       ctx.restore();
     } else if (zone.interior === "lit_arena") {
-      if (sprites.litArenaBg.complete && sprites.litArenaBg.naturalWidth > 0) {
+      if (window.MurinoEffects) {
+        window.MurinoEffects.drawLitFactoryBackdrop(ctx, camX, CANVAS_W, CANVAS_H, zone, sprites, state);
+      } else if (sprites.litArenaBg.complete && sprites.litArenaBg.naturalWidth > 0) {
         ctx.drawImage(sprites.litArenaBg, 0, 0, CANVAS_W, CANVAS_H);
-      } else {
-        ctx.fillStyle = "#0b1412";
-        ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
       }
-
-      // Subtle return sign on left
-      ctx.save();
-      ctx.fillStyle = "rgba(10, 12, 16, 0.85)";
-      ctx.fillRect(72, 488, 126, 22);
-      ctx.strokeStyle = "#64748b";
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(72, 488, 126, 22);
-      ctx.fillStyle = "#e2e8f0";
-      ctx.font = "bold 12px Courier New";
-      ctx.textAlign = "center";
-      ctx.fillText("ВО ДВОР (E)", 135, 503);
-
-      // Portal to Mytishchi on the right once King Lit Energy is defeated!
-      if (state.litBossDefeated) {
-        const t = performance.now() * 0.003;
-        const pulse = 0.72 + Math.sin(t) * 0.28;
-        const px = 1145;
-        const py = 545;
-        const pg = ctx.createRadialGradient(px, py - 25, 10, px, py - 25, 95);
-        pg.addColorStop(0, `rgba(16, 185, 129, ${0.72 * pulse})`);
-        pg.addColorStop(0.5, `rgba(52, 211, 153, ${0.28 * pulse})`);
-        pg.addColorStop(1, "rgba(16, 185, 129, 0)");
-        ctx.fillStyle = pg;
-        ctx.beginPath();
-        ctx.ellipse(px, py - 25, 62, 100, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.strokeStyle = "#6ee7b7";
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.ellipse(px, py - 25, 38, 72, 0, 0, Math.PI * 2);
-        ctx.stroke();
-
-        ctx.fillStyle = "rgba(6, 24, 18, 0.92)";
-        ctx.fillRect(px - 80, py - 122, 160, 24);
-        ctx.strokeStyle = "#10b981";
-        ctx.lineWidth = 1.5;
-        ctx.strokeRect(px - 80, py - 122, 160, 24);
-        ctx.fillStyle = "#a7f3d0";
-        ctx.fillText("В МЫТИЩИ → (E)", px, py - 106);
-      }
-
-      if (!state.litBoss && state.litBossRespawnAt > Date.now()) {
-        const rem = Math.max(1, Math.ceil((state.litBossRespawnAt - Date.now()) / 1000));
-        ctx.fillStyle = "rgba(6, 18, 15, 0.9)";
-        ctx.fillRect(760, 210, 280, 32);
-        ctx.strokeStyle = "#10b981";
-        ctx.lineWidth = 2;
-        ctx.strokeRect(760, 210, 280, 32);
-        ctx.fillStyle = "#6ee7b7";
-        ctx.font = "bold 14px Courier New";
-        ctx.textAlign = "center";
-        ctx.fillText(`⏳ РЕСПАВН ЛИТВИНА: ${rem}с`, 900, 231);
-      }
-      ctx.restore();
     }
   }
 
@@ -4822,16 +5033,23 @@
       if (sx < -220 || sx > CANVAS_W + 220) continue;
       const fadeOut = mp.age > mp.maxAge - 1.0 ? Math.max(0, mp.maxAge - mp.age) : 1;
       const appear = Math.min(1, mp.age * 5);
+      const fMeta = window.MurinoEffects
+        ? window.MurinoEffects.getFlavorMeta(mp.flavor || "mango")
+        : { glow: "rgba(245, 158, 11, 0.24)" };
       ctx.save();
       ctx.globalAlpha = fadeOut * 0.92;
-      ctx.fillStyle = "rgba(245, 158, 11, 0.24)";
+      ctx.fillStyle = fMeta.glow;
       ctx.beginPath();
-      ctx.ellipse(sx, mp.y + 4, mp.rx * appear, mp.ry * appear, 0, 0, Math.PI * 2);
+      ctx.ellipse(sx, mp.y + 4, mp.rx * 1.15 * appear, mp.ry * 1.15 * appear, 0, 0, Math.PI * 2);
       ctx.fill();
-      const img = sprites.mangoPuddle;
-      if (img && img.complete && img.naturalWidth > 0) {
+      const img = window.MurinoEffects
+        ? window.MurinoEffects.getTintedPuddle(sprites.mangoPuddle, mp.flavor || "mango")
+        : sprites.mangoPuddle;
+      if (img && (img instanceof HTMLCanvasElement || (img.complete && img.naturalWidth > 0))) {
+        const iw = img.naturalWidth || img.width;
+        const ih = img.naturalHeight || img.height;
         const w = mp.rx * 2.15 * appear;
-        const h = (img.naturalHeight / img.naturalWidth) * w * 0.72;
+        const h = (ih / iw) * w * 0.72;
         ctx.drawImage(img, sx - w / 2, mp.y - h * 0.52, w, h);
       }
       ctx.restore();
@@ -4846,18 +5064,39 @@
 
     const now = performance.now();
     const pulse = 0.65 + Math.sin(now * 0.006) * 0.35;
-    const aura = ctx.createRadialGradient(sx, boss.y + 4, 14, sx, boss.y + 4, 112);
+    const auraRadius = boss.phase === 2 ? 128 : 114;
+    const aura = ctx.createRadialGradient(sx, boss.y + 4, 14, sx, boss.y + 4, auraRadius);
     const isP2Visual =
       boss.phase === 2 && (boss.stage !== "phase2_trans" || boss.stageTimer >= 0.65);
+    const auraRgb =
+      boss.attackType === "granat_bomb"
+        ? "239, 68, 68"
+        : boss.attackType === "mango_splash"
+        ? "245, 158, 11"
+        : boss.angryTimer > 0
+        ? "220, 38, 38"
+        : isP2Visual
+        ? "16, 185, 129"
+        : "52, 211, 153";
     aura.addColorStop(
       0,
-      isP2Visual ? `rgba(16, 185, 129, ${0.58 * pulse})` : `rgba(52, 211, 153, ${0.38 * pulse})`
+      `rgba(${auraRgb}, ${(isP2Visual ? 0.64 : 0.42) * pulse})`
     );
-    aura.addColorStop(1, "rgba(16, 185, 129, 0)");
+    aura.addColorStop(1, `rgba(${auraRgb}, 0)`);
     ctx.fillStyle = aura;
     ctx.beginPath();
-    ctx.ellipse(sx, boss.y + 4, 84, 24, 0, 0, Math.PI * 2);
+    ctx.ellipse(sx, boss.y + 4, 92, 26, 0, 0, Math.PI * 2);
     ctx.fill();
+
+    if (boss.hp > 0 && boss.koTimer <= 0 && boss.stage === "fight") {
+      ctx.save();
+      ctx.strokeStyle = `rgba(${auraRgb}, ${0.42 * pulse})`;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.ellipse(sx, boss.y + 4, 68 + pulse * 18, 17 + pulse * 5, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
 
     if (boss.stage === "video" && sprites.litvinIntroSheet.complete && sprites.litvinIntroSheet.naturalWidth > 0) {
       const fIdx = Math.min(
@@ -4888,9 +5127,13 @@
       const drawW = img && img.complete && img.naturalWidth ? (img.naturalWidth / img.naturalHeight) * drawH : 185;
       const bob = boss.koTimer > 0 ? 0 : Math.abs(Math.sin(now * 0.005)) * 6;
       const shakeX = boss.shakeTimer > 0 ? (Math.random() - 0.5) * 10 : 0;
+      const atkScale = boss.attackActiveTimer > 0 ? 1 + Math.sin(now * 0.03) * 0.045 : 1;
+      const squashX = boss.hitFlash > 0 ? 1.07 : atkScale;
+      const squashY = boss.hitFlash > 0 ? 0.94 : (2 - atkScale);
 
       ctx.save();
       ctx.translate(sx + shakeX, boss.y - drawH / 2 + 8 - bob);
+      ctx.scale(squashX, squashY);
       if (boss.koTimer > 0) {
         ctx.rotate(boss.koAngle);
         ctx.globalAlpha = Math.max(0, boss.koTimer);
@@ -5146,6 +5389,34 @@
         ctx.lineTo(endX, endY);
         ctx.stroke();
 
+        // Carbonated energy arcs & rushing bubbles along the laser beam!
+        const tNow = performance.now() * 0.015;
+        const ux = Math.cos(lz.angle);
+        const uy = Math.sin(lz.angle);
+        const pxVec = -uy;
+        const pyVec = ux;
+        ctx.strokeStyle = "rgba(167, 243, 208, 0.85)";
+        ctx.lineWidth = 2.5;
+        for (const phaseMul of [1, -1]) {
+          ctx.beginPath();
+          for (let d = 0; d <= 900; d += 36) {
+            const amp = Math.sin(d * 0.035 - tNow * 1.4) * 14 * phaseMul;
+            const wx = mx + ux * d + pxVec * amp;
+            const wy = my + uy * d + pyVec * amp;
+            if (d === 0) ctx.moveTo(wx, wy);
+            else ctx.lineTo(wx, wy);
+          }
+          ctx.stroke();
+        }
+        ctx.fillStyle = "#d1fae5";
+        for (let bIdx = 0; bIdx < 12; bIdx++) {
+          const dist = ((tNow * 42 + bIdx * 85) % 920);
+          const jitter = Math.sin(bIdx * 2.1 + tNow * 0.5) * 12;
+          ctx.beginPath();
+          ctx.arc(mx + ux * dist + pxVec * jitter, my + uy * dist + pyVec * jitter, 3.2 + (bIdx % 3), 0, Math.PI * 2);
+          ctx.fill();
+        }
+
         ctx.fillStyle = "#ecfdf5";
         ctx.beginPath();
         ctx.arc(mx, my, 18 + Math.sin(performance.now() * 0.04) * 4, 0, Math.PI * 2);
@@ -5154,7 +5425,7 @@
       ctx.restore();
     }
 
-    // Bullets, Thrown Lit Energy Cans & Mango Globs
+    // Bullets, Thrown Lit Energy Cans & Colorful Soda Globs
     for (const b of state.bullets) {
       const sx = b.x - camX;
       if (b.canKey && sprites.cans[b.canKey]) {
@@ -5169,21 +5440,36 @@
         }
         ctx.restore();
       } else if (b.kind === "mango_glob") {
+        const fMeta = window.MurinoEffects
+          ? window.MurinoEffects.getFlavorMeta(b.flavor || "mango")
+          : { light: "#fef08a", color: "#f59e0b", glow: "rgba(245, 158, 11, 0)" };
         ctx.save();
-        const og = ctx.createRadialGradient(sx, b.y, 3, sx, b.y, 18);
-        og.addColorStop(0, "#fef08a");
-        og.addColorStop(0.5, "#f59e0b");
-        og.addColorStop(1, "rgba(245, 158, 11, 0)");
+        const og = ctx.createRadialGradient(sx, b.y, 3, sx, b.y, 20);
+        og.addColorStop(0, fMeta.light);
+        og.addColorStop(0.55, fMeta.color);
+        og.addColorStop(1, "rgba(0, 0, 0, 0)");
         ctx.fillStyle = og;
         ctx.beginPath();
-        ctx.arc(sx, b.y, 18, 0, Math.PI * 2);
+        ctx.arc(sx, b.y, 20, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
       } else {
-        ctx.fillStyle = b.color;
+        const speed = Math.hypot(b.vx, b.vy) || 1;
+        const tx = sx - (b.vx / speed) * 22;
+        const ty = b.y - (b.vy / speed) * 22;
+        ctx.save();
+        ctx.strokeStyle = b.color;
+        ctx.lineCap = "round";
+        ctx.lineWidth = 4;
         ctx.beginPath();
-        ctx.arc(sx, b.y, 5, 0, Math.PI * 2);
+        ctx.moveTo(tx, ty);
+        ctx.lineTo(sx, b.y);
+        ctx.stroke();
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(sx, b.y, 3.2, 0, Math.PI * 2);
         ctx.fill();
+        ctx.restore();
       }
     }
   }
@@ -5491,7 +5777,15 @@
     ctx.fillStyle = vig;
     ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
 
-    if (state.damageFlash > 0) {
+    if (window.MurinoEffects) {
+      window.MurinoEffects.drawBloodScreenOverlay(
+        ctx,
+        CANVAS_W,
+        CANVAS_H,
+        state.damageFlash,
+        state.player.hp / state.player.maxHp
+      );
+    } else if (state.damageFlash > 0) {
       const dmg = ctx.createRadialGradient(
         CANVAS_W * 0.5, CANVAS_H * 0.5, CANVAS_W * 0.22,
         CANVAS_W * 0.5, CANVAS_H * 0.5, CANVAS_W * 0.68
@@ -5581,6 +5875,7 @@
     for (const item of drawList) item.fn();
 
     drawDropsAndBullets(camX);
+    if (window.MurinoEffects) window.MurinoEffects.drawWorld(ctx, camX);
     ctx.restore();
     drawScaryFogAndVignette(zone, camX);
     ctx.restore();

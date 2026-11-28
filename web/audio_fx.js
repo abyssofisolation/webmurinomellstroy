@@ -1,0 +1,420 @@
+(() => {
+  "use strict";
+
+  let noiseBuffer = null;
+  let lastBratvaSoundAt = 0;
+  let lastStepSoundAt = 0;
+  let lastHealTickAt = 0;
+  let nextValveSoundAt = 0;
+
+  const engine = {
+    active: false,
+    osc1: null,
+    osc2: null,
+    filter: null,
+    gain: null,
+    ctx: null,
+  };
+
+  const factory = {
+    active: false,
+    droneOsc: null,
+    droneGain: null,
+    noiseSrc: null,
+    noiseFilter: null,
+    noiseGain: null,
+    ctx: null,
+  };
+
+  function ensureNoiseBuffer(ctx) {
+    if (noiseBuffer && noiseBuffer.sampleRate === ctx.sampleRate) return noiseBuffer;
+    const len = ctx.sampleRate * 2;
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    let lastOut = 0;
+    for (let i = 0; i < len; i++) {
+      const white = Math.random() * 2 - 1;
+      lastOut = (lastOut + 0.04 * white) / 1.04;
+      data[i] = white * 0.65 + lastOut * 1.4;
+    }
+    noiseBuffer = buf;
+    return buf;
+  }
+
+  function playNoiseBurst(ctx, sfxVol, {
+    dur = 0.08,
+    delay = 0,
+    filterType = "bandpass",
+    freq = 1200,
+    endFreq = null,
+    q = 2.0,
+    vol = 0.12,
+  } = {}) {
+    if (!ctx || sfxVol <= 0.001) return;
+    try {
+      const t = ctx.currentTime + delay;
+      const src = ctx.createBufferSource();
+      src.buffer = ensureNoiseBuffer(ctx);
+      src.loop = true;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = filterType;
+      filter.frequency.setValueAtTime(freq, t);
+      if (endFreq !== null) {
+        filter.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), t + dur);
+      }
+      filter.Q.value = q;
+
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.linearRampToValueAtTime(vol * sfxVol, t + Math.min(0.012, dur * 0.25));
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      src.start(t, Math.random() * 1.2);
+      src.stop(t + dur + 0.02);
+    } catch (_) {}
+  }
+
+  function playOsc(ctx, volMul, {
+    freq = 220,
+    endFreq = null,
+    dur = 0.1,
+    delay = 0,
+    type = "sine",
+    vol = 0.08,
+  } = {}) {
+    if (!ctx || volMul <= 0.001) return;
+    try {
+      const t = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t);
+      if (endFreq !== null) {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), t + dur);
+      }
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.linearRampToValueAtTime(vol * volMul, t + Math.min(0.01, dur * 0.2));
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + dur + 0.015);
+    } catch (_) {}
+  }
+
+  function playMeleeHit(ctx, sfxVol, isHammer = false) {
+    if (!ctx || sfxVol <= 0.001) return;
+    if (isHammer) {
+      playOsc(ctx, sfxVol, { freq: 145, endFreq: 48, dur: 0.14, type: "triangle", vol: 0.18 });
+      playOsc(ctx, sfxVol, { freq: 520, endFreq: 210, dur: 0.18, type: "square", vol: 0.08 });
+      playNoiseBurst(ctx, sfxVol, { dur: 0.11, filterType: "bandpass", freq: 1650, q: 3.5, vol: 0.16 });
+    } else {
+      playOsc(ctx, sfxVol, { freq: 165, endFreq: 52, dur: 0.11, type: "sine", vol: 0.2 });
+      playNoiseBurst(ctx, sfxVol, { dur: 0.075, filterType: "bandpass", freq: 880, endFreq: 420, q: 1.4, vol: 0.17 });
+    }
+  }
+
+  function playBulletHit(ctx, sfxVol) {
+    if (!ctx || sfxVol <= 0.001) return;
+    playOsc(ctx, sfxVol, { freq: 240, endFreq: 75, dur: 0.07, type: "triangle", vol: 0.11 });
+    playNoiseBurst(ctx, sfxVol, { dur: 0.055, filterType: "highpass", freq: 1400, q: 1.2, vol: 0.12 });
+  }
+
+  function playPlayerHurt(ctx, sfxVol, kind = "hit") {
+    if (!ctx || sfxVol <= 0.001) return;
+    if (kind === "bite") {
+      playOsc(ctx, sfxVol, { freq: 140, endFreq: 45, dur: 0.16, type: "sawtooth", vol: 0.13 });
+      playOsc(ctx, sfxVol, { freq: 95, endFreq: 38, dur: 0.13, delay: 0.04, type: "square", vol: 0.09 });
+      playNoiseBurst(ctx, sfxVol, { dur: 0.09, filterType: "bandpass", freq: 980, q: 2.2, vol: 0.15 });
+    } else if (kind === "bullet") {
+      playOsc(ctx, sfxVol, { freq: 290, endFreq: 68, dur: 0.09, type: "sawtooth", vol: 0.14 });
+      playNoiseBurst(ctx, sfxVol, { dur: 0.07, filterType: "bandpass", freq: 1950, endFreq: 650, q: 1.5, vol: 0.18 });
+    } else if (kind === "burn") {
+      playOsc(ctx, sfxVol, { freq: 210, endFreq: 115, dur: 0.14, type: "sawtooth", vol: 0.09 });
+      playNoiseBurst(ctx, sfxVol, { dur: 0.16, filterType: "highpass", freq: 2200, endFreq: 950, q: 1.8, vol: 0.16 });
+    } else {
+      playOsc(ctx, sfxVol, { freq: 130, endFreq: 44, dur: 0.16, type: "triangle", vol: 0.19 });
+      playNoiseBurst(ctx, sfxVol, { dur: 0.1, filterType: "lowpass", freq: 750, q: 1.0, vol: 0.16 });
+    }
+  }
+
+  function playBillRustle(ctx, sfxVol) {
+    if (!ctx || sfxVol <= 0.001) return;
+    playNoiseBurst(ctx, sfxVol, { dur: 0.045, delay: 0, filterType: "bandpass", freq: 2800, endFreq: 3500, q: 2.4, vol: 0.14 });
+    playNoiseBurst(ctx, sfxVol, { dur: 0.055, delay: 0.032, filterType: "bandpass", freq: 2400, endFreq: 1800, q: 2.0, vol: 0.12 });
+    playOsc(ctx, sfxVol, { freq: 1046, endFreq: 1318, dur: 0.08, delay: 0.03, type: "triangle", vol: 0.045 });
+  }
+
+  function playHealTick(ctx, sfxVol) {
+    if (!ctx || sfxVol <= 0.001) return;
+    const now = performance.now();
+    if (now - lastHealTickAt < 90) return;
+    lastHealTickAt = now;
+    playOsc(ctx, sfxVol, { freq: 440, endFreq: 660, dur: 0.09, type: "sine", vol: 0.065 });
+  }
+
+  function playFullHpChime(ctx, sfxVol) {
+    if (!ctx || sfxVol <= 0.001) return;
+    playOsc(ctx, sfxVol, { freq: 523.25, dur: 0.14, delay: 0, type: "triangle", vol: 0.09 });
+    playOsc(ctx, sfxVol, { freq: 659.25, dur: 0.15, delay: 0.07, type: "triangle", vol: 0.09 });
+    playOsc(ctx, sfxVol, { freq: 783.99, dur: 0.24, delay: 0.14, type: "sine", vol: 0.1 });
+  }
+
+  function playEatCrunch(ctx, sfxVol) {
+    if (!ctx || sfxVol <= 0.001) return;
+    const freqs = [1350, 1720, 1480];
+    for (let i = 0; i < 3; i++) {
+      const d = i * 0.078;
+      playNoiseBurst(ctx, sfxVol, {
+        dur: 0.055,
+        delay: d,
+        filterType: "bandpass",
+        freq: freqs[i],
+        endFreq: freqs[i] * 0.72,
+        q: 2.6,
+        vol: 0.22,
+      });
+      playOsc(ctx, sfxVol, { freq: 185 - i * 18, endFreq: 90, dur: 0.045, delay: d, type: "triangle", vol: 0.09 });
+    }
+  }
+
+  function playDrinkSoda(ctx, sfxVol) {
+    if (!ctx || sfxVol <= 0.001) return;
+    // Pop-tab click + fizzy hiss + two gulps
+    playOsc(ctx, sfxVol, { freq: 1850, endFreq: 3100, dur: 0.028, delay: 0, type: "square", vol: 0.09 });
+    playNoiseBurst(ctx, sfxVol, { dur: 0.25, delay: 0.02, filterType: "highpass", freq: 2700, endFreq: 1900, q: 1.4, vol: 0.18 });
+    playOsc(ctx, sfxVol, { freq: 230, endFreq: 430, dur: 0.09, delay: 0.22, type: "sine", vol: 0.12 });
+    playOsc(ctx, sfxVol, { freq: 255, endFreq: 470, dur: 0.095, delay: 0.36, type: "sine", vol: 0.12 });
+  }
+
+  function playCashRegister(ctx, sfxVol) {
+    if (!ctx || sfxVol <= 0.001) return;
+    playOsc(ctx, sfxVol, { freq: 1760, dur: 0.06, delay: 0, type: "square", vol: 0.055 });
+    playOsc(ctx, sfxVol, { freq: 2349, dur: 0.09, delay: 0.05, type: "triangle", vol: 0.07 });
+  }
+
+  function playBratvaShout(ctx, voiceVol, mode = "attack") {
+    if (!ctx || voiceVol <= 0.001) return;
+    const now = performance.now();
+    if (mode !== "summon" && now - lastBratvaSoundAt < 1050) return;
+    lastBratvaSoundAt = now;
+
+    if (mode === "summon") {
+      // Pack howl/bark + aggressive grunt
+      playOsc(ctx, voiceVol, { freq: 180, endFreq: 320, dur: 0.12, delay: 0, type: "sawtooth", vol: 0.09 });
+      playOsc(ctx, voiceVol, { freq: 310, endFreq: 140, dur: 0.16, delay: 0.12, type: "sawtooth", vol: 0.09 });
+      playOsc(ctx, voiceVol, { freq: 240, endFreq: 120, dur: 0.14, delay: 0.2, type: "sawtooth", vol: 0.08 });
+      playNoiseBurst(ctx, voiceVol, { dur: 0.18, delay: 0.04, filterType: "bandpass", freq: 720, q: 2.5, vol: 0.15 });
+    } else {
+      const pitch = 145 + Math.random() * 95;
+      playOsc(ctx, voiceVol, { freq: pitch, endFreq: pitch * 0.56, dur: 0.12, type: "sawtooth", vol: 0.08 });
+      playNoiseBurst(ctx, voiceVol, { dur: 0.09, filterType: "bandpass", freq: 620 + Math.random() * 400, q: 2.8, vol: 0.14 });
+    }
+  }
+
+  function playFootstep(ctx, sfxVol, surface = "snow") {
+    if (!ctx || sfxVol <= 0.001) return;
+    const now = performance.now();
+    if (now - lastStepSoundAt < 185) return;
+    lastStepSoundAt = now;
+
+    if (surface === "metal") {
+      playOsc(ctx, sfxVol, { freq: 195 + Math.random() * 25, endFreq: 95, dur: 0.065, type: "triangle", vol: 0.055 });
+      playNoiseBurst(ctx, sfxVol, { dur: 0.04, filterType: "bandpass", freq: 2100, q: 3.5, vol: 0.05 });
+    } else if (surface === "tile") {
+      playNoiseBurst(ctx, sfxVol, { dur: 0.035, filterType: "bandpass", freq: 1700, q: 2.5, vol: 0.06 });
+    } else if (surface === "wood") {
+      playOsc(ctx, sfxVol, { freq: 115, endFreq: 60, dur: 0.05, type: "sine", vol: 0.065 });
+    } else if (surface === "concrete") {
+      playNoiseBurst(ctx, sfxVol, { dur: 0.055, filterType: "bandpass", freq: 980, q: 1.8, vol: 0.065 });
+    } else {
+      playNoiseBurst(ctx, sfxVol, { dur: 0.058, filterType: "bandpass", freq: 920 + Math.random() * 200, q: 1.6, vol: 0.055 });
+    }
+  }
+
+  function playPrioraStart(ctx, sfxVol) {
+    if (!ctx || sfxVol <= 0.001) return;
+    // Starter crank pulses + engine catch
+    for (let i = 0; i < 3; i++) {
+      const d = i * 0.11;
+      playOsc(ctx, sfxVol, { freq: 110, endFreq: 145, dur: 0.08, delay: d, type: "sawtooth", vol: 0.07 });
+      playNoiseBurst(ctx, sfxVol, { dur: 0.06, delay: d, filterType: "bandpass", freq: 450, q: 2.0, vol: 0.08 });
+    }
+    playOsc(ctx, sfxVol, { freq: 58, endFreq: 112, dur: 0.32, delay: 0.33, type: "sawtooth", vol: 0.11 });
+    playOsc(ctx, sfxVol, { freq: 112, endFreq: 68, dur: 0.38, delay: 0.65, type: "sawtooth", vol: 0.09 });
+  }
+
+  function stopPrioraEngine() {
+    if (!engine.active) return;
+    engine.active = false;
+    try {
+      if (engine.gain && engine.ctx) {
+        engine.gain.gain.setTargetAtTime(0.0001, engine.ctx.currentTime, 0.04);
+      }
+      setTimeout(() => {
+        try { engine.osc1 && engine.osc1.stop(); } catch (_) {}
+        try { engine.osc2 && engine.osc2.stop(); } catch (_) {}
+        engine.osc1 = null;
+        engine.osc2 = null;
+        engine.filter = null;
+        engine.gain = null;
+      }, 180);
+    } catch (_) {
+      engine.osc1 = null;
+      engine.osc2 = null;
+    }
+  }
+
+  function updatePrioraEngine(ctx, active, speedRatio, paused, sfxVol) {
+    if (!ctx || !active || paused || sfxVol <= 0.001) {
+      stopPrioraEngine();
+      return;
+    }
+    if (!engine.active) {
+      try {
+        const osc1 = ctx.createOscillator();
+        const osc2 = ctx.createOscillator();
+        const filter = ctx.createBiquadFilter();
+        const gain = ctx.createGain();
+        osc1.type = "sawtooth";
+        osc2.type = "triangle";
+        osc1.frequency.value = 38;
+        osc2.frequency.value = 76;
+        filter.type = "lowpass";
+        filter.frequency.value = 180;
+        filter.Q.value = 2.4;
+        gain.gain.value = 0.0001;
+        osc1.connect(filter);
+        osc2.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        osc1.start();
+        osc2.start();
+        engine.active = true;
+        engine.osc1 = osc1;
+        engine.osc2 = osc2;
+        engine.filter = filter;
+        engine.gain = gain;
+        engine.ctx = ctx;
+      } catch (_) {
+        return;
+      }
+    }
+    try {
+      const r = Math.max(0, Math.min(1, speedRatio));
+      const baseHz = 36 + r * 52;
+      const t = ctx.currentTime;
+      engine.osc1.frequency.setTargetAtTime(baseHz, t, 0.06);
+      engine.osc2.frequency.setTargetAtTime(baseHz * 2.01, t, 0.06);
+      engine.filter.frequency.setTargetAtTime(175 + r * 360, t, 0.07);
+      engine.gain.gain.setTargetAtTime((0.05 + r * 0.06) * sfxVol, t, 0.06);
+    } catch (_) {}
+  }
+
+  function stopFactoryAmbience() {
+    if (!factory.active) return;
+    factory.active = false;
+    try {
+      if (factory.ctx) {
+        const t = factory.ctx.currentTime;
+        if (factory.droneGain) factory.droneGain.gain.setTargetAtTime(0.0001, t, 0.08);
+        if (factory.noiseGain) factory.noiseGain.gain.setTargetAtTime(0.0001, t, 0.08);
+      }
+      setTimeout(() => {
+        try { factory.droneOsc && factory.droneOsc.stop(); } catch (_) {}
+        try { factory.noiseSrc && factory.noiseSrc.stop(); } catch (_) {}
+        factory.droneOsc = null;
+        factory.droneGain = null;
+        factory.noiseSrc = null;
+        factory.noiseFilter = null;
+        factory.noiseGain = null;
+      }, 240);
+    } catch (_) {}
+  }
+
+  function updateFactoryAmbience(ctx, active, paused, sfxVol) {
+    if (!ctx || !active || paused || sfxVol <= 0.001) {
+      stopFactoryAmbience();
+      return;
+    }
+    if (!factory.active) {
+      try {
+        const droneOsc = ctx.createOscillator();
+        const droneGain = ctx.createGain();
+        droneOsc.type = "sine";
+        droneOsc.frequency.value = 54;
+        droneGain.gain.value = 0.0001;
+        droneOsc.connect(droneGain);
+        droneGain.connect(ctx.destination);
+        droneOsc.start();
+
+        const noiseSrc = ctx.createBufferSource();
+        noiseSrc.buffer = ensureNoiseBuffer(ctx);
+        noiseSrc.loop = true;
+        const noiseFilter = ctx.createBiquadFilter();
+        noiseFilter.type = "bandpass";
+        noiseFilter.frequency.value = 240;
+        noiseFilter.Q.value = 0.9;
+        const noiseGain = ctx.createGain();
+        noiseGain.gain.value = 0.0001;
+        noiseSrc.connect(noiseFilter);
+        noiseFilter.connect(noiseGain);
+        noiseGain.connect(ctx.destination);
+        noiseSrc.start();
+
+        factory.active = true;
+        factory.droneOsc = droneOsc;
+        factory.droneGain = droneGain;
+        factory.noiseSrc = noiseSrc;
+        factory.noiseFilter = noiseFilter;
+        factory.noiseGain = noiseGain;
+        factory.ctx = ctx;
+        nextValveSoundAt = performance.now() + 2200;
+      } catch (_) {
+        return;
+      }
+    }
+    try {
+      const t = ctx.currentTime;
+      const pulse = 0.85 + Math.sin(performance.now() * 0.004) * 0.15;
+      factory.droneGain.gain.setTargetAtTime(0.032 * sfxVol * pulse, t, 0.12);
+      factory.noiseGain.gain.setTargetAtTime(0.028 * sfxVol, t, 0.12);
+
+      const now = performance.now();
+      if (now >= nextValveSoundAt) {
+        nextValveSoundAt = now + 3800 + Math.random() * 2600;
+        playNoiseBurst(ctx, sfxVol, {
+          dur: 0.24,
+          filterType: "highpass",
+          freq: 2100,
+          endFreq: 1100,
+          q: 1.5,
+          vol: 0.06,
+        });
+      }
+    } catch (_) {}
+  }
+
+  window.MurinoAudio = {
+    playMeleeHit,
+    playBulletHit,
+    playPlayerHurt,
+    playBillRustle,
+    playHealTick,
+    playFullHpChime,
+    playEatCrunch,
+    playDrinkSoda,
+    playCashRegister,
+    playBratvaShout,
+    playFootstep,
+    playPrioraStart,
+    updatePrioraEngine,
+    stopPrioraEngine,
+    updateFactoryAmbience,
+    stopFactoryAmbience,
+  };
+})();
