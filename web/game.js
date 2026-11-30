@@ -6,12 +6,42 @@
   const STORAGE_KEY = "mellstroy_murino_follars_v1";
   const SETTINGS_KEY = "mellstroy_murino_settings_v1";
   const SKILL_BRATVA_KEY = "mellstroy_murino_skill_bratva_v1";
+  const SKILL_TELEPORT_KEY = "mellstroy_murino_skill_teleport_v1";
+  const TELEPORT_SKILL_COST = 500;
+  const TELEPORT_DESTINATIONS = [
+    { id: "yard1", name: "🏢 Двор 1 (Дед)", sub: "Старт • Подъезд", x: 280, y: 500 },
+    { id: "shops_plaza", name: "🚗 Магазины и Приора", sub: "EblanShop • Касик Фога • WB", x: 1300, y: 535 },
+    { id: "fog_shop", name: "🎰 Всё от Фога (Казино)", sub: "Слот-автомат 50–300 $F", x: 200, y: 535, sound: "shop" },
+    { id: "eblan_shop", name: "🥬 EblanShop (Овощи)", sub: "Таджик Рустам", x: 220, y: 520, sound: "shop" },
+    { id: "anteiku_cafe", name: "☕ Кофейня «Антейку»", sub: "Том Пёрл • Mr. Flug", x: 600, y: 540, sound: "shop" },
+    { id: "wb_pvz", name: "📦 ПВЗ Wildberries", sub: "Смена с Чупепом", x: 780, y: 540, sound: "shop" },
+    { id: "gunsmith_basement", name: "🔫 Подвал Кадырова", sub: "Тир • Оружейник", x: 220, y: 540, sound: "heavy" },
+    { id: "playground_yard", name: "🛝 Двор с площадкой", sub: "Тайная Приора • Путь на завод", x: 1480, y: 520 },
+    { id: "lit_arena", name: "⚡ Завод Литвина", sub: "Босс • Lit Energy", x: 240, y: 540, sound: "heavy" },
+    { id: "mytishchi", name: "🫧 Мытищи", sub: "Frutiger Aero • Аэро-Бар • Большой Мытя", x: 460, y: 585, requiresBoss: true },
+    { id: "him_grad", name: "🧴 Хим град", sub: "Прачечная Мойдодыра • Артур • Гига Мытя", x: 260, y: 590, requiresBoss: true },
+    { id: "granitsa", name: "🚧 Граница", sub: "Зона грязней • Ловля в Чистолов", x: 240, y: 550, requiresBoss: true },
+    { id: "dorm_yard", name: "🎓 Общага универа", sub: "Общежитие №3", x: 1150, y: 520, requiresBoss: true },
+    { id: "army_base", name: "🪖 Воинская часть", sub: "КПП • Прапорщик", x: 300, y: 520, requiresBoss: true },
+  ];
   const NICK_KEY = "mellstroy_murino_nick_v1";
   const SERVER_KEY = "mellstroy_murino_server_v1";
   const INV_KEY = "mellstroy_murino_inv_v1";
+  const WB_SAVE_KEY = "mellstroy_murino_wb_v1";
+  const GUNSMITH_KEY = "mellstroy_murino_gunsmith_v1";
+  const WEAPON_SKILL_KEY = "mellstroy_murino_wskill_v2";
+  const MAX_WEAPON_LEVEL = 20;
+  const RANGE_ENTRY_COST = 20;
   const LIT_BOSS_KEY = "mellstroy_murino_lit_boss_v2";
   const LIT_BOSS_RESPAWN_KEY = "mellstroy_murino_lit_respawn_v2";
   const LIT_BOSS_RESPAWN_MS = 60000;
+  const PROMO_CODES_KEY = "mellstroy_murino_promo_codes_v1";
+  const PROMO_CODES = {
+    MELL50K: {
+      follars: 50000,
+      label: "+50 000 $F",
+    },
+  };
   const INTRO_COLS = 10;
   const INTRO_FW = 192;
   const INTRO_FH = 232;
@@ -27,8 +57,6 @@
     { id: "onion", name: "Лук", emoji: "🧅", price: 6, heal: 8, kind: "food" },
     { id: "potato", name: "Картошка", emoji: "🥔", price: 8, heal: 11, kind: "food" },
     { id: "coffee", name: "Кофе 3в1", emoji: "☕", price: 14, heal: 16, speedBuff: 8, kind: "drink" },
-    { id: "lit_original", name: "Lit Energy", emoji: "⚡", img: "assets/can_original.png", price: 35, heal: 34, speedBuff: 12, kind: "drink" },
-    { id: "lit_mango", name: "Lit Mango", emoji: "🥭", img: "assets/can_mango.png", price: 42, heal: 44, speedBuff: 14, kind: "drink" },
   ];
 
   const DORM_CATALOG = [
@@ -36,7 +64,6 @@
     { id: "sausage_bun", name: "Сосиска в тесте", emoji: "🌭", price: 12, heal: 18, kind: "food" },
     { id: "tea_mug", name: "Чай с лимоном", emoji: "🍵", price: 10, heal: 15, speedBuff: 6, kind: "drink" },
     { id: "coffee", name: "Кофе 3в1", emoji: "☕", price: 14, heal: 18, speedBuff: 8, kind: "drink" },
-    { id: "lit_original", name: "Lit Energy", emoji: "⚡", img: "assets/can_original.png", price: 34, heal: 34, speedBuff: 12, kind: "drink" },
   ];
 
   const ARMY_CATALOG = [
@@ -44,8 +71,52 @@
     { id: "irp_pack", name: "Сухпаёк ИРП", emoji: "🍱", price: 58, heal: 100, speedBuff: 10, kind: "food" },
     { id: "coffee", name: "Крепкий кофе", emoji: "☕", price: 14, heal: 18, speedBuff: 10, kind: "drink" },
     { id: "army_helmet", name: "Каска СШ-68", emoji: "🪖", price: 4500, desc: "-35% входящего урона", kind: "helmet" },
-    { id: "army_ak", name: "Боекомплект АК-47", emoji: "🔫", img: "assets/gun_ak.png", price: 180, desc: "АК-47 (25 патр.)", kind: "weapon_ak" },
   ];
+
+  const GUNSMITH_CATALOG = [
+    { id: "weapon_ak", name: "Автомат Калашникова", emoji: "🔫", img: "assets/gun_ak.png", price: 4000, desc: "Навсегда в инвентаре", kind: "perm_weapon", weaponType: "ak" },
+    { id: "ammo_ak", name: "Патроны АК-47 (20 шт.)", emoji: "🧨", img: "assets/gun_ak.png", price: 300, desc: "+20 патронов для Калашникова", kind: "ammo", weaponType: "ak", qty: 20 },
+    { id: "weapon_pm", name: "Пистолет Макарова", emoji: "🔫", img: "assets/gun_pm.png", price: 2000, desc: "Навсегда в инвентаре", kind: "perm_weapon", weaponType: "pm" },
+    { id: "ammo_pm", name: "Патроны ПМ (20 шт.)", emoji: "🧨", img: "assets/gun_pm.png", price: 150, desc: "+20 патронов для Макарова", kind: "ammo", weaponType: "pm", qty: 20 },
+  ];
+
+  const LITVIN_CATALOG = [
+    { id: "lit_original", name: "Lit Energy Original", emoji: "⚡", img: "assets/can_original.png", price: 180, heal: 55, speedBuff: 25, kind: "drink", desc: "+55 HP • ⚡ +28% скорость (25с)" },
+    { id: "lit_cola", name: "Lit Energy Cola", emoji: "🥤", img: "assets/can_cola.png", price: 200, heal: 60, speedBuff: 28, kind: "drink", desc: "+60 HP • ⚡ +28% скорость (28с)" },
+    { id: "lit_peach", name: "Lit Energy Peach", emoji: "🍑", img: "assets/can_peach.png", price: 220, heal: 65, speedBuff: 30, kind: "drink", desc: "+65 HP • ⚡ +28% скорость (30с)" },
+    { id: "lit_strawberry", name: "Lit Energy Strawberry", emoji: "🍓", img: "assets/can_strawberry.png", price: 240, heal: 70, speedBuff: 32, kind: "drink", desc: "+70 HP • ⚡ +28% скорость (32с)" },
+    { id: "lit_blueberry", name: "Lit Energy Blueberry", emoji: "🫐", img: "assets/can_blueberry.png", price: 260, heal: 80, speedBuff: 35, kind: "drink", desc: "+80 HP • ⚡ +28% скорость (35с)" },
+    { id: "lit_mango", name: "Lit Energy Mango Coconut", emoji: "🥭", img: "assets/can_mango.png", price: 300, heal: 90, speedBuff: 40, kind: "drink", desc: "+90 HP • ⚡ +28% скорость (40с)" },
+    { id: "lit_granat", name: "Lit Energy Granat", emoji: "💎", img: "assets/can_granat.png", price: 350, heal: 100, speedBuff: 45, kind: "drink", desc: "+100 HP • ⚡ +28% скорость (45с)" },
+  ];
+
+  const ADAM_CATALOG = [
+    { id: "medal_murino", name: "Медаль «За Мурино»", emoji: "🥇", price: 1000, desc: "Бафф скоро появится", kind: "medal" },
+    { id: "medal_courage", name: "Орден «За Отвагу»", emoji: "🎖️", price: 2500, desc: "Бафф скоро появится", kind: "medal" },
+    { id: "medal_basement", name: "Звезда Подвала", emoji: "⭐", price: 5000, desc: "Бафф скоро появится", kind: "medal" },
+    { id: "medal_don", name: "Высший Орден Дона", emoji: "🏅", price: 10000, desc: "Бафф скоро появится", kind: "medal" },
+  ];
+
+  const TOM_CATALOG = [
+    { id: "choc_cheap", name: "Шоколад «Муринский»", emoji: "🍫", price: 25, heal: 28, nausea: 7, kind: "food", desc: "+28 HP • 🤢 тошнота 7с (состав)" },
+    { id: "choc_dark", name: "Плитка «Тёмный Подвал»", emoji: "🍫", price: 40, heal: 45, nausea: 9, kind: "food", desc: "+45 HP • 🤢 тошнота 9с (состав)" },
+    { id: "choc_nuts", name: "Шоколад с просроченным орехом", emoji: "🥜", price: 55, heal: 65, nausea: 11, kind: "food", desc: "+65 HP • 🤢 тошнота 11с (состав)" },
+    { id: "choc_pearl", name: "Элитный батончик Тома Пёрла", emoji: "🍬", price: 80, heal: 90, nausea: 14, kind: "food", desc: "+90 HP • 🤢 тошнота 14с (состав)" },
+  ];
+
+  const FLUG_CATALOG = [
+    { id: "coffee_black", name: "Чёрный крепкий кофе", emoji: "☕", price: 65, heal: 40, speedBuff: 20, clearsNausea: true, kind: "drink", desc: "+40 HP • ⚡ скорость 20с • снимает тошноту" },
+    { id: "human_meat", name: "Человеческое мясо", emoji: "🥩", price: 260, heal: 100, speedBuff: 15, requiresLitvin: true, kind: "food", desc: "Восстанавливает 100 HP • ⚡ скорость 15с" },
+    { id: "bloody_wine", name: "Кровавое вино", emoji: "🍷", price: 320, heal: 90, speedBuff: 35, requiresLitvin: true, kind: "drink", desc: "+90 HP • ⚡ скорость 35с • нектар Антейку" },
+  ];
+
+  const BAR_CATALOG = [
+    { id: "aqua_mojito", name: "Аква-Мохито Frutiger", emoji: "🍹", price: 65, heal: 45, speedBuff: 20, kind: "drink", desc: "+45 HP • ⚡ +28% скорость (20с)" },
+    { id: "blue_lagoon", name: "Голубая Лагуна Мытищ", emoji: "🍸", price: 110, heal: 70, speedBuff: 30, clearsNausea: true, kind: "drink", desc: "+70 HP • ⚡ скорость 30с • снимает тошноту" },
+    { id: "aero_smoothie", name: "Мытищи-Смузи", emoji: "🫧", price: 150, heal: 90, speedBuff: 40, clearsNausea: true, kind: "drink", desc: "+90 HP • ⚡ скорость 40с • снимает тошноту" },
+    { id: "clean_elixir", name: "Эликсир Бассейна", emoji: "🌊", price: 210, heal: 100, speedBuff: 55, clearsNausea: true, kind: "drink", desc: "+100 HP • ⚡ скорость 55с • полная свежесть" },
+  ];
+  const MAX_CHISTOLOV_CAP = 6;
 
   const canvas = document.getElementById("game-canvas");
   const ctx = canvas.getContext("2d");
@@ -58,8 +129,12 @@
   const weaponPillEl = document.getElementById("weapon-pill");
   const weaponIconEl = document.getElementById("weapon-icon");
   const weaponAmmoEl = document.getElementById("weapon-ammo");
+  const chistolovPillEl = document.getElementById("chistolov-pill");
+  const chistolovCountEl = document.getElementById("chistolov-count");
   const zonePillEl = document.getElementById("zone-pill");
   const invBtn = document.getElementById("inv-btn");
+  const bgmBtn = document.getElementById("bgm-btn");
+  const quickHotbarHud = document.getElementById("quick-hotbar-hud");
   const coopPillEl = document.getElementById("coop-pill");
   const chatBtn = document.getElementById("chat-btn");
   const chatBox = document.getElementById("chat-box");
@@ -78,7 +153,16 @@
   const bossDialogText = document.getElementById("boss-dialog-text");
   const bossDialogNext = document.getElementById("boss-dialog-next");
   const pauseBtn = document.getElementById("pause-btn");
+  const promoBtn = document.getElementById("promo-btn");
   const pauseOverlay = document.getElementById("pause-overlay");
+  const tabBtnSettings = document.getElementById("tab-btn-settings");
+  const tabBtnCodes = document.getElementById("tab-btn-codes");
+  const tabPanelSettings = document.getElementById("tab-panel-settings");
+  const tabPanelCodes = document.getElementById("tab-panel-codes");
+  const promoCodeInput = document.getElementById("promo-code-input");
+  const promoRedeemBtn = document.getElementById("promo-redeem-btn");
+  const promoStatusMsg = document.getElementById("promo-status-msg");
+  const promoHistoryList = document.getElementById("promo-history-list");
   const resumeBtn = document.getElementById("resume-btn");
   const homeBtn = document.getElementById("home-btn");
   const interactBtn = document.getElementById("interact-btn");
@@ -90,6 +174,13 @@
   const volVoiceValEl = document.getElementById("vol-voice-val");
   const autoAimChk = document.getElementById("auto-aim-chk");
   const startOverlay = document.getElementById("start-overlay");
+  const startCenterCard = document.getElementById("start-center-card");
+  const startFloatingLogo = document.getElementById("start-floating-logo");
+  const startCreditsEl = document.getElementById("start-credits");
+  const startMusicBtn = document.getElementById("start-music-btn");
+  const startMusicLabel = document.getElementById("start-music-label");
+  const startCoopStatus = document.getElementById("start-coop-status");
+  const joinFriendBtn = document.getElementById("join-friend-btn");
   const gameoverOverlay = document.getElementById("gameover-overlay");
   const gameoverTitleEl = gameoverOverlay.querySelector("h1");
   const gameoverStatsEl = document.getElementById("gameover-stats");
@@ -100,28 +191,129 @@
   const punchTextEl = punchBtn.querySelector(".punch-text");
   const skillBratvaBtn = document.getElementById("skill-bratva-btn");
   const skillBratvaCdEl = document.getElementById("skill-bratva-cd");
+  const skillTeleportBtn = document.getElementById("skill-teleport-btn");
   const wizardOverlay = document.getElementById("wizard-overlay");
   const buyBratvaBtn = document.getElementById("buy-bratva-btn");
+  const buyTeleportBtn = document.getElementById("buy-teleport-btn");
   const closeWizardBtn = document.getElementById("close-wizard-btn");
+  const teleportOverlay = document.getElementById("teleport-overlay");
+  const teleportGrid = document.getElementById("teleport-grid");
+  const closeTeleportBtn = document.getElementById("close-teleport-btn");
   const tajikOverlay = document.getElementById("tajik-overlay");
   const tajikTagEl = tajikOverlay ? tajikOverlay.querySelector(".tajik-tag") : null;
   const tajikTitleEl = tajikOverlay ? tajikOverlay.querySelector(".tajik-speech-box h3") : null;
   const tajikPortraitEl = document.getElementById("tajik-portrait");
   const tajikHandHotspot = document.getElementById("tajik-hand-hotspot");
+  const tajikHandHint = document.getElementById("tajik-hand-hint");
   const tajikSpeechEl = document.getElementById("tajik-speech");
   const tajikShopGrid = document.getElementById("tajik-shop-grid");
   const tajikSecretShop = document.getElementById("tajik-secret-shop");
   const buyBucketBtn = document.getElementById("buy-bucket-btn");
+  const buyPapakhaBtn = document.getElementById("buy-papakha-btn");
   const buyKeyBtn = document.getElementById("buy-key-btn");
+  const gunsmithThoughtBtn = document.getElementById("gunsmith-thought-btn");
+  const gunsmithRangePanel = document.getElementById("gunsmith-range-panel");
+  const grpLevelBadge = document.getElementById("grp-level-badge");
+  const grpXpText = document.getElementById("grp-xp-text");
+  const grpBarFill = document.getElementById("grp-bar-fill");
+  const grpStatsText = document.getElementById("grp-stats-text");
+  const openRangeBtn = document.getElementById("open-range-btn");
   const closeTajikBtn = document.getElementById("close-tajik-btn");
   const inventoryOverlay = document.getElementById("inventory-overlay");
   const invHelmetSlot = document.getElementById("inv-helmet-slot");
   const invPreviewCanvas = document.getElementById("inv-preview-canvas");
   const mcArmorStat = document.getElementById("mc-armor-stat");
   const mcKeyStat = document.getElementById("mc-key-stat");
+  const mcJobStat = document.getElementById("mc-job-stat");
+  const mcRangeStat = document.getElementById("mc-range-stat");
+  const mcTipText = document.getElementById("mc-tip-text");
   const mcInvGrid = document.getElementById("mc-inv-grid");
   const mcHotbarGrid = document.getElementById("mc-hotbar-grid");
   const closeInvBtn = document.getElementById("close-inv-btn");
+  const wbChupapOverlay = document.getElementById("wb-chupap-overlay");
+  const wbChupapSpeech = document.getElementById("wb-chupap-speech");
+  const wbLevelBadge = document.getElementById("wb-level-badge");
+  const wbXpText = document.getElementById("wb-xp-text");
+  const wbXpFill = document.getElementById("wb-xp-fill");
+  const wbActiveBonuses = document.getElementById("wb-active-bonuses");
+  const wbHireBtn = document.getElementById("wb-hire-btn");
+  const wbPickupBtn = document.getElementById("wb-pickup-btn");
+  const wbCloseBtn = document.getElementById("wb-close-btn");
+  const wbQuestsList = document.getElementById("wb-quests-list");
+  const wbPerksGrid = document.getElementById("wb-perks-grid");
+  const wbShiftHud = document.getElementById("wb-shift-hud");
+  const wbEndShiftBtn = document.getElementById("wb-end-shift-btn");
+  const wbShiftInfo = document.getElementById("wb-shift-info");
+  const wbMinigame = document.getElementById("wb-minigame");
+  const wbClientName = document.getElementById("wb-client-name");
+  const wbClientSay = document.getElementById("wb-client-say");
+  const wbPhoneStage = document.getElementById("wb-phone-stage");
+  const wbPhoneImg = document.getElementById("wb-phone-img");
+  const wbQrBox = document.getElementById("wb-qr-box");
+  const wbScanLaser = document.getElementById("wb-scan-laser");
+  const wbScannerImg = document.getElementById("wb-scanner-img");
+  const wbScanHint = document.getElementById("wb-scan-hint");
+  const wbScanFill = document.getElementById("wb-scan-fill");
+  const wbScanPct = document.getElementById("wb-scan-pct");
+  const wbParcelResult = document.getElementById("wb-parcel-result");
+  const wbPunchClientBtn = document.getElementById("wb-punch-client-btn");
+  const rangeOverlay = document.getElementById("range-overlay");
+  const rangeCanvas = document.getElementById("range-canvas");
+  const rangeCtx = rangeCanvas ? rangeCanvas.getContext("2d") : null;
+  const rangeLvlBadge = document.getElementById("range-lvl-badge");
+  const rangeXpLabel = document.getElementById("range-xp-label");
+  const rangeXpFill = document.getElementById("range-xp-fill");
+  const rangeBonusesLabel = document.getElementById("range-bonuses-label");
+  const rangeMissDots = document.getElementById("range-miss-dots");
+  const rangeMissCnt = document.getElementById("range-miss-cnt");
+  const rangeScoreLabel = document.getElementById("range-score-label");
+  const rangeAmmoLabel = document.getElementById("range-ammo-label");
+  const rangeExitBtn = document.getElementById("range-exit-btn");
+  const rangeBriefBox = document.getElementById("range-brief-box");
+  const rangeStartBtn = document.getElementById("range-start-btn");
+  const rangeEndBox = document.getElementById("range-end-box");
+  const rangeEndTag = document.getElementById("range-end-tag");
+  const rangeEndSpeech = document.getElementById("range-end-speech");
+  const rangeEndStats = document.getElementById("range-end-stats");
+  const rangeRetryBtn = document.getElementById("range-retry-btn");
+  const rangeCloseBtn = document.getElementById("range-close-btn");
+  const casinoOverlay = document.getElementById("casino-overlay");
+  const casinoCanvas = document.getElementById("casino-canvas");
+  const casinoCtx = casinoCanvas ? casinoCanvas.getContext("2d") : null;
+  const casinoCabinetWrap = document.getElementById("casino-cabinet-wrap");
+  const casinoBalanceEl = document.getElementById("casino-balance");
+  const casinoExitBtn = document.getElementById("casino-exit-btn");
+  const casinoMellVideo = document.getElementById("casino-mell-video");
+  const casinoLeverHint = document.getElementById("casino-lever-hint");
+  const casinoBetValEl = document.getElementById("casino-bet-val");
+  const casinoBetPresets = document.getElementById("casino-bet-presets");
+  const casinoBetMinus = document.getElementById("casino-bet-minus");
+  const casinoBetPlus = document.getElementById("casino-bet-plus");
+  const casinoStatusEl = document.getElementById("casino-status");
+  const casinoStatsMiniEl = document.getElementById("casino-stats-mini");
+  const casinoJackpotOverlay = document.getElementById("casino-jackpot-overlay");
+  const casinoJackpotFxCanvas = document.getElementById("casino-jackpot-fx");
+  const casinoJackpotFxCtx = casinoJackpotFxCanvas ? casinoJackpotFxCanvas.getContext("2d") : null;
+  const casinoJackpotVideo = document.getElementById("casino-jackpot-video");
+  const casinoJackpotPayoutEl = document.getElementById("casino-jackpot-payout");
+  const casinoJackpotSkipBtn = document.getElementById("casino-jackpot-skip");
+  const casinoJackpotDialog = document.getElementById("casino-jackpot-dialog");
+  const casinoFogWinAmtEl = document.getElementById("casino-fog-win-amt");
+  const casinoFogOkBtn = document.getElementById("casino-fog-ok-btn");
+  const mytArturBar = document.getElementById("myt-artur-bar");
+  const mytArturTimerEl = document.getElementById("myt-artur-timer");
+  const mytArturReplyBtn = document.getElementById("myt-artur-reply-btn");
+  const mytDialogOverlay = document.getElementById("myt-dialog-overlay");
+  const mytDialogTag = document.getElementById("myt-dialog-tag");
+  const mytDialogPortrait = document.getElementById("myt-dialog-portrait");
+  const mytDialogTitle = document.getElementById("myt-dialog-title");
+  const mytDialogSpeech = document.getElementById("myt-dialog-speech");
+  const mytDialogActions = document.getElementById("myt-dialog-actions");
+  const mytDialogCloseBtn = document.getElementById("myt-dialog-close-btn");
+  const pomylsyaVideoOverlay = document.getElementById("pomylsya-video-overlay");
+  const pomylsyaVideoCanvas = document.getElementById("pomylsya-video-canvas");
+  const pomylsyaVideoCtx = pomylsyaVideoCanvas ? pomylsyaVideoCanvas.getContext("2d") : null;
+  const pomylsyaVideoCaption = document.getElementById("pomylsya-video-caption");
   const joystickZone = document.getElementById("joystick-zone");
   const joystickKnob = document.getElementById("joystick-knob");
 
@@ -140,6 +332,11 @@
     fogSuit: new Image(),
     shopEblan: new Image(),
     shopFog: new Image(),
+    shopWb: new Image(),
+    wbInterior: new Image(),
+    wbCounter: new Image(),
+    wbCurtain: new Image(),
+    wbChupap: new Image(),
     dedWizard: new Image(),
     tajikIdle: new Image(),
     tajikThumb: new Image(),
@@ -163,6 +360,57 @@
     mytishchiFacade: new Image(),
     dormFacade: new Image(),
     armyBaseBg: new Image(),
+    basementEntrance: new Image(),
+    basementInterior: new Image(),
+    gunsmith: new Image(),
+    adam: new Image(),
+    papakha: new Image(),
+    anteikuFacade: new Image(),
+    anteikuInterior: new Image(),
+    anteikuCounters: new Image(),
+    tomPearl: new Image(),
+    flugIdle: new Image(),
+    flugThumb: new Image(),
+    rangeBg: new Image(),
+    rangeAk: new Image(),
+    fogTarget: new Image(),
+    fogInterior: new Image(),
+    slotSide: new Image(),
+    slotFront: new Image(),
+    slotLever: new Image(),
+    symBanana: new Image(),
+    symPlum: new Image(),
+    symGrape: new Image(),
+    sym777: new Image(),
+    symFog: new Image(),
+    mytRealBg: new Image(),
+    himGradBg: new Image(),
+    mytRealGrass: new Image(),
+    himGradGrass: new Image(),
+    mytPoolWater: new Image(),
+    mytHeadO: new Image(),
+    mytHeadLaugh: new Image(),
+    mytSwimmerWhite: new Image(),
+    mytSwimmerBlue: new Image(),
+    mytSwimmerPurple: new Image(),
+    mytBigMyt: new Image(),
+    mytArtur: new Image(),
+    mytGigaMyt: new Image(),
+    mytCloudEntity: new Image(),
+    mytBasin: new Image(),
+    mytCapsule: new Image(),
+    mytBoombox: new Image(),
+    barBarmen: new Image(),
+    aeroBar: new Image(),
+    aeroBarFront: new Image(),
+    laundryStation: new Image(),
+    moydodyr: new Image(),
+    borderMytya: new Image(),
+    chistolov: new Image(),
+    mytCabinMyt: new Image(),
+    mytCabinMytLaugh: new Image(),
+    gryazenBig: new Image(),
+    gryazny: [],
     bratva: [],
     guys: [],
     babkas: [],
@@ -180,6 +428,11 @@
   sprites.fogSuit.src = "assets/fog_suit.png";
   sprites.shopEblan.src = "assets/shop_eblan.png";
   sprites.shopFog.src = "assets/shop_fog.png";
+  sprites.shopWb.src = "assets/shop_wb.png";
+  sprites.wbInterior.src = "assets/wb_interior.jpg";
+  sprites.wbCounter.src = "assets/wb_counter.png";
+  sprites.wbCurtain.src = "assets/wb_curtain_overlay.png";
+  sprites.wbChupap.src = "assets/wb_chupap.png";
   sprites.dedWizard.src = "assets/ded_wizard.png";
   sprites.tajikIdle.src = "assets/tajik_idle.png";
   sprites.tajikThumb.src = "assets/tajik_thumb.png";
@@ -207,6 +460,61 @@
   sprites.mytishchiFacade.src = "assets/mytishchi_facade.jpg";
   sprites.dormFacade.src = "assets/dorm_facade.jpg";
   sprites.armyBaseBg.src = "assets/army_base_bg.jpg";
+  sprites.basementEntrance.src = "assets/basement_stairs.png";
+  sprites.basementInterior.src = "assets/basement_interior.jpg";
+  sprites.gunsmith.src = "assets/gunsmith_kadyrov.png";
+  sprites.adam.src = "assets/adam_kadyrov.png";
+  sprites.papakha.src = "assets/papakha.png";
+  sprites.anteikuFacade.src = "assets/anteiku_facade.png";
+  sprites.anteikuInterior.src = "assets/anteiku_interior.jpg";
+  sprites.anteikuCounters.src = "assets/anteiku_counters.png";
+  sprites.tomPearl.src = "assets/tom_pearl.png";
+  sprites.flugIdle.src = "assets/flug_idle.png";
+  sprites.flugThumb.src = "assets/flug_thumb.png";
+  sprites.rangeBg.src = "assets/range_bg.jpg";
+  sprites.rangeAk.src = "assets/range_ak.png";
+  sprites.fogTarget.src = "assets/fog_target.png";
+  sprites.fogInterior.src = "assets/fog_interior.jpg";
+  sprites.slotSide.src = "assets/slot_side.png";
+  sprites.slotFront.src = "assets/slot_front.png";
+  sprites.slotLever.src = "assets/slot_lever.png";
+  sprites.symBanana.src = "assets/sym_banana.png";
+  sprites.symPlum.src = "assets/sym_plum.png";
+  sprites.symGrape.src = "assets/sym_grape.png";
+  sprites.sym777.src = "assets/sym_777.png";
+  sprites.symFog.src = "assets/sym_fog.png";
+  sprites.mytRealBg.src = "assets/mytishchi_sky_blend.png";
+  sprites.himGradBg.src = "assets/himgrad_sky_blend.png";
+  sprites.mytRealGrass.src = "assets/mytishchi_real_grass.jpg";
+  sprites.himGradGrass.src = "assets/himgrad_grass.jpg";
+  sprites.mytPoolWater.src = "assets/mytishchi_pool_water.jpg";
+  sprites.mytHeadO.src = "assets/mytishchi_myt_head_o.png";
+  sprites.mytHeadLaugh.src = "assets/mytishchi_myt_head_laugh.png";
+  sprites.mytSwimmerWhite.src = "assets/mytishchi_swimmer_white.png";
+  sprites.mytSwimmerBlue.src = "assets/mytishchi_swimmer_blue.png";
+  sprites.mytSwimmerPurple.src = "assets/mytishchi_swimmer_purple.png";
+  sprites.mytBigMyt.src = "assets/mytishchi_big_myt.png";
+  sprites.mytArtur.src = "assets/mytishchi_artur.png";
+  sprites.mytGigaMyt.src = "assets/mytishchi_giga_myt.png";
+  sprites.mytCloudEntity.src = "assets/mytishchi_cloud_entity.png";
+  sprites.mytBasin.src = "assets/mytishchi_basin.png";
+  sprites.mytCapsule.src = "assets/mytishchi_capsule.png";
+  sprites.mytBoombox.src = "assets/mytishchi_boombox.png";
+  sprites.barBarmen.src = "assets/bar_barmen.png";
+  sprites.aeroBar.src = "assets/aero_bar.png";
+  sprites.aeroBarFront.src = "assets/aero_bar_front.png";
+  sprites.laundryStation.src = "assets/laundry_station.png";
+  sprites.moydodyr.src = "assets/moydodyr.png";
+  sprites.borderMytya.src = "assets/border_mytya.png";
+  sprites.chistolov.src = "assets/chistolov.png";
+  sprites.mytCabinMyt.src = "assets/mytishchi_cabin_myt.png";
+  sprites.mytCabinMytLaugh.src = "assets/mytishchi_cabin_myt_laugh.png";
+  sprites.gryazenBig.src = "assets/gryazen_big.png";
+  for (let i = 1; i <= 4; i++) {
+    const gimg = new Image();
+    gimg.src = `assets/gryazen_${i}.png`;
+    sprites.gryazny.push(gimg);
+  }
   for (let i = 1; i <= 3; i++) {
     const bimg = new Image();
     bimg.src = `assets/bratva_${i}.png`;
@@ -284,7 +592,7 @@
 
   // Audio & Settings state
   let audioCtx = null;
-  let settings = { musicVol: 0.55, sfxVol: 0.85, voiceVol: 1.0, autoAim: true };
+  let settings = { musicVol: 0.55, sfxVol: 0.85, voiceVol: 1.0, autoAim: true, bgmMuted: false };
   try {
     const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "null");
     if (saved) settings = { ...settings, ...saved };
@@ -292,6 +600,28 @@
 
   function saveSettings() {
     try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (_) {}
+  }
+
+  let menuAudioWaitingGesture = false;
+
+  function syncBgmButton() {
+    const muted = Boolean(settings.bgmMuted);
+    if (bgmBtn) {
+      bgmBtn.textContent = muted ? "🔇" : "🎵";
+      bgmBtn.classList.toggle("muted", muted);
+      bgmBtn.title = muted ? "Включить фоновую музыку" : "Выключить фоновую музыку";
+    }
+    if (startMusicBtn && startMusicLabel) {
+      startMusicBtn.classList.toggle("muted", muted);
+      startMusicBtn.classList.toggle("needs-click", !muted && menuAudioWaitingGesture);
+      if (muted) {
+        startMusicLabel.textContent = "🔇 Музыка выключена (включить)";
+      } else if (menuAudioWaitingGesture) {
+        startMusicLabel.textContent = "🔊 Кликни на экран для звука (Alberto Balsalm)";
+      } else {
+        startMusicLabel.textContent = "🎵 Aphex Twin — Alberto Balsalm";
+      }
+    }
   }
 
   function syncSettingsUI() {
@@ -302,6 +632,7 @@
     volSfxValEl.textContent = `${volSfxEl.value}%`;
     volVoiceValEl.textContent = `${volVoiceEl.value}%`;
     autoAimChk.checked = !!settings.autoAim;
+    syncBgmButton();
   }
   syncSettingsUI();
   const buffers = { punchNa: null, dogBark: null };
@@ -361,8 +692,8 @@
     litvinMusicPlaying = true;
     try {
       if (resetTime) litvinMusicEl.currentTime = 0;
-      litvinMusicEl.volume = settings.musicVol <= 0.001 ? 0 : Math.min(1, 0.96 * settings.musicVol);
-      litvinMusicEl.play().catch(() => {});
+      litvinMusicEl.volume = (settings.bgmMuted || settings.musicVol <= 0.001) ? 0 : Math.min(1, 0.96 * settings.musicVol);
+      if (!settings.bgmMuted) litvinMusicEl.play().catch(() => {});
     } catch (_) {}
   }
 
@@ -373,17 +704,111 @@
   function stopLitvinAudio() {
     litvinMusicPlaying = false;
     litvinVibePlaying = false;
+    litvinIntroVoiceEl.onended = null;
+    litvinVibeEl.onended = null;
     try { litvinMusicEl.pause(); litvinMusicEl.currentTime = 0; } catch (_) {}
     try { litvinIntroVoiceEl.pause(); litvinIntroVoiceEl.currentTime = 0; } catch (_) {}
     try { litvinVibeEl.pause(); litvinVibeEl.currentTime = 0; } catch (_) {}
     if (bossDialogOverlay) bossDialogOverlay.classList.add("hidden");
   }
 
+  const murinoThemeEl = new Audio("assets/murino_theme.m4a");
+  murinoThemeEl.loop = true;
+  murinoThemeEl.preload = "auto";
+  const mytishchiThemeEl = new Audio("assets/mytishchi_theme.mp3");
+  mytishchiThemeEl.loop = true;
+  mytishchiThemeEl.preload = "auto";
+  const mytPomylsyaEl = new Audio("assets/myt_pomylsya.mp3");
+  mytPomylsyaEl.preload = "auto";
+  function playMytPomylsyaSound() {
+    if (state.paused || settings.sfxVol <= 0.001) return;
+    try {
+      mytPomylsyaEl.volume = Math.min(1, 0.72 * settings.sfxVol);
+      mytPomylsyaEl.currentTime = 0;
+      mytPomylsyaEl.play().catch(() => {});
+    } catch (_) {}
+  }
+  const MURINO_NON_THEME_ZONES = new Set(["lit_arena", "mytishchi", "him_grad", "granitsa", "dorm_yard", "dorm_interior", "army_base", "army_barracks"]);
+
+  function isMurinoThemeZone(zoneId) {
+    return !MURINO_NON_THEME_ZONES.has(zoneId);
+  }
+
+  function isStartMenuOpen() {
+    return !state.started && Boolean(startOverlay && !startOverlay.classList.contains("hidden"));
+  }
+
+  function syncMurinoTheme() {
+    const menuOpen = isStartMenuOpen();
+    const shouldPlayMurino =
+      (menuOpen || (state.started && !state.dead && !state.paused)) &&
+      !settings.bgmMuted &&
+      isMurinoThemeZone(state.zoneId) &&
+      settings.musicVol > 0.001;
+    if (!shouldPlayMurino) {
+      try { if (!murinoThemeEl.paused) murinoThemeEl.pause(); } catch (_) {}
+      if (menuAudioWaitingGesture && settings.bgmMuted) {
+        menuAudioWaitingGesture = false;
+        syncBgmButton();
+      }
+    } else {
+      try {
+        murinoThemeEl.volume = Math.min(1, 0.55 * settings.musicVol);
+        if (murinoThemeEl.paused) {
+          const playPromise = murinoThemeEl.play();
+          if (playPromise && typeof playPromise.then === "function") {
+            playPromise.then(() => {
+              if (menuAudioWaitingGesture) {
+                menuAudioWaitingGesture = false;
+                syncBgmButton();
+              }
+            }).catch(() => {
+              if (menuOpen && !menuAudioWaitingGesture) {
+                menuAudioWaitingGesture = true;
+                syncBgmButton();
+              }
+            });
+          }
+        } else if (menuAudioWaitingGesture) {
+          menuAudioWaitingGesture = false;
+          syncBgmButton();
+        }
+      } catch (_) {}
+    }
+
+    const isMytMusicZone = state.zoneId === "mytishchi" || state.zoneId === "him_grad";
+    const canPlayInTransition = !state.transition.active || state.transition.phase === "in";
+    const shouldPlayMyt =
+      state.started &&
+      !state.dead &&
+      !state.paused &&
+      canPlayInTransition &&
+      !settings.bgmMuted &&
+      isMytMusicZone &&
+      !state.myt.boomboxMuted &&
+      settings.musicVol > 0.001;
+    if (!shouldPlayMyt) {
+      try {
+        if (!mytishchiThemeEl.paused) mytishchiThemeEl.pause();
+        if (!isMytMusicZone && !state.transition.active) {
+          mytishchiThemeEl.currentTime = 0;
+        }
+      } catch (_) {}
+    } else {
+      try {
+        mytishchiThemeEl.volume = Math.min(1, 0.72 * settings.musicVol);
+        if (mytishchiThemeEl.paused) mytishchiThemeEl.play().catch(() => {});
+      } catch (_) {}
+    }
+  }
+
   function syncLitvinAudioVolume() {
     try {
-      litvinMusicEl.volume = (state.paused || settings.musicVol <= 0.001 || litvinVibePlaying)
-        ? 0
-        : Math.min(1, 0.96 * settings.musicVol);
+      const pauseBgm = state.paused || settings.bgmMuted || settings.musicVol <= 0.001 || litvinVibePlaying;
+      litvinMusicEl.volume = pauseBgm ? 0 : Math.min(1, 0.96 * settings.musicVol);
+      if (litvinMusicPlaying && !pauseBgm && litvinMusicEl.paused && !litvinVibePlaying) {
+        litvinMusicEl.play().catch(() => {});
+      }
       litvinIntroVoiceEl.volume = (state.paused || settings.voiceVol <= 0.001)
         ? 0
         : Math.min(1, settings.voiceVol);
@@ -391,6 +816,7 @@
         ? 0
         : Math.min(1, settings.voiceVol);
     } catch (_) {}
+    syncMurinoTheme();
   }
 
   let barkSourceNode = null;
@@ -484,7 +910,7 @@
   function updatePrioraMusicVolume(distToPriora) {
     if (!prioraMusicPlaying || activePrioraTrackIdx < 0) return;
     const tr = prioraTracks[activePrioraTrackIdx];
-    if (state.paused || settings.musicVol <= 0.001) {
+    if (state.paused || settings.bgmMuted || settings.musicVol <= 0.001) {
       tr.volume = 0;
       return;
     }
@@ -772,6 +1198,18 @@
         makeBench("y1_b3", 1920, 386, [3, 4]),
       ],
       shops: [],
+      doors: [
+        {
+          x: 2150,
+          y: 405,
+          label: "СПУСК В ПОДВАЛ",
+          targetZone: "gunsmith_basement",
+          spawnX: 235,
+          spawnY: 540,
+          doorSound: "metal",
+          isBasement: true,
+        },
+      ],
       priora: null,
       guys: [],
       exits: [
@@ -780,6 +1218,45 @@
           targetZone: "shops_plaza",
           spawnX: 165, spawnY: 515,
           label: "МАГАЗИНЫ →",
+        },
+      ],
+    },
+    gunsmith_basement: {
+      id: "gunsmith_basement",
+      name: "МУРИНО • ПОДВАЛ ОРУЖЕЙНИКА",
+      width: 1660,
+      fogDensity: 0.08,
+      interior: "gunsmith_basement",
+      entrances: [],
+      lamps: [],
+      benches: [],
+      shops: [],
+      priora: null,
+      guys: [],
+      exits: [],
+      merchants: [
+        {
+          id: "adam",
+          x: 520,
+          y: 545,
+          label: "ПОГОВОРИТЬ С АДАМОМ КАДЫРОВЫМ",
+        },
+        {
+          id: "gunsmith",
+          x: 880,
+          y: 545,
+          label: "ПОГОВОРИТЬ С ОРУЖЕЙНИКОМ",
+        },
+      ],
+      doors: [
+        {
+          x: 205,
+          y: 525,
+          label: "ВЫЙТИ ВО ДВОР",
+          targetZone: "yard1",
+          spawnX: 2150,
+          spawnY: 430,
+          doorSound: "metal",
         },
       ],
     },
@@ -797,6 +1274,7 @@
       ],
       doors: [
         { x: 445, y: 405, label: "ВОЙТИ В EBLANSHOP", targetZone: "eblan_shop", spawnX: 205, spawnY: 500 },
+        { x: 2010, y: 405, label: "ВОЙТИ В «ВСЁ ОТ ФОГА»", targetZone: "fog_shop", spawnX: 145, spawnY: 520, doorSound: "shop" },
       ],
       priora: { x: 1360, y: 455 },
       guys: [
@@ -828,13 +1306,20 @@
         { x: 460, label: "ПОДЪЕЗД 3", floorSign: "ЭТ. 1-42" },
         { x: 1920, label: "ПОДЪЕЗД 4", floorSign: "ЭТ. 1-48" },
       ],
-      lamps: [300, 1120, 1760, 2540, 3020],
+      lamps: [300, 760, 1450, 1980, 2450, 2990],
       benches: [
         makeBench("av_b1", 640, 386, [3, 0]),
         makeBench("av_b2", 1740, 386, [4]),
         makeBench("av_b3", 2100, 386, [1, 2]),
       ],
-      shops: [],
+      shops: [
+        { id: "wb", x: 1080, name: "Wildberries", type: "wb" },
+        { id: "anteiku", x: 2730, name: "Кофейня «Антейку»", type: "anteiku" },
+      ],
+      doors: [
+        { x: 1080, y: 405, label: "ВОЙТИ В WILDBERRIES", targetZone: "wb_pvz", spawnX: 960, spawnY: 515 },
+        { x: 2805, y: 405, label: "ВОЙТИ В «АНТЕЙКУ»", targetZone: "anteiku_cafe", spawnX: 105, spawnY: 518, doorSound: "shop" },
+      ],
       priora: null,
       guys: [],
       exits: [
@@ -936,6 +1421,43 @@
         { x: 188, y: 405, label: "НА УЛИЦУ", targetZone: "shops_plaza", spawnX: 445, spawnY: 430 },
       ],
     },
+    fog_shop: {
+      id: "fog_shop",
+      name: "МУРИНО • ВСЁ ОТ ФОГА",
+      width: 1440,
+      fogDensity: 0.03,
+      interior: "fog_shop",
+      entrances: [],
+      lamps: [],
+      benches: [],
+      shops: [],
+      priora: null,
+      guys: [],
+      exits: [],
+      doors: [
+        { x: 102, y: 486, label: "НА УЛИЦУ", targetZone: "shops_plaza", spawnX: 2010, spawnY: 430, doorSound: "shop" },
+        { x: 480, y: 512, label: "ПОГОВОРИТЬ С ФОГОМ", action: "talk_fog_host" },
+        { x: 1135, y: 525, label: "ИГРАТЬ В КАЗИНО (50–300 $F)", action: "open_casino" },
+      ],
+    },
+    wb_pvz: {
+      id: "wb_pvz",
+      name: "МУРИНО • ПВЗ WILDBERRIES",
+      width: 1280,
+      fogDensity: 0.02,
+      interior: "wb_pvz",
+      entrances: [],
+      lamps: [],
+      benches: [],
+      shops: [],
+      priora: null,
+      guys: [],
+      exits: [],
+      chupap: { x: 515, y: 456 },
+      doors: [
+        { x: 966, y: 460, label: "НА УЛИЦУ", targetZone: "avenue", spawnX: 1080, spawnY: 440 },
+      ],
+    },
     playground_yard: {
       id: "playground_yard",
       name: "МУРИНО • ДВОР С ПЛОЩАДКОЙ",
@@ -986,28 +1508,92 @@
     },
     mytishchi: {
       id: "mytishchi",
-      name: "МЫТИЩИ • КИРПИЧНЫЕ ДВОРЫ",
-      width: 2800,
-      fogDensity: 0.24,
-      facadeType: "mytishchi",
-      entrances: [
-        { x: 420, label: "МЫТИЩИ • ДОМ 1", floorSign: "ПОДМОСКОВЬЕ" },
-        { x: 1960, label: "МЫТИЩИ • ДОМ 2", floorSign: "ЦЕНТР" },
-      ],
-      lamps: [220, 920, 1620, 2320],
-      benches: [
-        makeBench("my_b1", 620, 386, [0, 4]),
-        makeBench("my_b2", 2140, 386, [1, 2]),
-      ],
+      name: "МЫТИЩИ • ЦЕНТРАЛЬНЫЕ (FRUTIGER AERO)",
+      width: 3800,
+      fogDensity: 0,
+      exteriorType: "mytishchi_aero",
+      entrances: [],
+      lamps: [],
+      benches: [],
       shops: [],
       priora: null,
       guys: [],
+      doors: [
+        { x: 540, y: 552, label: "БОЛЬШОЙ МЫТЯ", action: "talk_big_myt" },
+        { x: 760, y: 585, label: "МАГНИТОФОН (МУЗЫКА)", action: "toggle_myt_boombox" },
+        { x: 1120, y: 575, label: "СВЕРХ ОБЛАЧНАЯ СУЩНОСТЬ", action: "talk_cloud_entity" },
+        { x: 2160, y: 468, label: "АЭРО-БАР «МЫТИЩИ»", action: "talk_merchant", merchantId: "bar_myt" },
+        { x: 3420, y: 430, label: "ОБЩАГА УНИВЕРА", targetZone: "dorm_yard", spawnX: 165, spawnY: 520 },
+      ],
       exits: [
         {
           x: 0, y: 350, w: 110, h: 340,
           targetZone: "playground_yard",
           spawnX: 1860, spawnY: 520,
           label: "← МУРИНО",
+        },
+        {
+          x: 3690, y: 350, w: 110, h: 340,
+          targetZone: "him_grad",
+          spawnX: 165, spawnY: 590,
+          label: "ХИМ ГРАД →",
+        },
+      ],
+    },
+    him_grad: {
+      id: "him_grad",
+      name: "МЫТИЩИ • ХИМ ГРАД",
+      width: 4400,
+      fogDensity: 0,
+      exteriorType: "him_grad",
+      entrances: [],
+      lamps: [],
+      benches: [],
+      shops: [],
+      priora: null,
+      guys: [],
+      doors: [
+        { x: 640, y: 605, label: "МАГНИТОФОН (МУЗЫКА)", action: "toggle_myt_boombox" },
+        { x: 2675, y: 532, label: "МОЙДОДЫР • ПРАЧЕЧНАЯ", action: "talk_moydodyr" },
+        { x: 2932, y: 522, label: "ВАННА №1", action: "use_laundry_tub", tubIdx: 0 },
+        { x: 3097, y: 522, label: "ВАННА №2", action: "use_laundry_tub", tubIdx: 1 },
+        { x: 3261, y: 522, label: "ВАННА №3", action: "use_laundry_tub", tubIdx: 2 },
+        { x: 4030, y: 545, label: "МЫТЯ-ПОГРАНИЧНИК", action: "talk_border_mytya" },
+      ],
+      exits: [
+        {
+          x: 0, y: 350, w: 110, h: 340,
+          targetZone: "mytishchi",
+          spawnX: 3560, spawnY: 580,
+          label: "← ЦЕНТР МЫТИЩ",
+        },
+        {
+          x: 4290, y: 350, w: 110, h: 340,
+          targetZone: "granitsa",
+          spawnX: 185, spawnY: 540,
+          label: "ГРАНИЦА →",
+        },
+      ],
+    },
+    granitsa: {
+      id: "granitsa",
+      name: "ГРАНИЦА • ЗОНА ГРЯЗНЕЙ",
+      width: 2800,
+      fogDensity: 0.25,
+      exteriorType: "granitsa",
+      entrances: [],
+      lamps: [],
+      benches: [],
+      shops: [],
+      priora: null,
+      guys: [],
+      doors: [],
+      exits: [
+        {
+          x: 0, y: 350, w: 110, h: 340,
+          targetZone: "him_grad",
+          spawnX: 4140, spawnY: 550,
+          label: "← ХИМ ГРАД",
         },
         {
           x: 2690, y: 350, w: 110, h: 340,
@@ -1043,9 +1629,9 @@
       exits: [
         {
           x: 0, y: 350, w: 110, h: 340,
-          targetZone: "mytishchi",
-          spawnX: 2560, spawnY: 520,
-          label: "← МЫТИЩИ",
+          targetZone: "granitsa",
+          spawnX: 2560, spawnY: 540,
+          label: "← ГРАНИЦА",
         },
         {
           x: 2290, y: 350, w: 110, h: 340,
@@ -1119,6 +1705,27 @@
         { x: 185, y: 420, label: "НА ПЛАЦ", targetZone: "army_base", spawnX: 1045, spawnY: 435, doorSound: "heavy" },
       ],
     },
+    anteiku_cafe: {
+      id: "anteiku_cafe",
+      name: "МУРИНО • КОФЕЙНЯ «АНТЕЙКУ»",
+      width: 1440,
+      fogDensity: 0.05,
+      interior: "anteiku_cafe",
+      entrances: [],
+      lamps: [],
+      benches: [],
+      shops: [],
+      priora: null,
+      guys: [],
+      exits: [],
+      merchants: [
+        { id: "tom", x: 440, y: 535, label: "ПОГОВОРИТЬ С ТОМОМ ПЁРЛОМ" },
+        { id: "flug", x: 1065, y: 535, label: "ПОГОВОРИТЬ С MR. FLUG" },
+      ],
+      doors: [
+        { x: 101, y: 525, label: "ВЫЙТИ НА ПРОСПЕКТ", targetZone: "avenue", spawnX: 2805, spawnY: 430, doorSound: "shop" },
+      ],
+    },
   };
 
   const fogWisps = [];
@@ -1145,6 +1752,7 @@
   }
 
   const state = {
+    time: 0,
     started: false,
     dead: false,
     paused: false,
@@ -1161,10 +1769,215 @@
     nearDoor: null,
     autoAimTarget: null,
     wizardOpen: false,
+    teleportOpen: false,
     tajikOpen: false,
+    wbOpen: false,
     activeMerchant: "rustam",
     tajikSecretUnlocked: false,
+    gunsmithDialogStep: 0,
+    gunsmithUnlocked: (() => {
+      try { return localStorage.getItem(GUNSMITH_KEY) === "1"; } catch (_) { return false; }
+    })(),
     invOpen: false,
+    weaponSkill: (() => {
+      try {
+        const raw = localStorage.getItem(WEAPON_SKILL_KEY);
+        if (raw) {
+          const d = JSON.parse(raw);
+          return {
+            level: Math.max(0, Math.min(MAX_WEAPON_LEVEL, Number(d.level) || 0)),
+            xp: Math.max(0, Number(d.xp) || 0),
+            tutorialSeen: Boolean(d.tutorialSeen),
+            totalHits: Math.max(0, Number(d.totalHits) || 0),
+            bestScore: Math.max(0, Number(d.bestScore) || 0),
+          };
+        }
+        const rawOld = localStorage.getItem("mellstroy_murino_wskill_v1");
+        if (rawOld) {
+          const dOld = JSON.parse(rawOld);
+          let oldTotal = Number(dOld.xp) || 0;
+          const oldLv = Math.max(0, Math.min(MAX_WEAPON_LEVEL, Number(dOld.level) || 0));
+          for (let i = 0; i < oldLv; i++) oldTotal += Math.round(160 + i * 120 + i * i * 22);
+          let remXp = Math.round(oldTotal / 4);
+          let newLv = 0;
+          while (newLv < MAX_WEAPON_LEVEL) {
+            const need = Math.round(900 + newLv * 650 + newLv * newLv * 140);
+            if (remXp >= need) { remXp -= need; newLv += 1; } else break;
+          }
+          const migrated = {
+            level: newLv,
+            xp: newLv >= MAX_WEAPON_LEVEL ? 0 : remXp,
+            tutorialSeen: Boolean(dOld.tutorialSeen),
+            totalHits: Math.max(0, Number(dOld.totalHits) || 0),
+            bestScore: Math.max(0, Number(dOld.bestScore) || 0),
+          };
+          localStorage.setItem(WEAPON_SKILL_KEY, JSON.stringify(migrated));
+          return migrated;
+        }
+      } catch (_) {}
+      return { level: 0, xp: 0, tutorialSeen: false, totalHits: 0, bestScore: 0 };
+    })(),
+    range: {
+      open: false,
+      phase: "idle", // "briefing" | "playing" | "ended" | "idle"
+      aimX: 640,
+      aimY: 320,
+      recoilX: 0,
+      recoilY: 0,
+      recoilKick: 0,
+      muzzleFlash: 0,
+      roomLight: 0,
+      hitMarkerTimer: 0,
+      hitMarkerCrit: false,
+      missFlash: 0,
+      ammo: 30,
+      maxAmmo: 30,
+      reloading: false,
+      reloadTimer: 0,
+      fireCd: 0,
+      mouseDown: false,
+      spawnTimer: 0.5,
+      nextRailIdx: 0,
+      misses: 0,
+      maxMisses: 3,
+      hits: 0,
+      headshots: 0,
+      sessionXp: 0,
+      targets: [],
+      shells: [],
+      particles: [],
+      smoke: [],
+      popups: [],
+      levelUpBanner: 0,
+      levelUpText: "",
+    },
+    casino: {
+      open: false,
+      spinning: false,
+      bet: 50,
+      leverPull: 0,
+      leverAnimTimer: 0,
+      spinElapsed: 0,
+      reelStopTimes: [1.05, 1.75, 2.55],
+      reelOffsets: [0.2, 2.4, 4.1],
+      reelSpeeds: [0, 0, 0],
+      reelStopped: [true, true, true],
+      reelSymbols: ["banana", "plum", "grape"],
+      targetOutcome: null,
+      tickAcc: [0, 0, 0],
+      lightPhase: 0,
+      jackpotActive: false,
+      jackpotDialogOpen: false,
+      jackpotTime: 0,
+      jackpotWinAmt: 0,
+      jackpotParticles: [],
+      spinsCount: 0,
+      totalWon: 0,
+      flashWinTimer: 0,
+      lastResultKind: "idle",
+      mellHideTimer: null,
+      fogHostSpeechIdx: 0,
+    },
+    myt: {
+      dialogOpen: false,
+      inBasin: false,
+      boomboxMuted: false,
+      arturGreeted: false,
+      arturPending: false,
+      arturTimer: 0,
+      arturVoidAnim: 0,
+      voiceCd: 0,
+      artur: { x: 960, y: 598, dir: 1, minX: 520, maxX: 1680, speed: 68, walkPhase: 0 },
+      giga: { x: 2260, y: 596, dir: -1, minX: 1850, maxX: 3850, speed: 62, walkPhase: 0 },
+      capturedGryazny: [],
+      washedCount: 0,
+      gryazny: [],
+      gryazenSpawnTimer: 1.5,
+      pomylsyaAnimTimer: 0,
+      pomylsyaReward: 20,
+      tubs: [
+        { x: 2932, y: 522, occupant: null, timer: 0, dur: 15, done: false },
+        { x: 3097, y: 522, occupant: null, timer: 0, dur: 15, done: false },
+        { x: 3261, y: 522, occupant: null, timer: 0, dur: 15, done: false },
+      ],
+      bubbles: [],
+      poolSwimmers: [
+        { zone: "mytishchi", variant: "white", x: 380, y: 510, dir: 1, minX: 260, maxX: 1050, speed: 56, shoutTimer: 1.5 },
+        { zone: "mytishchi", variant: "blue", x: 1420, y: 506, dir: -1, minX: 1120, maxX: 1960, speed: 62, shoutTimer: 3.1 },
+        { zone: "mytishchi", variant: "white", x: 2240, y: 508, dir: 1, minX: 2020, maxX: 2690, speed: 56, shoutTimer: 4.2 },
+        { zone: "him_grad", variant: "purple", x: 480, y: 492, dir: 1, minX: 240, maxX: 1060, speed: 62, shoutTimer: 1.9 },
+        { zone: "him_grad", variant: "blue", x: 1460, y: 492, dir: -1, minX: 1120, maxX: 1860, speed: 66, shoutTimer: 3.5 },
+      ],
+      pickups: [
+        { zone: "mytishchi", x: 590, y: 585, collected: false },
+        { zone: "mytishchi", x: 1840, y: 590, collected: false },
+        { zone: "mytishchi", x: 3040, y: 595, collected: false },
+        { zone: "him_grad", x: 420, y: 604, collected: false },
+        { zone: "him_grad", x: 1440, y: 592, collected: false },
+        { zone: "him_grad", x: 3250, y: 596, collected: false },
+      ],
+    },
+    wb: (() => {
+      try {
+        const raw = localStorage.getItem(WB_SAVE_KEY);
+        if (raw) {
+          const d = JSON.parse(raw);
+          return {
+            introSeen: Boolean(d.introSeen),
+            hired: Boolean(d.hired),
+            level: Math.max(0, Math.min(15, Number(d.level) || 0)),
+            xp: Math.max(0, Number(d.xp) || 0),
+            quests: {
+              scans: Number(d.quests?.scans) || 0,
+              punches: Number(d.quests?.punches) || 0,
+              rares: Number(d.quests?.rares) || 0,
+              doneScans: Number(d.quests?.doneScans) || 0,
+              donePunches: Number(d.quests?.donePunches) || 0,
+              doneRares: Number(d.quests?.doneRares) || 0,
+              cdScans: Number(d.quests?.cdScans) || 0,
+              cdPunches: Number(d.quests?.cdPunches) || 0,
+              cdRares: Number(d.quests?.cdRares) || 0,
+            },
+          };
+        }
+      } catch (_) {}
+      return {
+        introSeen: false,
+        hired: false,
+        level: 0,
+        xp: 0,
+        quests: {
+          scans: 0,
+          punches: 0,
+          rares: 0,
+          doneScans: 0,
+          donePunches: 0,
+          doneRares: 0,
+          cdScans: 0,
+          cdPunches: 0,
+          cdRares: 0,
+        },
+      };
+    })(),
+    wbShift: {
+      active: false,
+      earned: 0,
+      raidActive: false,
+      pendingIntro: false,
+      client: null,
+      waitTimer: 0,
+      fetching: false,
+      fetchTimer: 0,
+      fetchDur: 2.0,
+      parcelResultTimer: 0,
+      phoneIdx: 0,
+      isDumb: false,
+      parcelsLeft: 1,
+      scanProgress: 0,
+      scanArmed: false,
+      lastScanY: null,
+      dragging: false,
+    },
     drivingPriora: false,
     parkedPriora: { zoneId: "playground_yard", x: 1480, y: 495, facingX: 1 },
     inv: (() => {
@@ -1176,13 +1989,22 @@
             items: Array.isArray(parsed.items) ? parsed.items : [],
             helmet: parsed.helmet || null,
             hasPrioraKey: Boolean(parsed.hasPrioraKey),
+            ammoAk: Math.max(0, Number(parsed.ammoAk) || 0),
+            ammoPm: Math.max(0, Number(parsed.ammoPm) || 0),
+            papakhaWorn: Boolean(parsed.papakhaWorn),
+            hotbar: Array.isArray(parsed.hotbar)
+              ? [parsed.hotbar[0] || null, parsed.hotbar[1] || null, parsed.hotbar[2] || null]
+              : [null, null, null],
           };
         }
       } catch (_) {}
-      return { items: [], helmet: null, hasPrioraKey: false };
+      return { items: [], helmet: null, hasPrioraKey: false, ammoAk: 0, ammoPm: 0, papakhaWorn: false, hotbar: [null, null, null] };
     })(),
     bratvaOwned: (() => {
       try { return localStorage.getItem(SKILL_BRATVA_KEY) === "1"; } catch (_) { return false; }
+    })(),
+    teleportOwned: (() => {
+      try { return localStorage.getItem(SKILL_TELEPORT_KEY) === "1"; } catch (_) { return false; }
     })(),
     litBossDefeated: (() => {
       try {
@@ -1210,6 +2032,7 @@
     puddleDamageCd: 0,
     puddleFlavor: "mango",
     drinkBuffTimer: 0,
+    nauseaTimer: 0,
     bratvaCooldown: 0,
     bratvaSummons: [],
     cameraX: 0,
@@ -1223,6 +2046,16 @@
     follars: (() => {
       let val = Number(localStorage.getItem(STORAGE_KEY) || 0) || 0;
       try {
+        if (!localStorage.getItem("mellstroy_murino_gift50k_v1")) {
+          val += 50000;
+          localStorage.setItem(STORAGE_KEY, String(val));
+          localStorage.setItem("mellstroy_murino_gift50k_v1", "1");
+        }
+        if (!localStorage.getItem("mellstroy_murino_gift10k_v2")) {
+          val += 10000;
+          localStorage.setItem(STORAGE_KEY, String(val));
+          localStorage.setItem("mellstroy_murino_gift10k_v2", "1");
+        }
         const params = new URLSearchParams(location.search);
         const give = Number(params.get("give"));
         if (Number.isFinite(give) && give > 0) {
@@ -1376,6 +2209,14 @@
     }
   }
 
+  function clearBossEnemyBullets() {
+    for (const bul of state.bullets) {
+      if (!bul.fromPlayer && !bul.remoteFriendly) {
+        bul._clear = true;
+      }
+    }
+  }
+
   function enterPhase2Cutscene(b) {
     setupLitvinAudioBoost();
     b.phase = 2;
@@ -1388,7 +2229,7 @@
     b.angryTimer = 0;
     b.recentDmg = 0;
     b.canOrbitAlpha = 1;
-    state.bullets = state.bullets.filter((bul) => bul.fromPlayer || bul.remoteFriendly);
+    clearBossEnemyBullets();
     state.bossGrenades = [];
     state.bossLaser = null;
     litvinVibePlaying = true;
@@ -1406,6 +2247,7 @@
     updateBossHUD();
 
     const finishPhase2 = () => {
+      litvinVibeEl.onended = null;
       litvinVibePlaying = false;
       syncLitvinAudioVolume();
       if (!state.litBoss || state.litBoss.stage !== "phase2_trans") return;
@@ -1488,16 +2330,17 @@
     if (window.MurinoEffects) {
       window.MurinoEffects.spawnHitSparks(b.x, b.y - 78, b.phase === 2 ? "#f87171" : "#34d399", 10);
     }
-    const baseHit =
-      rawDmg >= 15
-        ? 62
-        : rawDmg === 3
-        ? 34
-        : rawDmg === 2
-        ? 24
-        : rawDmg === 1
-        ? 14
-        : rawDmg * 12;
+    const baseHit = fromBullet
+      ? Math.round(rawDmg * (34 / 3))
+      : rawDmg >= 15
+      ? 62
+      : rawDmg === 3
+      ? 34
+      : rawDmg === 2
+      ? 24
+      : rawDmg === 1
+      ? 14
+      : rawDmg * 12;
     const armorMul = b.phase === 2 ? 0.38 : b.armor;
     const dmg = Math.max(2, Math.round(baseHit * armorMul));
     b.hp = Math.max(0, b.hp - dmg);
@@ -1534,7 +2377,7 @@
       state.bossGrenades = [];
       state.bossLaser = null;
       state.mangoPuddles = [];
-      state.bullets = state.bullets.filter((bul) => bul.fromPlayer || bul.remoteFriendly);
+      clearBossEnemyBullets();
       stopLitvinAudio();
       state.litBossDefeated = true;
       state.litBossRespawnAt = Date.now() + LIT_BOSS_RESPAWN_MS;
@@ -1574,6 +2417,9 @@
   function spawnZoneDog(zoneId) {
     stopDogBarkLoop();
     spawnLitBoss(zoneId);
+    if (zoneId === "granitsa" && state.myt.gryazny.length === 0) {
+      spawnBorderGryazen(3);
+    }
     const zone = ZONES[zoneId];
     if (!zone.entrances || zone.entrances.length === 0) {
       state.dog = null;
@@ -1625,22 +2471,32 @@
 
   function updateWeaponHUD() {
     const p = state.player;
-    if (p.weapon && p.ammo > 0) {
+    if (p.weapon && (p.ammo > 0 || p.weapon === "ak" || p.weapon === "pm" || p.weapon === "chistolov")) {
       weaponPillEl.classList.remove("hidden");
-      if (p.weapon === "ak") {
+      if (p.weapon === "chistolov") {
+        p.ammo = 1;
+        weaponIconEl.src = "assets/chistolov.png";
+        punchEmojiEl.textContent = "🫧";
+        punchTextEl.textContent = "ЛОВИТЬ";
+        weaponAmmoEl.textContent = `${state.myt.capturedGryazny.length}/${MAX_CHISTOLOV_CAP}`;
+      } else if (p.weapon === "ak") {
+        p.ammo = state.inv.ammoAk || 0;
         weaponIconEl.src = "assets/gun_ak.png";
         punchEmojiEl.textContent = "🔫";
         punchTextEl.textContent = "ОГОНЬ";
+        weaponAmmoEl.textContent = `${p.ammo} патр.`;
       } else if (p.weapon === "pm") {
+        p.ammo = state.inv.ammoPm || 0;
         weaponIconEl.src = "assets/gun_pm.png";
         punchEmojiEl.textContent = "🔫";
         punchTextEl.textContent = "ОГОНЬ";
+        weaponAmmoEl.textContent = `${p.ammo} патр.`;
       } else {
         weaponIconEl.src = "assets/hammer.png";
         punchEmojiEl.textContent = "🔨";
         punchTextEl.textContent = "МОЛОТ";
+        weaponAmmoEl.textContent = `${p.ammo}/20`;
       }
-      weaponAmmoEl.textContent = `${p.ammo}/20`;
     } else {
       weaponPillEl.classList.add("hidden");
       punchEmojiEl.textContent = "👊";
@@ -1672,6 +2528,17 @@
   window.addEventListener("keydown", (e) => {
     const tag = document.activeElement && document.activeElement.tagName;
     if (tag === "INPUT" || tag === "TEXTAREA") return;
+    if (e.code === "F11" && !e.repeat) {
+      e.preventDefault();
+      if (window.pywebview && window.pywebview.api && window.pywebview.api.toggle_fullscreen) {
+        window.pywebview.api.toggle_fullscreen();
+      } else if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+      return;
+    }
     if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) {
       e.preventDefault();
     }
@@ -1692,7 +2559,7 @@
   window.addEventListener("keyup", (e) => keys.delete(e.code));
 
   canvas.addEventListener("pointerdown", (e) => {
-    if (!state.started || state.dead || state.paused || state.wizardOpen || state.tajikOpen || state.invOpen) return;
+    if (!state.started || state.dead || state.paused || state.wizardOpen || state.teleportOpen || state.tajikOpen || state.wbOpen || state.invOpen || state.range.open || state.casino.open || state.myt.dialogOpen) return;
     if (e.pointerType === "mouse") {
       unlockAudio();
       triggerAttack();
@@ -1775,7 +2642,9 @@
       pauseLitvinMusic();
       try { if (!litvinVibeEl.paused) litvinVibeEl.pause(); } catch (_) {}
       try { if (!litvinIntroVoiceEl.paused) litvinIntroVoiceEl.pause(); } catch (_) {}
+      syncMurinoTheme();
     } else {
+      syncMurinoTheme();
       if (state.zoneId === "shops_plaza" && prioraMusicPlaying) {
         const tr = prioraTracks[activePrioraTrackIdx];
         if (tr) {
@@ -1811,20 +2680,110 @@
     }
     if (buyBratvaBtn) {
       if (state.bratvaOwned) {
-        buyBratvaBtn.textContent = "СКИЛЛ КУПЛЕН ✓";
+        buyBratvaBtn.textContent = "БРАТВА КУПЛЕНА ✓";
         buyBratvaBtn.disabled = true;
       } else if (state.follars < 200) {
-        buyBratvaBtn.textContent = `НУЖНО 200 $F (ЕСТЬ ${state.follars})`;
+        buyBratvaBtn.textContent = `БРАТВА • 200 $F (ЕСТЬ ${state.follars})`;
         buyBratvaBtn.disabled = true;
       } else {
-        buyBratvaBtn.textContent = "КУПИТЬ СКИЛЛ • 200 $F";
+        buyBratvaBtn.textContent = "БРАТВА • 200 $F";
         buyBratvaBtn.disabled = false;
+      }
+    }
+    if (skillTeleportBtn) {
+      skillTeleportBtn.classList.toggle("hidden", !state.teleportOwned || !state.started || state.dead);
+    }
+    if (buyTeleportBtn) {
+      if (state.teleportOwned) {
+        buyTeleportBtn.textContent = "🌀 ТЕЛЕПОРТ КУПЛЕН ✓";
+        buyTeleportBtn.disabled = true;
+      } else if (state.follars < TELEPORT_SKILL_COST) {
+        buyTeleportBtn.textContent = `🌀 ТЕЛЕПОРТ • ${TELEPORT_SKILL_COST} $F`;
+        buyTeleportBtn.disabled = true;
+      } else {
+        buyTeleportBtn.textContent = `🌀 ТЕЛЕПОРТ • ${TELEPORT_SKILL_COST} $F`;
+        buyTeleportBtn.disabled = false;
       }
     }
   }
 
+  function buyTeleportSkill() {
+    if (state.teleportOwned || state.follars < TELEPORT_SKILL_COST) return;
+    state.follars -= TELEPORT_SKILL_COST;
+    state.teleportOwned = true;
+    try {
+      localStorage.setItem(STORAGE_KEY, String(state.follars));
+      localStorage.setItem(SKILL_TELEPORT_KEY, "1");
+    } catch (_) {}
+    updateFollarsHUD(false);
+    sfxMenuPickup();
+    playTone(587.33, 0.14, "triangle", 0.1);
+    playTone(880.0, 0.22, "triangle", 0.1, null, 0.09);
+    state.popups.push({
+      x: state.player.x,
+      y: state.player.y - 135,
+      text: "🌀 СКИЛЛ: ТЕЛЕПОРТ ПО ЛОКАЦИЯМ (V)!",
+      color: "#38bdf8",
+      age: 0,
+      maxAge: 1.8,
+    });
+    syncBratvaHUD();
+    closeWizardDialog();
+  }
+
+  function openTeleportDialog() {
+    if (!state.teleportOwned || !state.started || state.dead || state.paused || state.transition.active || state.wbShift.active || state.range.open || state.casino.open || state.myt.dialogOpen || state.tajikOpen || state.wbOpen || state.invOpen || state.wizardOpen) return;
+    state.teleportOpen = true;
+    keys.clear();
+    if (teleportGrid) {
+      teleportGrid.innerHTML = "";
+      for (const loc of TELEPORT_DESTINATIONS) {
+        const locked = Boolean(loc.requiresBoss && !state.litBossDefeated);
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "tp-loc-btn" + (state.zoneId === loc.id ? " current" : "") + (locked ? " locked" : "");
+        b.disabled = locked;
+        b.innerHTML = locked
+          ? `<strong>🔒 ${loc.name}</strong><span>Сначала победи Литвина на заводе</span>`
+          : `<strong>${loc.name}</strong><span>${loc.sub}</span>`;
+        b.addEventListener("click", () => teleportToZone(loc));
+        teleportGrid.appendChild(b);
+      }
+    }
+    if (teleportOverlay) teleportOverlay.classList.remove("hidden");
+  }
+
+  function closeTeleportDialog() {
+    state.teleportOpen = false;
+    if (teleportOverlay) teleportOverlay.classList.add("hidden");
+  }
+
+  function teleportToZone(loc) {
+    if (!loc || state.transition.active) return;
+    if (loc.requiresBoss && !state.litBossDefeated) {
+      state.popups.push({
+        x: state.player.x,
+        y: state.player.y - 135,
+        text: "🔒 СНАЧАЛА ПОБЕДИ ЛИТВИНА НА ЗАВОДЕ!",
+        color: "#f87171",
+        age: 0,
+        maxAge: 1.6,
+      });
+      return;
+    }
+    closeTeleportDialog();
+    if (state.drivingPriora) {
+      state.drivingPriora = false;
+      state.parkedPriora = { zoneId: state.zoneId, x: state.player.x, y: state.player.y, facingX: state.player.facingX >= 0 ? 1 : -1 };
+      if (window.MurinoAudio) window.MurinoAudio.stopPrioraEngine();
+    }
+    playTone(660, 0.12, "sine", 0.1);
+    playTone(990, 0.22, "triangle", 0.09, null, 0.08);
+    startTransition({ targetZone: loc.id, spawnX: loc.x, spawnY: loc.y, doorSound: loc.sound || null });
+  }
+
   function openWizardDialog() {
-    if (!state.started || state.dead || state.paused || state.wizardOpen || state.tajikOpen || state.invOpen) return;
+    if (!state.started || state.dead || state.paused || state.wizardOpen || state.tajikOpen || state.wbOpen || state.invOpen || state.range.open || state.casino.open || state.myt.dialogOpen) return;
     state.wizardOpen = true;
     syncBratvaHUD();
     if (wizardOverlay) wizardOverlay.classList.remove("hidden");
@@ -1908,8 +2867,99 @@
     syncBratvaHUD();
   }
 
+  let selectedHotbarAssignSlot = null;
+
+  function isWeaponItemId(id) {
+    return id === "weapon_ak" || id === "weapon_pm" || id === "weapon_chistolov";
+  }
+
+  function findItemMetaById(id) {
+    if (!id) return null;
+    const inItems = state.inv.items.find((it) => it.id === id);
+    if (inItems) return { ...inItems, equipped: false };
+    if (id === "bucket" && state.inv.helmet === "bucket") {
+      return { id: "bucket", name: "Ведро на голову", img: "assets/bucket.png", equipped: true };
+    }
+    if (id === "papakha" && state.inv.helmet === "papakha") {
+      return { id: "papakha", name: "Папаха", img: "assets/papakha.png", equipped: true };
+    }
+    if (id === "army_helmet" && state.inv.helmet === "helmet") {
+      return { id: "army_helmet", name: "Каска СШ-68", emoji: "🪖", equipped: true };
+    }
+    return null;
+  }
+
+  function syncQuickHotbarHUD() {
+    if (!quickHotbarHud) return;
+    const show =
+      state.started &&
+      !state.dead &&
+      !(state.wbShift.active && !state.wbShift.raidActive);
+    quickHotbarHud.classList.toggle("hidden", !show);
+    const hotbar = state.inv.hotbar || [null, null, null];
+    for (let s = 0; s < 3; s++) {
+      const btn = quickHotbarHud.querySelector(`[data-qslot="${s}"]`);
+      const contentEl = document.getElementById(`qslot-content-${s}`);
+      const qtyEl = document.getElementById(`qslot-qty-${s}`);
+      if (!btn || !contentEl || !qtyEl) continue;
+      const itemId = hotbar[s];
+      const meta = findItemMetaById(itemId);
+      let isActive = false;
+      if (!meta) {
+        contentEl.innerHTML = `<span class="quick-slot-empty">${s === 0 ? "🔫" : "➕"}</span>`;
+        qtyEl.textContent = "";
+      } else {
+        if (meta.id === "bucket") {
+          contentEl.innerHTML = `<img src="assets/bucket.png" class="flip-y" alt="Ведро" />`;
+          isActive = state.inv.helmet === "bucket";
+          qtyEl.textContent = isActive ? "НАДЕТО" : "";
+        } else if (meta.id === "weapon_chistolov") {
+          isActive = state.player.weapon === "chistolov";
+          contentEl.innerHTML = `<img src="${meta.img}" alt="${meta.name}" />`;
+          qtyEl.textContent = `${state.myt.capturedGryazny.length}/${MAX_CHISTOLOV_CAP}`;
+        } else if (meta.id === "weapon_ak" || meta.id === "weapon_pm") {
+          const wType = meta.id === "weapon_ak" ? "ak" : "pm";
+          const ammoCnt = wType === "ak" ? (state.inv.ammoAk || 0) : (state.inv.ammoPm || 0);
+          isActive = state.player.weapon === wType;
+          contentEl.innerHTML = `<img src="${meta.img}" alt="${meta.name}" />`;
+          qtyEl.textContent = `${ammoCnt}`;
+        } else if (meta.img) {
+          contentEl.innerHTML = `<img src="${meta.img}" alt="${meta.name}" />`;
+          isActive = Boolean(meta.equipped);
+          qtyEl.textContent = meta.equipped ? "✓" : (meta.qty > 1 ? `×${meta.qty}` : "");
+        } else {
+          contentEl.innerHTML = `<span class="mc-slot-icon">${meta.emoji || "📦"}</span>`;
+          isActive = Boolean(meta.equipped);
+          qtyEl.textContent = meta.equipped ? "✓" : (meta.qty > 1 ? `×${meta.qty}` : "");
+        }
+      }
+      btn.classList.toggle("active", isActive);
+    }
+  }
+
+  function assignItemToQuickSlot(itemId, slotIdx) {
+    if (!itemId || slotIdx < 0 || slotIdx > 2) return false;
+    if (!Array.isArray(state.inv.hotbar)) state.inv.hotbar = [null, null, null];
+    if (slotIdx === 0 && !isWeaponItemId(itemId)) {
+      if (mcTipText) mcTipText.textContent = "⚠️ В 1-й слот можно класть только оружие!";
+      state.popups.push({ x: state.player.x, y: state.player.y - 115, text: "В 1-й слот только оружие!", color: "#f87171", age: 0, maxAge: 1.0 });
+      return false;
+    }
+    // Avoid duplicates across quick slots if re-placing
+    for (let i = 0; i < 3; i++) {
+      if (state.inv.hotbar[i] === itemId) state.inv.hotbar[i] = null;
+    }
+    state.inv.hotbar[slotIdx] = itemId;
+    selectedHotbarAssignSlot = null;
+    if (mcTipText) mcTipText.textContent = "ЛКМ — использовать • Перетащи / ПКМ — в слот 1–3";
+    saveInv();
+    if (state.invOpen) renderInventory();
+    return true;
+  }
+
   function saveInv() {
     try { localStorage.setItem(INV_KEY, JSON.stringify(state.inv)); } catch (_) {}
+    syncQuickHotbarHUD();
   }
 
   function addInvItem(item) {
@@ -1923,6 +2973,10 @@
     }
     if (state.inv.items.length >= 36) return false;
     state.inv.items.push({ ...item, qty: item.qty || 1 });
+    if (!Array.isArray(state.inv.hotbar)) state.inv.hotbar = [null, null, null];
+    if (isWeaponItemId(item.id) && !state.inv.hotbar[0]) {
+      state.inv.hotbar[0] = item.id;
+    }
     saveInv();
     return true;
   }
@@ -1952,6 +3006,10 @@
       pctx.rotate(Math.PI);
       pctx.drawImage(sprites.bucket, -bw / 2, -bh / 2, bw, bh);
       pctx.restore();
+    } else if (state.inv.helmet === "papakha" && sprites.papakha.complete && sprites.papakha.naturalWidth > 0) {
+      const pw = 46;
+      const ph = 38;
+      pctx.drawImage(sprites.papakha, cx - pw / 2, baseY - drawH - 6, pw, ph);
     } else if (state.inv.helmet === "helmet") {
       pctx.save();
       pctx.translate(cx, baseY - drawH + 14);
@@ -1969,6 +3027,136 @@
     }
   }
 
+  function useInvItemAt(idx) {
+    const it = state.inv.items[idx];
+    if (!it) return;
+    if (it.id === "bucket" || it.id === "army_helmet" || it.id === "papakha") {
+      const helmType = it.id === "army_helmet" ? "helmet" : it.id === "papakha" ? "papakha" : "bucket";
+      if (state.inv.helmet === helmType) {
+        state.inv.helmet = null;
+      } else {
+        const prevHelm = state.inv.helmet;
+        state.inv.helmet = helmType;
+        if (helmType === "papakha") state.inv.papakhaWorn = true;
+        state.inv.items.splice(idx, 1);
+        if (prevHelm) {
+          addInvItem(
+            prevHelm === "helmet"
+              ? { id: "army_helmet", name: "Каска СШ-68", emoji: "🪖", stackable: false, qty: 1 }
+              : prevHelm === "papakha"
+              ? { id: "papakha", name: "Папаха", img: "assets/papakha.png", stackable: false, qty: 1 }
+              : { id: "bucket", name: "Ведро на голову", stackable: false, qty: 1 }
+          );
+        }
+      }
+      saveInv();
+      if (state.invOpen) renderInventory();
+    } else if (it.id === "weapon_chistolov") {
+      if (state.player.weapon === "chistolov") {
+        state.player.weapon = null;
+        state.player.ammo = 0;
+      } else {
+        state.player.weapon = "chistolov";
+        state.player.ammo = 1;
+      }
+      updateWeaponHUD();
+      syncQuickHotbarHUD();
+      if (state.invOpen) renderInventory();
+    } else if (it.id === "weapon_ak" || it.id === "weapon_pm") {
+      const wType = it.id === "weapon_ak" ? "ak" : "pm";
+      if (state.player.weapon === wType) {
+        state.player.weapon = null;
+        state.player.ammo = 0;
+      } else {
+        state.player.weapon = wType;
+        state.player.ammo = wType === "ak" ? (state.inv.ammoAk || 0) : (state.inv.ammoPm || 0);
+      }
+      updateWeaponHUD();
+      syncQuickHotbarHUD();
+      if (state.invOpen) renderInventory();
+    } else if (it.id === "myt_basin") {
+      togglePlayerBasin();
+      if (state.invOpen) renderInventory();
+    } else if (it.heal) {
+      const isDrink = it.kind === "drink";
+      if (state.player.hp >= state.player.maxHp && !isDrink && !it.nausea && !it.speedBuff) return;
+      const prevHp = state.player.hp;
+      state.player.hp = Math.min(state.player.maxHp, state.player.hp + it.heal);
+      updateHpHUD();
+      if (isDrink) {
+        if (window.MurinoAudio) window.MurinoAudio.playDrinkSoda(audioCtx, settings.sfxVol);
+      } else if (window.MurinoAudio) {
+        window.MurinoAudio.playEatCrunch(audioCtx, settings.sfxVol);
+      }
+      if (it.clearsNausea && state.nauseaTimer > 0) {
+        state.nauseaTimer = 0;
+        state.popups.push({
+          x: state.player.x,
+          y: state.player.y - 144,
+          text: "☕ ТОШНОТА ПРОШЛА!",
+          color: "#fef08a",
+          age: 0,
+          maxAge: 1.3,
+        });
+      }
+      if (it.speedBuff) {
+        state.drinkBuffTimer = Math.max(state.drinkBuffTimer, it.speedBuff);
+        state.popups.push({
+          x: state.player.x,
+          y: state.player.y - 122,
+          text: `⚡ БОДРЯК! +28% СКОРОСТЬ (${it.speedBuff}с)`,
+          color: "#6ee7b7",
+          age: 0,
+          maxAge: 1.4,
+        });
+      }
+      if (it.nausea) {
+        state.nauseaTimer = Math.max(state.nauseaTimer, it.nausea);
+        state.popups.push({
+          x: state.player.x,
+          y: state.player.y - 138,
+          text: `🤢 ТОШНОТА ОТ ПЛОХОГО ШОКОЛАДА (${it.nausea}с)`,
+          color: "#a3e635",
+          age: 0,
+          maxAge: 1.8,
+        });
+      }
+      checkFullHpChime(prevHp);
+      it.qty -= 1;
+      if (it.qty <= 0) state.inv.items.splice(idx, 1);
+      saveInv();
+      if (state.invOpen) renderInventory();
+    }
+  }
+
+  function useQuickSlot(slotIdx) {
+    if (!state.started || state.dead || state.paused || state.wizardOpen || state.tajikOpen || state.wbOpen || state.invOpen || (state.wbShift.active && !state.wbShift.raidActive)) return;
+    const itemId = (state.inv.hotbar || [])[slotIdx];
+    if (!itemId) return;
+    // Check if helmet currently worn should be unequipped on toggle
+    if (
+      (itemId === "bucket" && state.inv.helmet === "bucket") ||
+      (itemId === "papakha" && state.inv.helmet === "papakha") ||
+      (itemId === "army_helmet" && state.inv.helmet === "helmet")
+    ) {
+      const helmObj =
+        itemId === "army_helmet"
+          ? { id: "army_helmet", name: "Каска СШ-68", emoji: "🪖", stackable: false, qty: 1 }
+          : itemId === "papakha"
+          ? { id: "papakha", name: "Папаха", img: "assets/papakha.png", stackable: false, qty: 1 }
+          : { id: "bucket", name: "Ведро на голову", stackable: false, qty: 1 };
+      if (addInvItem(helmObj)) {
+        state.inv.helmet = null;
+        saveInv();
+      }
+      return;
+    }
+    const idx = state.inv.items.findIndex((it) => it.id === itemId);
+    if (idx >= 0) {
+      useInvItemAt(idx);
+    }
+  }
+
   function renderInventory() {
     if (mcArmorStat) {
       mcArmorStat.textContent =
@@ -1976,14 +3164,25 @@
           ? "🪖 Броня: 35% (СШ-68)"
           : state.inv.helmet === "bucket"
           ? "🛡️ Броня: 20% (Ведро)"
+          : state.inv.helmet === "papakha"
+          ? "👑 Папаха: 0% брони (Свой)"
           : "🛡️ Броня: 0%";
     }
     if (mcKeyStat) {
       mcKeyStat.textContent = state.inv.hasPrioraKey ? "🗝️ Ключ Приоры: ЕСТЬ" : "🗝️ Ключ Приоры: Нет";
     }
+    if (mcJobStat) {
+      mcJobStat.textContent = state.wb.hired ? `💼 Работа: Сотрудник WB (Ур. ${state.wb.level})` : "💼 Работа: Безработный";
+    }
+    if (mcRangeStat) {
+      const ws = getWeaponBonuses();
+      mcRangeStat.textContent = `🎯 Стрельба (Тир): Ур. ${ws.level}/${MAX_WEAPON_LEVEL} (+${ws.dmgPct}% урон • ${ws.critChance}% крит x${ws.critMul.toFixed(2)})`;
+    }
     if (invHelmetSlot) {
       if (state.inv.helmet === "bucket") {
         invHelmetSlot.innerHTML = `<img src="assets/bucket.png" class="flip-y" alt="Ведро" />`;
+      } else if (state.inv.helmet === "papakha") {
+        invHelmetSlot.innerHTML = `<img src="assets/papakha.png" alt="Папаха" />`;
       } else if (state.inv.helmet === "helmet") {
         invHelmetSlot.innerHTML = `<span class="mc-slot-icon">🪖</span>`;
       } else {
@@ -1991,83 +3190,115 @@
       }
     }
 
-    const fillGrid = (container, offset, count) => {
-      if (!container) return;
-      container.innerHTML = "";
-      for (let i = 0; i < count; i++) {
-        const idx = offset + i;
-        const it = state.inv.items[idx];
+    if (mcInvGrid) {
+      mcInvGrid.innerHTML = "";
+      for (let i = 0; i < 36; i++) {
+        const it = state.inv.items[i];
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "mc-slot";
         if (it) {
-          btn.title = it.name;
+          btn.title = `${it.name} (ПКМ или перетащить — в быстрый слот)`;
+          btn.draggable = true;
+          btn.addEventListener("dragstart", (ev) => {
+            if (ev.dataTransfer) ev.dataTransfer.setData("text/plain", it.id);
+          });
           if (it.id === "bucket") {
             btn.innerHTML = `<img src="assets/bucket.png" class="flip-y" alt="Ведро" />`;
+          } else if (it.id === "weapon_chistolov") {
+            const activeMark = state.player.weapon === "chistolov" ? "✓" : "";
+            btn.innerHTML = `<img src="${it.img}" alt="${it.name}" /><span class="mc-slot-qty">${activeMark}${state.myt.capturedGryazny.length}/${MAX_CHISTOLOV_CAP}</span>`;
+          } else if (it.id === "weapon_ak" || it.id === "weapon_pm") {
+            const wType = it.id === "weapon_ak" ? "ak" : "pm";
+            const ammoCnt = wType === "ak" ? (state.inv.ammoAk || 0) : (state.inv.ammoPm || 0);
+            const activeMark = state.player.weapon === wType ? "✓" : "";
+            btn.innerHTML = `<img src="${it.img}" alt="${it.name}" /><span class="mc-slot-qty">${activeMark}${ammoCnt}</span>`;
           } else if (it.img) {
             btn.innerHTML = `<img src="${it.img}" alt="${it.name}" />${it.qty > 1 ? `<span class="mc-slot-qty">${it.qty}</span>` : ""}`;
           } else {
             btn.innerHTML = `<span class="mc-slot-icon">${it.emoji || "📦"}</span>${it.qty > 1 ? `<span class="mc-slot-qty">${it.qty}</span>` : ""}`;
           }
           btn.addEventListener("click", () => {
-            if (it.id === "bucket" || it.id === "army_helmet") {
-              const helmType = it.id === "army_helmet" ? "helmet" : "bucket";
-              if (state.inv.helmet === helmType) {
-                state.inv.helmet = null;
-              } else {
-                const prevHelm = state.inv.helmet;
-                state.inv.helmet = helmType;
-                state.inv.items.splice(idx, 1);
-                if (prevHelm) {
-                  addInvItem(
-                    prevHelm === "helmet"
-                      ? { id: "army_helmet", name: "Каска СШ-68", emoji: "🪖", stackable: false, qty: 1 }
-                      : { id: "bucket", name: "Ведро на голову", stackable: false, qty: 1 }
-                  );
-                }
-              }
-              saveInv();
-              renderInventory();
-            } else if (it.heal) {
-              const isDrink = it.kind === "drink";
-              if (state.player.hp >= state.player.maxHp && !isDrink) return;
-              const prevHp = state.player.hp;
-              state.player.hp = Math.min(state.player.maxHp, state.player.hp + it.heal);
-              updateHpHUD();
-              if (isDrink) {
-                if (window.MurinoAudio) window.MurinoAudio.playDrinkSoda(audioCtx, settings.sfxVol);
-                if (it.speedBuff) {
-                  state.drinkBuffTimer = Math.max(state.drinkBuffTimer, it.speedBuff);
-                  state.popups.push({
-                    x: state.player.x,
-                    y: state.player.y - 122,
-                    text: `⚡ БОДРЯК! +28% СКОРОСТЬ (${it.speedBuff}с)`,
-                    color: "#6ee7b7",
-                    age: 0,
-                    maxAge: 1.4,
-                  });
-                }
-              } else if (window.MurinoAudio) {
-                window.MurinoAudio.playEatCrunch(audioCtx, settings.sfxVol);
-              }
-              checkFullHpChime(prevHp);
-              it.qty -= 1;
-              if (it.qty <= 0) state.inv.items.splice(idx, 1);
-              saveInv();
-              renderInventory();
+            if (selectedHotbarAssignSlot !== null) {
+              assignItemToQuickSlot(it.id, selectedHotbarAssignSlot);
+              return;
             }
+            useInvItemAt(i);
+          });
+          btn.addEventListener("contextmenu", (ev) => {
+            ev.preventDefault();
+            const hotbar = state.inv.hotbar || [null, null, null];
+            let targetSlot = isWeaponItemId(it.id) ? 0 : (!hotbar[1] ? 1 : !hotbar[2] ? 2 : 1);
+            assignItemToQuickSlot(it.id, targetSlot);
           });
         }
-        container.appendChild(btn);
+        mcInvGrid.appendChild(btn);
       }
-    };
-    fillGrid(mcInvGrid, 0, 27);
-    fillGrid(mcHotbarGrid, 27, 9);
+    }
+
+    if (mcHotbarGrid) {
+      mcHotbarGrid.innerHTML = "";
+      const hotbar = state.inv.hotbar || [null, null, null];
+      for (let s = 0; s < 3; s++) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "mc-slot" + (s === 0 ? " qslot-weapon" : "") + (selectedHotbarAssignSlot === s ? " qslot-selected" : "");
+        btn.title = s === 0 ? "Слот 1 (Оружие): клик — выбрать, ПКМ — очистить" : `Слот ${s + 1} (Любой): клик — выбрать, ПКМ — очистить`;
+        const itemId = hotbar[s];
+        const meta = findItemMetaById(itemId);
+        let inner = `<span class="mc-slot-badge">${s + 1}</span>` + (s === 0 ? `<span class="mc-slot-subtag">🔫</span>` : "");
+        if (meta) {
+          if (meta.id === "bucket") {
+            inner += `<img src="assets/bucket.png" class="flip-y" alt="Ведро" />`;
+          } else if (meta.id === "weapon_chistolov") {
+            inner += `<img src="${meta.img}" alt="${meta.name}" /><span class="mc-slot-qty">${state.myt.capturedGryazny.length}/${MAX_CHISTOLOV_CAP}</span>`;
+          } else if (meta.id === "weapon_ak" || meta.id === "weapon_pm") {
+            const wType = meta.id === "weapon_ak" ? "ak" : "pm";
+            const ammoCnt = wType === "ak" ? (state.inv.ammoAk || 0) : (state.inv.ammoPm || 0);
+            inner += `<img src="${meta.img}" alt="${meta.name}" /><span class="mc-slot-qty">${ammoCnt}</span>`;
+          } else if (meta.img) {
+            inner += `<img src="${meta.img}" alt="${meta.name}" />${meta.qty > 1 ? `<span class="mc-slot-qty">${meta.qty}</span>` : ""}`;
+          } else {
+            inner += `<span class="mc-slot-icon">${meta.emoji || "📦"}</span>${meta.qty > 1 ? `<span class="mc-slot-qty">${meta.qty}</span>` : ""}`;
+          }
+        } else {
+          inner += `<span class="mc-placeholder">${s === 0 ? "🔫" : "➕"}</span>`;
+        }
+        btn.innerHTML = inner;
+        btn.addEventListener("dragover", (ev) => ev.preventDefault());
+        btn.addEventListener("drop", (ev) => {
+          ev.preventDefault();
+          const dropId = ev.dataTransfer && ev.dataTransfer.getData("text/plain");
+          if (dropId) assignItemToQuickSlot(dropId, s);
+        });
+        btn.addEventListener("click", () => {
+          selectedHotbarAssignSlot = selectedHotbarAssignSlot === s ? null : s;
+          if (mcTipText) {
+            mcTipText.textContent =
+              selectedHotbarAssignSlot === null
+                ? "ЛКМ — использовать • Перетащи / ПКМ — в слот 1–3"
+                : selectedHotbarAssignSlot === 0
+                ? "Кликни на оружие в рюкзаке для Слота 1!"
+                : `Кликни на любой предмет для Слота ${selectedHotbarAssignSlot + 1}!`;
+          }
+          renderInventory();
+        });
+        btn.addEventListener("contextmenu", (ev) => {
+          ev.preventDefault();
+          state.inv.hotbar[s] = null;
+          if (selectedHotbarAssignSlot === s) selectedHotbarAssignSlot = null;
+          saveInv();
+          renderInventory();
+        });
+        mcHotbarGrid.appendChild(btn);
+      }
+    }
+    syncQuickHotbarHUD();
     renderInvPreview();
   }
 
   function openInventory() {
-    if (!state.started || state.dead || state.paused || state.wizardOpen || state.tajikOpen) return;
+    if (!state.started || state.dead || state.paused || state.wizardOpen || state.tajikOpen || state.wbOpen || state.wbShift.active || state.transition.active) return;
     state.invOpen = true;
     renderInventory();
     if (inventoryOverlay) inventoryOverlay.classList.remove("hidden");
@@ -2078,9 +3309,95 @@
     if (inventoryOverlay) inventoryOverlay.classList.add("hidden");
   }
 
+  function saveWeaponSkill() {
+    try { localStorage.setItem(WEAPON_SKILL_KEY, JSON.stringify(state.weaponSkill)); } catch (_) {}
+  }
+
+  function getWeaponXpRequired(lv) {
+    if (lv >= MAX_WEAPON_LEVEL) return 0;
+    return Math.round(900 + lv * 650 + lv * lv * 140);
+  }
+
+  function getWeaponBonuses(lv = state.weaponSkill.level) {
+    const clv = Math.max(0, Math.min(MAX_WEAPON_LEVEL, Number(lv) || 0));
+    const dmgPct = Number((clv * 2.5).toFixed(1));
+    const critChance = Number((clv * 1.2).toFixed(1));
+    const critMul = Number((1.30 + clv * 0.025).toFixed(3));
+    return {
+      level: clv,
+      dmgPct,
+      critChance,
+      critMul,
+      critBonusPct: Math.round((critMul - 1) * 100),
+    };
+  }
+
+  function grantWeaponXp(amount) {
+    const sk = state.weaponSkill;
+    if (sk.level >= MAX_WEAPON_LEVEL) {
+      sk.xp = 0;
+      saveWeaponSkill();
+      return false;
+    }
+    sk.xp += Math.max(0, Math.round(amount));
+    let leveled = false;
+    while (sk.level < MAX_WEAPON_LEVEL) {
+      const need = getWeaponXpRequired(sk.level);
+      if (sk.xp >= need) {
+        sk.xp -= need;
+        sk.level += 1;
+        leveled = true;
+      } else {
+        break;
+      }
+    }
+    if (sk.level >= MAX_WEAPON_LEVEL) sk.xp = 0;
+    saveWeaponSkill();
+    return leveled;
+  }
+
+  function syncGunsmithRangePanel() {
+    if (!gunsmithRangePanel) return;
+    const mId = state.activeMerchant || "rustam";
+    const show = mId === "gunsmith" && state.gunsmithUnlocked;
+    gunsmithRangePanel.classList.toggle("hidden", !show);
+    if (!show) return;
+    const ws = getWeaponBonuses();
+    const sk = state.weaponSkill;
+    const req = getWeaponXpRequired(ws.level);
+    if (grpLevelBadge) grpLevelBadge.textContent = `🎯 ТИР • УР. ${ws.level} / ${MAX_WEAPON_LEVEL}`;
+    if (grpXpText) grpXpText.textContent = ws.level >= MAX_WEAPON_LEVEL ? "МАКСИМУМ (20 УР.)" : `${sk.xp} / ${req} XP`;
+    if (grpBarFill) grpBarFill.style.width = ws.level >= MAX_WEAPON_LEVEL ? "100%" : `${Math.min(100, Math.round((sk.xp / Math.max(1, req)) * 100))}%`;
+    if (grpStatsText) grpStatsText.textContent = `Урон: +${ws.dmgPct}% • Шанс крита: ${ws.critChance}% • Крит-урон: +${ws.critBonusPct}% (x${ws.critMul.toFixed(2)})`;
+  }
+
   function renderTajikShop() {
     const mId = state.activeMerchant || "rustam";
-    const catalog = mId === "dorm" ? DORM_CATALOG : mId === "prapor" ? ARMY_CATALOG : VEGGIE_CATALOG;
+    if (mId === "gunsmith" && !state.gunsmithUnlocked) {
+      if (tajikShopGrid) tajikShopGrid.innerHTML = "";
+      if (tajikSecretShop) tajikSecretShop.classList.add("hidden");
+      if (gunsmithRangePanel) gunsmithRangePanel.classList.add("hidden");
+      return;
+    }
+    syncGunsmithRangePanel();
+    const catalog =
+      mId === "dorm"
+        ? DORM_CATALOG
+        : mId === "prapor"
+        ? ARMY_CATALOG
+        : mId === "gunsmith"
+        ? GUNSMITH_CATALOG
+        : mId === "litvin"
+        ? LITVIN_CATALOG
+        : mId === "adam"
+        ? ADAM_CATALOG
+        : mId === "tom"
+        ? TOM_CATALOG
+        : mId === "flug"
+        ? FLUG_CATALOG
+        : mId === "bar_myt"
+        ? BAR_CATALOG
+        : VEGGIE_CATALOG;
     if (tajikShopGrid) {
       tajikShopGrid.innerHTML = "";
       for (const v of catalog) {
@@ -2090,16 +3407,27 @@
         const alreadyHelmet =
           v.kind === "helmet" &&
           (state.inv.helmet === "helmet" || state.inv.items.some((it) => it.id === "army_helmet"));
-        btn.disabled = alreadyHelmet;
+        const alreadyPermWeapon =
+          v.kind === "perm_weapon" &&
+          state.inv.items.some((it) => it.id === v.id);
+        const alreadyMedal =
+          v.kind === "medal" &&
+          state.inv.items.some((it) => it.id === v.id);
+        const lockedByBoss = Boolean(v.requiresLitvin && !state.litBossDefeated);
+        btn.disabled = alreadyHelmet || alreadyPermWeapon || alreadyMedal || lockedByBoss;
         btn.innerHTML = `
           ${v.img ? `<img src="${v.img}" class="shop-item-img" alt="${v.name}" />` : `<span class="item-emoji">${v.emoji}</span>`}
           <div>
             <div class="item-title">${v.name}</div>
-            <div class="item-desc">${v.desc ? v.desc : `+${v.heal} HP${v.speedBuff ? " • ⚡ скорость" : ""}`}</div>
+            <div class="item-desc">${lockedByBoss ? "🔒 Откроется после победы над Литвиным" : (v.desc ? v.desc : `+${v.heal} HP${v.speedBuff ? " • ⚡ скорость" : ""}`)}</div>
           </div>
-          <span class="item-price">${alreadyHelmet ? "КУПЛЕНО ✓" : `${v.price} $F`}</span>
+          <span class="item-price">${lockedByBoss ? "🔒 ЗАКРЫТО" : alreadyHelmet || alreadyPermWeapon || alreadyMedal ? "КУПЛЕНО ✓" : `${v.price} $F`}</span>
         `;
         btn.addEventListener("click", () => {
+          if (lockedByBoss) {
+            if (tajikSpeechEl) tajikSpeechEl.textContent = "«Сначала победи Литвина на заводе — тогда открою тебе тайные запасы Антейку.»";
+            return;
+          }
           if (state.follars < v.price) {
             if (tajikSpeechEl) {
               tajikSpeechEl.textContent =
@@ -2107,19 +3435,78 @@
                   ? "«Боец, денег маловато! Набери Фолларов на плацу и возвращайся!»"
                   : mId === "dorm"
                   ? "«Студент, без Фолларов в кредит не даю! Иди заработай!»"
+                  : mId === "gunsmith"
+                  ? "«Брат, фолларов не хватает, дон! Набери денег и приходи — товар ждёт!»"
+                  : mId === "adam"
+                  ? "«На медаль не хватает фолларов! Заходи, как накопишь!»"
+                  : mId === "tom"
+                  ? "«Ох, дружок, на шоколад фолларов не хватает! Наскреби ещё немного!»"
+                  : mId === "flug"
+                  ? "«В «Антейку» в долг не наливают. Приходи с фолларами.»"
+                  : mId === "litvin"
+                  ? "«Братан, Lit Energy элитный продукт! Не хватает фолларов!»"
+                  : mId === "bar_myt"
+                  ? "«Эй, дорогой, освежиться у бассейна — не бесплатно! Подкопи фолларов!»"
                   : "«Э, денег нету, брат! Иди фоллары собери, потом приходи, брат!»";
             }
             return;
           }
-          if (v.kind === "weapon_ak") {
+          if (v.kind === "medal") {
+            if (alreadyMedal) return;
+            if (!addInvItem({ id: v.id, name: v.name, emoji: v.emoji, kind: "medal", stackable: false, qty: 1 })) {
+              if (tajikSpeechEl) tajikSpeechEl.textContent = "«Рюкзак полный! Освободи место для награды!»";
+              return;
+            }
             state.follars -= v.price;
             try { localStorage.setItem(STORAGE_KEY, String(state.follars)); } catch (_) {}
             updateFollarsHUD(false);
-            state.player.weapon = "ak";
-            state.player.ammo = 25;
+            if (window.MurinoAudio) window.MurinoAudio.playCashRegister(audioCtx, settings.sfxVol);
+            else sfxMenuPickup();
+            if (tajikSpeechEl) tajikSpeechEl.textContent = `«Держи ${v.name}! Баффы к медалям завезём совсем скоро!»`;
+            renderTajikShop();
+            return;
+          }
+          if (v.kind === "perm_weapon") {
+            if (alreadyPermWeapon) return;
+            if (!addInvItem({ id: v.id, name: v.name, emoji: v.emoji, img: v.img, weaponType: v.weaponType, stackable: false, qty: 1 })) {
+              if (tajikSpeechEl) tajikSpeechEl.textContent = "«Инвентарь полный, брат! Освободи место!»";
+              return;
+            }
+            state.follars -= v.price;
+            try { localStorage.setItem(STORAGE_KEY, String(state.follars)); } catch (_) {}
+            updateFollarsHUD(false);
+            state.player.weapon = v.weaponType;
+            state.player.ammo = v.weaponType === "ak" ? (state.inv.ammoAk || 0) : (state.inv.ammoPm || 0);
             updateWeaponHUD();
             if (window.MurinoAudio) window.MurinoAudio.playCashRegister(audioCtx, settings.sfxVol);
-            if (tajikSpeechEl) tajikSpeechEl.textContent = "«Держи свежий АК-47 с полным рожком, боец! Только не спались комбату!»";
+            else sfxMenuPickup();
+            if (tajikSpeechEl) {
+              tajikSpeechEl.textContent =
+                v.weaponType === "ak"
+                  ? "«Держи Калашников, брат! Он навсегда твой, дон — только патроны докупай!»"
+                  : "«Держи Макаров, брат! Надёжный ствол, навсегда в инвентаре, дон!»";
+            }
+            renderTajikShop();
+            return;
+          }
+          if (v.kind === "ammo") {
+            state.follars -= v.price;
+            try { localStorage.setItem(STORAGE_KEY, String(state.follars)); } catch (_) {}
+            updateFollarsHUD(false);
+            if (v.weaponType === "ak") {
+              state.inv.ammoAk = (state.inv.ammoAk || 0) + (v.qty || 20);
+              if (state.player.weapon === "ak") state.player.ammo = state.inv.ammoAk;
+            } else {
+              state.inv.ammoPm = (state.inv.ammoPm || 0) + (v.qty || 20);
+              if (state.player.weapon === "pm") state.player.ammo = state.inv.ammoPm;
+            }
+            saveInv();
+            updateWeaponHUD();
+            if (window.MurinoAudio) window.MurinoAudio.playCashRegister(audioCtx, settings.sfxVol);
+            else sfxMenuPickup();
+            if (tajikSpeechEl) {
+              tajikSpeechEl.textContent = `«Вот тебе +${v.qty || 20} патронов (${v.weaponType === "ak" ? state.inv.ammoAk : state.inv.ammoPm} шт. всего), дон!»`;
+            }
             return;
           }
           if (v.kind === "helmet") {
@@ -2129,6 +3516,8 @@
             state.inv.helmet = "helmet";
             if (prevHelm === "bucket") {
               addInvItem({ id: "bucket", name: "Ведро на голову", stackable: false, qty: 1 });
+            } else if (prevHelm === "papakha") {
+              addInvItem({ id: "papakha", name: "Папаха", img: "assets/papakha.png", stackable: false, qty: 1 });
             }
             saveInv();
             try { localStorage.setItem(STORAGE_KEY, String(state.follars)); } catch (_) {}
@@ -2138,7 +3527,7 @@
             renderTajikShop();
             return;
           }
-          if (!addInvItem({ id: v.id, name: v.name, emoji: v.emoji, img: v.img || null, heal: v.heal, speedBuff: v.speedBuff || 0, kind: v.kind || "food", stackable: true, qty: 1 })) {
+          if (!addInvItem({ id: v.id, name: v.name, emoji: v.emoji, img: v.img || null, heal: v.heal, speedBuff: v.speedBuff || 0, nausea: v.nausea || 0, clearsNausea: Boolean(v.clearsNausea), kind: v.kind || "food", stackable: true, qty: 1 })) {
             if (tajikSpeechEl) tajikSpeechEl.textContent = `«Рюкзак полный! Освободи место в инвентаре!»`;
             return;
           }
@@ -2147,12 +3536,23 @@
           updateFollarsHUD(false);
           if (window.MurinoAudio) window.MurinoAudio.playCashRegister(audioCtx, settings.sfxVol);
           else sfxMenuPickup();
+          if (mId === "flug" && tajikPortraitEl) {
+            tajikPortraitEl.src = "assets/flug_thumb.png";
+          }
           if (tajikSpeechEl) {
             tajikSpeechEl.textContent =
               mId === "prapor"
                 ? `«Выдано со склада: ${v.name}. Приятного аппетита, боец!»`
                 : mId === "dorm"
                 ? `«Держи ${v.name}, только в коридоре не мусорь!»`
+                : mId === "tom"
+                ? `«Вот твой ${v.name}! Правда, партия немного залежалась в подсобке...»`
+                : mId === "flug"
+                ? `«Отличный выбор. Держи ${v.name}, приятного вечера в «Антейку». 👍»`
+                : mId === "litvin"
+                ? `«Держи ${v.name}! Настоящий кайф и чилл, как Литвин учил!»`
+                : mId === "bar_myt"
+                ? `«Держи прохладный ${v.name}! Идеальная свежесть прямо у бассейна Мытищ!»`
                 : `«Держи свежий ${v.name}, брат! Кушай на здоровье, брат!»`;
           }
         });
@@ -2167,6 +3567,11 @@
       buyBucketBtn.disabled = ownedBucket;
       buyBucketBtn.querySelector(".item-price").textContent = ownedBucket ? "КУПЛЕНО ✓" : "2 000 $F";
     }
+    if (buyPapakhaBtn) {
+      const ownedPapakha = state.inv.helmet === "papakha" || state.inv.items.some((it) => it.id === "papakha");
+      buyPapakhaBtn.disabled = ownedPapakha;
+      buyPapakhaBtn.querySelector(".item-price").textContent = ownedPapakha ? "КУПЛЕНО ✓" : "1 500 $F";
+    }
     if (buyKeyBtn) {
       buyKeyBtn.disabled = state.inv.hasPrioraKey;
       buyKeyBtn.querySelector(".item-price").textContent = state.inv.hasPrioraKey ? "КУПЛЕНО ✓" : "40 000 $F";
@@ -2174,25 +3579,93 @@
   }
 
   function openTajikDialog(merchantId = "rustam") {
-    if (!state.started || state.dead || state.paused || state.wizardOpen || state.invOpen) return;
+    if (!state.started || state.dead || state.paused || state.wizardOpen || state.wbOpen || state.invOpen) return;
     state.tajikOpen = true;
     state.activeMerchant = merchantId;
     state.tajikSecretUnlocked = false;
+    state.gunsmithDialogStep = 0;
+    if (gunsmithThoughtBtn) gunsmithThoughtBtn.classList.add("hidden");
+    if (closeTajikBtn) closeTajikBtn.textContent = "УЙТИ (ESC)";
+
     if (merchantId === "dorm") {
       if (tajikTagEl) tajikTagEl.textContent = "ОБЩЕЖИТИЕ №3 • БУФЕТ НА ВАХТЕ";
       if (tajikTitleEl) tajikTitleEl.textContent = "ТЁТЯ ЗИНА • «СТУДЕНТАМ СКИДКА»";
       if (tajikPortraitEl) tajikPortraitEl.src = "assets/babka_1.png";
       if (tajikSpeechEl) {
         tajikSpeechEl.textContent =
-          "«Пропуск покажи! Ладно, проходи... Горячий Доширак, сосиски в тесте и энергетики на выбор. И на кухне справа можно бесплатно отдохнуть!»";
+          "«Пропуск покажи! Ладно, проходи... Горячий Доширак, сосиски в тесте и чай с лимоном. И на кухне справа можно бесплатно отдохнуть!»";
       }
     } else if (merchantId === "prapor") {
-      if (tajikTagEl) tajikTagEl.textContent = "ВОИНСКАЯ ЧАСТЬ • ВЕЩЕВОЙ И ОРУЖЕЙНЫЙ СКЛАД";
+      if (tajikTagEl) tajikTagEl.textContent = "ВОИНСКАЯ ЧАСТЬ • ВЕЩЕВОЙ СКЛАД";
       if (tajikTitleEl) tajikTitleEl.textContent = "ПРАПОР ШМАТКО • «Ё-МОЁ!»";
       if (tajikPortraitEl) tajikPortraitEl.src = "assets/guy_2.png";
       if (tajikSpeechEl) {
         tajikSpeechEl.textContent =
-          "«Здравия желаю! На складе есть всё по бартеру за Фоллары: тушёнка ГОСТ, ИРП, стальная каска СШ-68 (-35% урона) и боезапас на АК-47!»";
+          "«Здравия желаю! На складе есть провизия и броня по бартеру за Фоллары: тушёнка ГОСТ, ИРП и стальная каска СШ-68 (-35% урона)!»";
+      }
+    } else if (merchantId === "litvin") {
+      if (tajikTagEl) tajikTagEl.textContent = "ЗАВОД LIT ENERGY • ЛАВКА ЧЕМПИОНА";
+      if (tajikTitleEl) tajikTitleEl.textContent = "ЛИТВИН • «КОРОЛЬ LIT ENERGY»";
+      if (tajikPortraitEl) tajikPortraitEl.src = "assets/litvin_p1.png";
+      if (tajikSpeechEl) {
+        tajikSpeechEl.textContent =
+          "«Красава, что одолел меня! Теперь весь ассортимент Lit Energy открыт для тебя. Баффы мощные, поэтому цены соответствующие!»";
+      }
+    } else if (merchantId === "gunsmith") {
+      if (tajikTagEl) tajikTagEl.textContent = "МУРИНО • ПОДВАЛ ОРУЖЕЙНИКА";
+      if (tajikTitleEl) tajikTitleEl.textContent = "РАМЗАН КАДЫРОВ-ДОН ОРУЖЕЙНИК";
+      if (tajikPortraitEl) tajikPortraitEl.src = "assets/gunsmith_portrait.jpg";
+      const hasPapakhaAccess = state.gunsmithUnlocked || state.inv.helmet === "papakha" || state.inv.papakhaWorn;
+      if (hasPapakhaAccess) {
+        const firstUnlock = !state.gunsmithUnlocked;
+        if (firstUnlock) {
+          state.gunsmithUnlocked = true;
+          try { localStorage.setItem(GUNSMITH_KEY, "1"); } catch (_) {}
+        }
+        if (tajikSpeechEl) {
+          tajikSpeechEl.textContent = firstUnlock
+            ? "«Наконец-то пришёл нормальный парень, а не этот чухан! Покупай, не бойся — вот мой ассортимент, дон!»"
+            : "«Салам алейкум, брат! Заходи, выбирай ствол и патроны — всё чётко, дон!»";
+        }
+      } else {
+        if (tajikSpeechEl) {
+          tajikSpeechEl.textContent =
+            "«Слышь, ты кто такой вообще?! Я с такими как ты не торгуюсь, дон! Иди отсюда, пока не огорчил.»";
+        }
+        if (gunsmithThoughtBtn) gunsmithThoughtBtn.classList.remove("hidden");
+      }
+    } else if (merchantId === "adam") {
+      if (tajikTagEl) tajikTagEl.textContent = "МУРИНО • ПОДВАЛ • ЛАВКА МЕДАЛЕЙ";
+      if (tajikTitleEl) tajikTitleEl.textContent = "АДАМ КАДЫРОВ • «МАСТЕР НАГРАД»";
+      if (tajikPortraitEl) tajikPortraitEl.src = "assets/adam_portrait.jpg";
+      if (tajikSpeechEl) {
+        tajikSpeechEl.textContent =
+          "«Салам! Я Адам Кадыров. У меня тут коллекция редких медалей и орденов — баффы к ним появятся позже, а пока можешь присмотреться или забрать в рюкзак!»";
+      }
+    } else if (merchantId === "tom") {
+      if (tajikTagEl) tajikTagEl.textContent = "КОФЕЙНЯ «АНТЕЙКУ» • СТОЙКА ШОКОЛАДА";
+      if (tajikTitleEl) tajikTitleEl.textContent = "ТОМ ПЁРЛ • ВЛАДЕЛЕЦ ШОКОЛАДНОЙ ЛАВКИ";
+      if (tajikPortraitEl) tajikPortraitEl.src = "assets/tom_portrait.jpg";
+      if (tajikSpeechEl) {
+        tajikSpeechEl.textContent =
+          "«Хе-хей! Загляни ко мне за шоколадками — лечат отменно, правда состав тут... специфический муринский, может слегка подташнивать!»";
+      }
+    } else if (merchantId === "flug") {
+      if (tajikTagEl) tajikTagEl.textContent = "КОФЕЙНЯ «АНТЕЙКУ» • СТОЙКА БАРИСТА";
+      if (tajikTitleEl) tajikTitleEl.textContent = "MR. FLUG • «ДОБРО ПОЖАЛОВАТЬ В АНТЕЙКУ»";
+      if (tajikPortraitEl) tajikPortraitEl.src = "assets/flug_idle.png";
+      if (tajikSpeechEl) {
+        tajikSpeechEl.textContent = state.litBossDefeated
+          ? "«Здравствуй. Литвин пал, так что для тебя открыто всё меню «Антейку»: чёрный крепкий кофе, человеческое мясо и кровавое вино.»"
+          : "«Здравствуй. Я Mr. Flug. Сейчас могу предложить только чёрный крепкий кофе — особое меню откроется после победы над Литвиным.»";
+      }
+    } else if (merchantId === "bar_myt") {
+      if (tajikTagEl) tajikTagEl.textContent = "МЫТИЩИ • АЭРО-БАР У БАССЕЙНА";
+      if (tajikTitleEl) tajikTitleEl.textContent = "БАРМЕН МЫТИЩ • «ЧИСТЫЙ ВАЙБ»";
+      if (tajikPortraitEl) tajikPortraitEl.src = "assets/bar_barmen_portrait.jpg";
+      if (tajikSpeechEl) {
+        tajikSpeechEl.textContent =
+          "«Салют! Добро пожаловать в Аэро-Бар у самого бассейна Мытищ! Бери ледяной коктейль в стиле Frutiger Aero — мгновенно лечит, разгоняет и снимает любую тошноту!»";
       }
     } else {
       if (tajikTagEl) tajikTagEl.textContent = "ЛАВКА В EBLANSHOP • ОВОЩИ И ФРУКТЫ";
@@ -2200,14 +3673,654 @@
       if (tajikPortraitEl) tajikPortraitEl.src = "assets/tajik_idle.png";
       if (tajikSpeechEl) {
         tajikSpeechEl.textContent =
-          "«Салам алейкум, брат! Захади, сматри, у меня всё самый свежий с грядки, брат! Дыня, агурцы, памидор, кофе и Lit Energy — бери любой, брат!»";
+          "«Салам алейкум, брат! Захади, сматри, у меня всё самый свежий с грядки, брат! Дыня, агурцы, памидор и кофе — бери любой, брат!»";
       }
     }
     if (tajikHandHotspot) {
       tajikHandHotspot.style.display = merchantId === "rustam" ? "" : "none";
     }
+    if (tajikHandHint) {
+      tajikHandHint.style.display = merchantId === "rustam" ? "" : "none";
+    }
     renderTajikShop();
     if (tajikOverlay) tajikOverlay.classList.remove("hidden");
+  }
+
+  // ===== WILDBERRIES PVZ WORK, CHUPAP NPC, QUESTS & CLUB PROGRESSION =====
+  const WB_XP_TABLE = [100, 160, 240, 340, 470, 620, 800, 1020, 1280, 1580, 1920, 2320, 2780, 3300, 3900];
+  const WB_QUEST_CD_MS = 10 * 60 * 1000;
+  let wbCdTimer = null;
+
+  function formatWbCd(ms) {
+    const sec = Math.max(0, Math.ceil(ms / 1000));
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+  }
+  const WB_PERK_LABELS = [
+    "Ур. 1: Тупые клиенты -10%",
+    "Ур. 2: Цена посылок +5%",
+    "Ур. 3: Шанс 2 посылки сразу +5%",
+    "Ур. 4: Эпическая посылка +2%",
+    "Ур. 5: Легендарная посылка +1%",
+    "Ур. 6: 2-й клиент сразу после 1-го +10%",
+    "Ур. 7: 2-й клиент сразу после 1-го +5%",
+    "Ур. 8: Шанс 2 посылки сразу +5%",
+    "Ур. 9: Тупые клиенты -5%",
+    "Ур. 10: Цена посылок +10%",
+    "Ур. 11: Принос посылки Чюпепом -7% КД",
+    "Ур. 12: Принос посылки Чюпепом -7% КД",
+    "Ур. 13: Принос посылки Чюпепом -7% КД",
+    "Ур. 14: Принос посылки Чюпепом -7% КД",
+    "Ур. 15: Принос посылки Чюпепом -7% КД",
+  ];
+
+  // Exact QR normalized boxes on wb_phone_1, wb_phone_2, wb_phone_3
+  const WB_PHONES = [
+    { src: "assets/wb_phone_1.png", x0: 0.25, y0: 0.11, x1: 0.76, y1: 0.41 },
+    { src: "assets/wb_phone_2.png", x0: 0.14, y0: 0.32, x1: 0.56, y1: 0.62 },
+    { src: "assets/wb_phone_3.png", x0: 0.33, y0: 0.22, x1: 0.56, y1: 0.50 },
+  ];
+
+  function saveWb() {
+    try { localStorage.setItem(WB_SAVE_KEY, JSON.stringify(state.wb)); } catch (_) {}
+  }
+
+  function getWbStats() {
+    const lv = state.wb.level;
+    const dumbChance = Math.max(0.05, 0.30 - (lv >= 1 ? 0.10 : 0) - (lv >= 9 ? 0.05 : 0));
+    const valueMult = 1 + (lv >= 2 ? 0.05 : 0) + (lv >= 10 ? 0.10 : 0);
+    const doubleParcelChance = (lv >= 3 ? 0.05 : 0) + (lv >= 8 ? 0.05 : 0);
+    const legendChance = 0.03 + (lv >= 5 ? 0.01 : 0);
+    const epicChance = 0.07 + (lv >= 4 ? 0.02 : 0);
+    const rareChance = 0.10;
+    const instantNextChance = (lv >= 6 ? 0.10 : 0) + (lv >= 7 ? 0.05 : 0);
+    const chupapCdMult = Math.max(0.55, 1 - 0.07 * Math.max(0, lv - 10));
+    return {
+      dumbChance,
+      valueMult,
+      doubleParcelChance,
+      rareChance,
+      epicChance,
+      legendChance,
+      instantNextChance,
+      chupapFetchSec: 2.0 * chupapCdMult,
+    };
+  }
+
+  function grantWbXp(xpGain) {
+    const wb = state.wb;
+    if (wb.level >= 15) return;
+    wb.xp += xpGain;
+    let leveled = false;
+    while (wb.level < 15) {
+      const need = WB_XP_TABLE[wb.level] || 2500;
+      if (wb.xp >= need) {
+        wb.xp -= need;
+        wb.level += 1;
+        leveled = true;
+      } else {
+        break;
+      }
+    }
+    if (wb.level >= 15) wb.xp = 0;
+    saveWb();
+    if (leveled) {
+      sfxCarHorn();
+      state.popups.push({
+        x: state.player.x,
+        y: state.player.y - 160,
+        text: `⭐ WB КЛУБ: УРОВЕНЬ ${wb.level}!`,
+        color: "#f0abfc",
+        age: 0,
+        maxAge: 2.4,
+      });
+    }
+    renderWbChupapUI();
+  }
+
+  function renderWbChupapUI() {
+    const wb = state.wb;
+    const stats = getWbStats();
+    const needXp = wb.level < 15 ? WB_XP_TABLE[wb.level] : 0;
+
+    if (wbLevelBadge) wbLevelBadge.textContent = `⭐ WB КЛУБ • Ур. ${wb.level} / 15`;
+    if (wbXpText) wbXpText.textContent = wb.level >= 15 ? "MAX УРОВЕНЬ" : `${wb.xp} / ${needXp} XP`;
+    if (wbXpFill) {
+      const pct = wb.level >= 15 ? 100 : Math.min(100, (wb.xp / Math.max(1, needXp)) * 100);
+      wbXpFill.style.width = `${pct}%`;
+    }
+    if (wbActiveBonuses) {
+      wbActiveBonuses.textContent =
+        `Тупые: ${Math.round(stats.dumbChance * 100)}% • Стоимость: x${stats.valueMult.toFixed(2)} • 2 посылки: ${Math.round(stats.doubleParcelChance * 100)}% • Принос: ${stats.chupapFetchSec.toFixed(2)}с`;
+    }
+
+    if (wbHireBtn) {
+      if (!wb.hired) {
+        wbHireBtn.textContent = "💼 УСТРОИТЬСЯ • ВЗНОС 500 $F";
+        wbHireBtn.disabled = false;
+      } else {
+        wbHireBtn.textContent = state.wbShift.active ? "📦 ИДЁТ СМЕНА..." : "💼 НАЧАТЬ СМЕНУ (РАБОТАТЬ)";
+        wbHireBtn.disabled = state.wbShift.active;
+      }
+    }
+
+    if (wbQuestsList) {
+      wbQuestsList.innerHTML = "";
+      const now = Date.now();
+      const qDefs = [
+        {
+          id: "scans",
+          title: "📦 Просканируй 20 посылок",
+          cur: wb.quests.scans,
+          target: 20,
+          xp: 32,
+          rewardF: 25,
+          done: wb.quests.doneScans,
+          cdUntil: wb.quests.cdScans || 0,
+        },
+        {
+          id: "punches",
+          title: "👊 Набей ебало 5 посетителям",
+          cur: wb.quests.punches,
+          target: 5,
+          xp: 28,
+          rewardF: 20,
+          done: wb.quests.donePunches,
+          cdUntil: wb.quests.cdPunches || 0,
+        },
+        {
+          id: "rares",
+          title: "💎 Просканируй дорогую посылку",
+          cur: wb.quests.rares,
+          target: 1,
+          xp: 22,
+          rewardF: 15,
+          done: wb.quests.doneRares,
+          cdUntil: wb.quests.cdRares || 0,
+        },
+      ];
+
+      for (const q of qDefs) {
+        const cdLeft = Math.max(0, q.cdUntil - now);
+        const onCd = cdLeft > 0;
+        const ready = !onCd && q.cur >= q.target;
+        const card = document.createElement("div");
+        card.className = "wb-quest-card";
+        card.innerHTML = `
+          <div class="wb-quest-title">${q.title}</div>
+          <div class="wb-quest-meta">${onCd ? `⏱️ КД после награды: ${formatWbCd(cdLeft)}` : `Прогресс: ${Math.min(q.cur, q.target)} / ${q.target}`} • Выполнено: ${q.done}</div>
+          <div class="wb-quest-meta">Награда: +${q.xp} XP и +${q.rewardF} $F</div>
+        `;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `wb-quest-btn${ready ? " ready" : ""}`;
+        btn.textContent = onCd
+          ? `⏳ КД ${formatWbCd(cdLeft)}`
+          : ready
+          ? "ЗАБРАТЬ НАГРАДУ!"
+          : `В ПРОЦЕССЕ (${Math.min(q.cur, q.target)}/${q.target})`;
+        btn.disabled = !ready;
+        btn.addEventListener("click", () => {
+          const clickNow = Date.now();
+          if (q.id === "scans" && wb.quests.scans >= 20 && clickNow >= (wb.quests.cdScans || 0)) {
+            wb.quests.scans = 0;
+            wb.quests.doneScans += 1;
+            wb.quests.cdScans = clickNow + WB_QUEST_CD_MS;
+          } else if (q.id === "punches" && wb.quests.punches >= 5 && clickNow >= (wb.quests.cdPunches || 0)) {
+            wb.quests.punches = 0;
+            wb.quests.donePunches += 1;
+            wb.quests.cdPunches = clickNow + WB_QUEST_CD_MS;
+          } else if (q.id === "rares" && wb.quests.rares >= 1 && clickNow >= (wb.quests.cdRares || 0)) {
+            wb.quests.rares = 0;
+            wb.quests.doneRares += 1;
+            wb.quests.cdRares = clickNow + WB_QUEST_CD_MS;
+          } else {
+            return;
+          }
+          state.follars += q.rewardF;
+          try { localStorage.setItem(STORAGE_KEY, String(state.follars)); } catch (_) {}
+          updateFollarsHUD(true);
+          sfxBillPickup();
+          grantWbXp(q.xp);
+          saveWb();
+          renderWbChupapUI();
+        });
+        card.appendChild(btn);
+        wbQuestsList.appendChild(card);
+      }
+    }
+
+    if (wbPerksGrid) {
+      wbPerksGrid.innerHTML = "";
+      for (let i = 0; i < WB_PERK_LABELS.length; i++) {
+        const div = document.createElement("div");
+        const unlocked = wb.level >= i + 1;
+        div.className = `wb-perk-item ${unlocked ? "unlocked" : "locked"}`;
+        div.textContent = `${unlocked ? "✅" : "🔒"} ${WB_PERK_LABELS[i]}`;
+        wbPerksGrid.appendChild(div);
+      }
+    }
+  }
+
+  function openWbChupapDialog(isFirstIntro = false) {
+    if (!state.started || state.dead || state.paused || state.wizardOpen || state.tajikOpen || state.invOpen || state.wbShift.active) return;
+    state.wbOpen = true;
+    state.wb.introSeen = true;
+    saveWb();
+    if (wbChupapSpeech) {
+      wbChupapSpeech.textContent = isFirstIntro
+        ? "«Здарова! Я Чюпеп Богданович — тут и начальник, и работник ПВЗ. У нас можно устроиться работать за стойкой (взнос 500 фолларов без паспорта и медкнижки) или забрать посылку, когда появится телефон для заказов!»"
+        : state.wb.hired
+        ? "«Ну чё, готов выйти на смену? Вставай за стойку, сканируй QR сверху вниз — тупых с чёрным экраном сразу вырубай!»"
+        : "«Паспорта и медкнижки у тебя нет, так что для работы неси 500 фолларов взнос. Зато потом смены — золотое дно!»";
+    }
+    renderWbChupapUI();
+    if (wbChupapOverlay) wbChupapOverlay.classList.remove("hidden");
+    if (wbCdTimer) clearInterval(wbCdTimer);
+    wbCdTimer = setInterval(() => {
+      if (state.wbOpen) renderWbChupapUI();
+    }, 1000);
+  }
+
+  function closeWbChupapDialog() {
+    state.wbOpen = false;
+    if (wbCdTimer) {
+      clearInterval(wbCdTimer);
+      wbCdTimer = null;
+    }
+    if (wbChupapOverlay) wbChupapOverlay.classList.add("hidden");
+  }
+
+  function layoutWbQrHotspot() {
+    if (!wbPhoneStage || !wbPhoneImg || !wbQrBox) return;
+    const sh = state.wbShift;
+    if (sh.isDumb) {
+      wbQrBox.classList.add("hidden");
+      return;
+    }
+    const cfg = WB_PHONES[sh.phoneIdx] || WB_PHONES[0];
+    const stageRect = wbPhoneStage.getBoundingClientRect();
+    const imgRect = wbPhoneImg.getBoundingClientRect();
+    if (stageRect.width < 10 || imgRect.width < 10) return;
+    const ox = imgRect.left - stageRect.left;
+    const oy = imgRect.top - stageRect.top;
+    wbQrBox.classList.remove("hidden");
+    wbQrBox.style.left = `${ox + imgRect.width * cfg.x0}px`;
+    wbQrBox.style.top = `${oy + imgRect.height * cfg.y0}px`;
+    wbQrBox.style.width = `${imgRect.width * (cfg.x1 - cfg.x0)}px`;
+    wbQrBox.style.height = `${imgRect.height * (cfg.y1 - cfg.y0)}px`;
+  }
+
+  function updateWbShiftHUD() {
+    if (!wbShiftHud) return;
+    const sh = state.wbShift;
+    const show = state.zoneId === "wb_pvz" && sh.active && !sh.raidActive;
+    wbShiftHud.classList.toggle("hidden", !show);
+    if (show && wbShiftInfo) {
+      wbShiftInfo.textContent = `💼 Сотрудник WB (Ур. ${state.wb.level}/15) • За смену: +${sh.earned} $F`;
+    }
+    syncQuickHotbarHUD();
+  }
+
+  function makeWbRandomVisitor(forceGuy = false) {
+    const pool = forceGuy
+      ? [
+          { kind: "guy", idx: 0, name: "Парень в кепке (у Приоры)" },
+          { kind: "guy", idx: 1, name: "Парень с молотком" },
+          { kind: "guy", idx: 2, name: "Парень с Калашом" },
+        ]
+      : [
+          { kind: "babka", idx: 0, name: "Бабка с 1-й скамейки" },
+          { kind: "babka", idx: 1, name: "Злая Бабка" },
+          { kind: "babka", idx: 2, name: "Бабка из Двора" },
+          { kind: "babka", idx: 3, name: "Бабка с площадки" },
+          { kind: "babka", idx: 4, name: "Бабка из Мытищ" },
+          { kind: "guy", idx: 0, name: "Парень у Приоры" },
+          { kind: "guy", idx: 1, name: "Браток у Приоры" },
+          { kind: "guy", idx: 2, name: "Парень с АК у Приоры" },
+          { kind: "tajik", idx: 0, name: "Рустам (EblanShop)" },
+          { kind: "wizard", idx: 0, name: "Дед-Маг Мурино" },
+        ];
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    return {
+      ...pick,
+      x: 966,
+      y: 524,
+      targetX: 645,
+      state: "entering", // entering | waiting | leaving | ko
+      koTimer: 0,
+      koVx: 0,
+      koVy: 0,
+      koAngle: 0,
+      facingX: -1,
+    };
+  }
+
+  function openWbMinigameForClient() {
+    const sh = state.wbShift;
+    const cl = sh.client;
+    if (!cl || !wbMinigame) return;
+    sh.fetching = false;
+    sh.fetchTimer = 0;
+    sh.parcelResultTimer = 0;
+    sh.scanProgress = 0;
+    sh.scanArmed = false;
+    sh.lastScanY = null;
+    if (wbParcelResult) wbParcelResult.classList.add("hidden");
+    if (wbScanFill) wbScanFill.style.width = "0%";
+    if (wbScanPct) wbScanPct.textContent = "0%";
+    if (wbScanLaser) wbScanLaser.classList.add("hidden");
+
+    if (sh.isDumb) {
+      if (wbClientName) wbClientName.textContent = `${cl.name} (ТУПОЙ КЛИЕНТ)`;
+      if (wbClientSay) wbClientSay.textContent = "«Ээ братан вот код отсканируй, у меня всё открыто!»";
+      if (wbPhoneImg) wbPhoneImg.src = "assets/wb_phone_off.png";
+      if (wbScanHint) wbScanHint.textContent = "Телефон выключен! Жми «НАБИТЬ ЕБАЛО» справа!";
+      if (wbPunchClientBtn) wbPunchClientBtn.classList.remove("hidden");
+      if (wbQrBox) wbQrBox.classList.add("hidden");
+    } else {
+      const pCfg = WB_PHONES[sh.phoneIdx] || WB_PHONES[0];
+      if (wbClientName) wbClientName.textContent = cl.name;
+      if (wbClientSay) {
+        wbClientSay.textContent =
+          sh.parcelsLeft > 1
+            ? `«Здравствуйте, у меня ${sh.parcelsLeft} посылки по этому коду!»`
+            : "«Здравствуйте, вот мой QR-код на выдачу.»";
+      }
+      if (wbPhoneImg) {
+        wbPhoneImg.src = pCfg.src;
+        wbPhoneImg.onload = () => layoutWbQrHotspot();
+      }
+      if (wbScanHint) wbScanHint.textContent = "Зажми сканер и проведи СВЕРХУ ВНИЗ по QR-коду!";
+      if (wbPunchClientBtn) wbPunchClientBtn.classList.add("hidden");
+    }
+    if (wbScannerImg) {
+      wbScannerImg.style.left = "78%";
+      wbScannerImg.style.top = "20%";
+    }
+    wbMinigame.classList.remove("hidden");
+    requestAnimationFrame(() => layoutWbQrHotspot());
+  }
+
+  function spawnNextWbClient(instant = false) {
+    const sh = state.wbShift;
+    if (!sh.active || state.zoneId !== "wb_pvz") return;
+
+    // 5% chance after serving >=1 client: 3 armed guys raid the PVZ to steal parcel for free!
+    if (sh.clientsServed > 0 && Math.random() < 0.05) {
+      sh.raidActive = true;
+      sh.client = null;
+      if (wbMinigame) wbMinigame.classList.add("hidden");
+      const zone = ZONES.wb_pvz;
+      zone.guys = [
+        makeGuy(0, 935, 480, "pm", 10),
+        makeGuy(1, 985, 530, "hammer", 12),
+        makeGuy(2, 1040, 575, "ak", 12),
+      ];
+      for (const g of zone.guys) g.aggro = true;
+      state.player.x = 795;
+      state.player.y = 520;
+      updateWbShiftHUD();
+      sfxCarHorn();
+      showZoneBanner("🚨 НАЛЁТ НА ПВЗ! 3 ПАРНЯ ХОТЯТ ОТЖАТЬ ПОСЫЛКУ БЕСПЛАТНО!");
+      return;
+    }
+
+    const stats = getWbStats();
+    sh.isDumb = Math.random() < stats.dumbChance;
+    sh.phoneIdx = Math.floor(Math.random() * WB_PHONES.length);
+    sh.parcelsLeft = Math.random() < stats.doubleParcelChance ? 2 : 1;
+    // Prefer Prior-style guy or any random visitor for dumb clients
+    sh.client = makeWbRandomVisitor(sh.isDumb && Math.random() < 0.65);
+    sh.waitTimer = instant ? 0 : 0.25;
+  }
+
+  function rollWbParcelReward() {
+    const stats = getWbStats();
+    const r = Math.random();
+    let tier, baseGold, baseXp, color;
+    if (r < stats.legendChance) {
+      tier = "🟡 ЛЕГЕНДАРНАЯ ПОСЫЛКА!";
+      baseGold = 200;
+      baseXp = 16;
+      color = "#fde047";
+    } else if (r < stats.legendChance + stats.epicChance) {
+      tier = "🟣 ЭПИЧЕСКАЯ ПОСЫЛКА!";
+      baseGold = 60;
+      baseXp = 6;
+      color = "#e879f9";
+    } else if (r < stats.legendChance + stats.epicChance + stats.rareChance) {
+      tier = "🔵 РЕДКАЯ ПОСЫЛКА!";
+      baseGold = 20;
+      baseXp = 2;
+      color = "#38bdf8";
+    } else {
+      tier = "📦 Обычная посылка";
+      baseGold = 5 + Math.floor(Math.random() * 6); // 5..10 $F
+      baseXp = 0; // Experience ONLY for Rare+ parcels!
+      color = "#bbf7d0";
+    }
+    const gold = Math.max(1, Math.round(baseGold * stats.valueMult));
+    return { tier, gold, xp: baseXp, color, isExpensive: baseGold >= 20 };
+  }
+
+  function punchDumbWbClient() {
+    const sh = state.wbShift;
+    if (!sh.active || !sh.isDumb || !sh.client || sh.client.state !== "waiting") return;
+    playPunchNaSound();
+    sfxBite();
+    state.shakeTimer = 0.28;
+    state.shakePower = 10;
+    sh.client.state = "ko";
+    sh.client.koTimer = 0.85;
+    sh.client.koVx = 560;
+    sh.client.koVy = -190;
+    sh.client.koAngle = 0;
+
+    state.follars += 5;
+    sh.earned += 5;
+    sh.clientsServed += 1;
+    try { localStorage.setItem(STORAGE_KEY, String(state.follars)); } catch (_) {}
+    updateFollarsHUD(true);
+    if (Date.now() >= (state.wb.quests.cdPunches || 0)) {
+      state.wb.quests.punches += 1;
+    }
+    saveWb();
+
+    state.popups.push({
+      x: sh.client.x,
+      y: sh.client.y - 110,
+      text: "👊 +5 $F (ВЫРУБИЛ С УДАРА!)",
+      color: "#fca5a5",
+      age: 0,
+      maxAge: 1.3,
+    });
+    if (wbMinigame) wbMinigame.classList.add("hidden");
+    updateWbShiftHUD();
+
+    const stats = getWbStats();
+    sh.waitTimer = Math.random() < stats.instantNextChance ? 0.05 : 0.8;
+  }
+
+  function startWbShift() {
+    if (!state.wb.hired) {
+      if (state.follars < 500) {
+        if (wbChupapSpeech) wbChupapSpeech.textContent = "«Брат, без паспорта и медкнижки нужен взнос 500 фолларов! Поднабей бабок во дворе и приходи!»";
+        return;
+      }
+      state.follars -= 500;
+      state.wb.hired = true;
+      saveWb();
+      try { localStorage.setItem(STORAGE_KEY, String(state.follars)); } catch (_) {}
+      updateFollarsHUD(false);
+      sfxBillPickup();
+    }
+
+    closeWbChupapDialog();
+    const sh = state.wbShift;
+    sh.active = true;
+    sh.earned = 0;
+    sh.clientsServed = 0;
+    sh.raidActive = false;
+    sh.fetching = false;
+    sh.parcelResultTimer = 0;
+    sh.client = null;
+    ZONES.wb_pvz.guys = [];
+    state.player.x = 645;
+    state.player.y = 456;
+    state.player.facingX = 1;
+    state.player.facingY = 0;
+    state.popups.push({
+      x: state.player.x,
+      y: state.player.y - 125,
+      text: "💼 СМЕНА НАЧАЛАСЬ • СОТРУДНИК WB",
+      color: "#f0abfc",
+      age: 0,
+      maxAge: 1.8,
+    });
+    updateWbShiftHUD();
+    spawnNextWbClient(true);
+  }
+
+  function endWbShift(silent = false) {
+    const sh = state.wbShift;
+    if (!sh.active && wbMinigame?.classList.contains("hidden")) return;
+    sh.active = false;
+    sh.raidActive = false;
+    sh.fetching = false;
+    sh.client = null;
+    sh.waitTimer = 0;
+    ZONES.wb_pvz.guys = [];
+    if (wbShiftHud) wbShiftHud.classList.add("hidden");
+    if (wbMinigame) wbMinigame.classList.add("hidden");
+    if (state.zoneId === "wb_pvz" && !silent) {
+      state.player.x = 915;
+      state.player.y = 515;
+      showZoneBanner(`СМЕНА ОКОНЧЕНА • ЗАРАБОТАНО +${sh.earned} $F`);
+    }
+  }
+
+  function updateWbShift(dt) {
+    const sh = state.wbShift;
+    if (!sh.active || state.zoneId !== "wb_pvz") return;
+
+    // 5% raid: 3 armed guys burst into PVZ demanding free parcels
+    if (sh.raidActive) {
+      const zone = ZONES.wb_pvz;
+      if (zone.guys.length > 0 && zone.guys.every((g) => g.hp <= 0 && g.koTimer <= 0)) {
+        sh.raidActive = false;
+        zone.guys = [];
+        state.follars += 20;
+        sh.earned += 20;
+        try { localStorage.setItem(STORAGE_KEY, String(state.follars)); } catch (_) {}
+        updateFollarsHUD(true);
+        sfxBillPickup();
+        grantWbXp(12);
+        saveWb();
+        state.player.x = 645;
+        state.player.y = 456;
+        state.player.facingX = 1;
+        state.player.facingY = 0;
+        state.popups.push({
+          x: state.player.x,
+          y: state.player.y - 135,
+          text: "🛡️ +20 $F ПРЕМИЯ • +12 XP WB КЛУБ!",
+          color: "#fde047",
+          age: 0,
+          maxAge: 2.0,
+        });
+        showZoneBanner("ЧЮПЕП: «КРАСАВА! ДЕРЖИ 20 $F ПРЕМИИ И ОПЫТ WB КЛУБА!»");
+        updateWbShiftHUD();
+        sh.waitTimer = 0.85;
+      }
+      return;
+    }
+
+    if (!sh.client) {
+      sh.waitTimer -= dt;
+      if (sh.waitTimer <= 0) {
+        spawnNextWbClient(false);
+      }
+      return;
+    }
+
+    const cl = sh.client;
+    if (cl.state === "entering") {
+      cl.facingX = -1;
+      cl.x = Math.max(cl.targetX, cl.x - 320 * dt);
+      if (cl.x <= cl.targetX) {
+        cl.x = cl.targetX;
+        cl.state = "waiting";
+        openWbMinigameForClient();
+      }
+    } else if (cl.state === "waiting") {
+      if (sh.fetching) {
+        sh.fetchTimer = Math.max(0, sh.fetchTimer - dt);
+        if (sh.fetchTimer <= 0) {
+          sh.fetching = false;
+          const rew = rollWbParcelReward();
+          state.follars += rew.gold;
+          sh.earned += rew.gold;
+          try { localStorage.setItem(STORAGE_KEY, String(state.follars)); } catch (_) {}
+          updateFollarsHUD(true);
+          sfxBillPickup();
+          const now = Date.now();
+          if (now >= (state.wb.quests.cdScans || 0)) state.wb.quests.scans += 1;
+          if (rew.isExpensive && now >= (state.wb.quests.cdRares || 0)) state.wb.quests.rares += 1;
+          if (rew.xp > 0) grantWbXp(rew.xp);
+          else saveWb();
+          updateWbShiftHUD();
+
+          const xpSuffix = rew.xp > 0 ? ` • +${rew.xp} XP` : "";
+          state.popups.push({
+            x: 645,
+            y: 300,
+            text: `${rew.tier} +${rew.gold} $F${xpSuffix}`,
+            color: rew.color,
+            age: 0,
+            maxAge: 1.5,
+          });
+          sh.parcelsLeft = Math.max(0, (sh.parcelsLeft || 1) - 1);
+          sh.parcelResultTimer = 0.55;
+        }
+      } else if (sh.parcelResultTimer > 0) {
+        sh.parcelResultTimer -= dt;
+        if (sh.parcelResultTimer <= 0) {
+          if (sh.parcelsLeft > 0) {
+            openWbMinigameForClient();
+            if (wbClientSay) wbClientSay.textContent = "«А вот второй QR-код на вторую посылку!»";
+            if (wbScanHint) wbScanHint.textContent = "Отсканируй 2-ю посылку СВЕРХУ ВНИЗ!";
+          } else {
+            sh.clientsServed += 1;
+            if (wbMinigame) wbMinigame.classList.add("hidden");
+            cl.state = "leaving";
+            cl.facingX = 1;
+          }
+        }
+      }
+    } else if (cl.state === "leaving") {
+      cl.facingX = 1;
+      cl.x += 340 * dt;
+      if (cl.x >= 966) {
+        sh.client = null;
+        const stats = getWbStats();
+        if (Math.random() < stats.instantNextChance) {
+          spawnNextWbClient(true);
+        } else {
+          sh.waitTimer = 0.75;
+        }
+      }
+    } else if (cl.state === "ko") {
+      cl.koTimer -= dt;
+      cl.x += cl.koVx * dt;
+      cl.y += cl.koVy * dt;
+      cl.koVy += 480 * dt;
+      cl.koAngle += 9 * dt;
+      if (cl.koTimer <= 0 || cl.x > 1360) {
+        sh.client = null;
+      }
+    }
   }
 
   function closeTajikDialog() {
@@ -2216,14 +4329,53 @@
   }
 
   function triggerDoorInteract() {
-    if (!state.started || state.dead || state.paused || state.wizardOpen || state.tajikOpen || state.invOpen || state.transition.active || !state.nearDoor) return;
+    if (!state.started || state.dead || state.paused || state.wizardOpen || state.teleportOpen || state.tajikOpen || state.wbOpen || state.invOpen || state.range.open || state.casino.open || state.myt.dialogOpen || state.wbShift.active || state.transition.active || !state.nearDoor) return;
     const d = state.nearDoor;
     if (d.action === "talk_wizard") {
       openWizardDialog();
     } else if (d.action === "talk_tajik") {
       openTajikDialog("rustam");
+    } else if (d.action === "talk_chupap") {
+      openWbChupapDialog(false);
     } else if (d.action === "talk_merchant") {
       openTajikDialog(d.merchantId || "rustam");
+    } else if (d.action === "talk_fog_host") {
+      const lines = [
+        "«Крути слот справа, нищий — x100 сам себя не выбьет!»",
+        "«Выпадет 3 Фога — сотку с тебя спишу без сдачи!»",
+        "«Бананы x1.5, Сливы x2, Виноград x3… но мой пиджак стоит дороже всего Мурино»",
+        "«1 Фог на барабане — и всё, приехали. Тяни рычаг!»",
+      ];
+      const msg = lines[state.casino.fogHostSpeechIdx % lines.length];
+      state.casino.fogHostSpeechIdx += 1;
+      state.popups.push({ x: 480, y: 270, text: msg, color: "#fca5a5", age: 0, maxAge: 2.8 });
+    } else if (d.action === "open_casino") {
+      openCasinoSlot();
+    } else if (d.action === "talk_big_myt") {
+      openBigMytDialog();
+    } else if (d.action === "talk_cloud_entity") {
+      openCloudEntityDialog();
+    } else if (d.action === "talk_artur") {
+      openArturDialog();
+    } else if (d.action === "talk_giga_myt") {
+      openGigaMytDialog();
+    } else if (d.action === "talk_moydodyr") {
+      openMoyDodyrDialog();
+    } else if (d.action === "use_laundry_tub") {
+      useLaundryTub(d.tubIdx);
+    } else if (d.action === "talk_border_mytya") {
+      openBorderMytyaDialog();
+    } else if (d.action === "toggle_myt_boombox") {
+      state.myt.boomboxMuted = !state.myt.boomboxMuted;
+      syncMurinoTheme();
+      if (window.MurinoAudio) window.MurinoAudio.playBubblePop(audioCtx, settings.sfxVol);
+      state.popups.push({
+        x: d.x, y: d.y - 95,
+        text: state.myt.boomboxMuted ? "🔇 МУЗЫКА НА ПАУЗЕ" : "🎵 МУЗЫКА МЫТИЩ ВКЛ!",
+        color: "#7dd3fc", age: 0, maxAge: 1.8,
+      });
+    } else if (d.action === "pickup_capsule") {
+      collectMytCapsule(d.pickupRef);
     } else if (d.action === "toggle_priora") {
       if (!state.inv.hasPrioraKey) {
         state.popups.push({ x: state.player.x, y: state.player.y - 125, text: "🔒 НУЖЕН КЛЮЧ ОТ ПРИОРЫ!", color: "#f87171", age: 0, maxAge: 1.2 });
@@ -2267,7 +4419,7 @@
     } else if (d.targetZone) {
       const ds =
         d.doorSound ||
-        (d.targetZone === "eblan_shop" || state.zoneId === "eblan_shop"
+        (d.targetZone === "eblan_shop" || state.zoneId === "eblan_shop" || d.targetZone === "wb_pvz" || state.zoneId === "wb_pvz"
           ? "shop"
           : d.targetZone === "lit_arena" || state.zoneId === "lit_arena" || d.targetZone === "army_barracks" || state.zoneId === "army_barracks"
           ? "heavy"
@@ -2278,12 +4430,225 @@
     }
   }
 
+  function triggerStartMenuIntro() {
+    if (!startOverlay) return;
+    startOverlay.classList.remove("start-leaving");
+    startOverlay.classList.remove("start-intro");
+    void startOverlay.offsetWidth;
+    startOverlay.classList.add("start-intro");
+    if (typeof startLogoBounds !== "undefined") {
+      startLogoBounds.dirty = true;
+    }
+  }
+
+  function updateStartCoopHint() {
+    if (!startCoopStatus) return;
+    startCoopStatus.classList.remove("warn");
+    const srv = serverUrlInput ? serverUrlInput.value.trim() : "";
+    startCoopStatus.textContent = srv
+      ? `🌐 Сервер друга: ${srv.slice(0, 42)}${srv.length > 42 ? "…" : ""}`
+      : "Готов к входу • Локация: Мурино";
+  }
+
   playBtn.addEventListener("click", startGame);
+  if (joinFriendBtn) {
+    joinFriendBtn.addEventListener("click", () => {
+      unlockAudio();
+      const srv = serverUrlInput ? serverUrlInput.value.trim() : "";
+      if (!srv) {
+        if (serverUrlInput) {
+          serverUrlInput.classList.add("input-warn");
+          serverUrlInput.focus();
+          setTimeout(() => serverUrlInput.classList.remove("input-warn"), 1600);
+        }
+        if (startCoopStatus) {
+          startCoopStatus.classList.add("warn");
+          startCoopStatus.textContent = "⚠️ Вставь ссылку или код друга в поле выше!";
+        }
+        return;
+      }
+      if (startCoopStatus) {
+        startCoopStatus.classList.remove("warn");
+        startCoopStatus.textContent = "⏳ Подключение к другу и вход в Мурино...";
+      }
+      startGame();
+    });
+  }
+  if (serverUrlInput) {
+    serverUrlInput.addEventListener("input", () => {
+      serverUrlInput.classList.remove("input-warn");
+      updateStartCoopHint();
+    });
+    serverUrlInput.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter") {
+        ev.preventDefault();
+        startGame();
+      }
+    });
+  }
+  if (playerNameInput) {
+    playerNameInput.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter") {
+        ev.preventDefault();
+        startGame();
+      }
+    });
+  }
+  if (startMusicBtn) {
+    startMusicBtn.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      unlockAudio();
+      if (menuAudioWaitingGesture && !settings.bgmMuted) {
+        menuAudioWaitingGesture = false;
+        syncMurinoTheme();
+        syncBgmButton();
+        return;
+      }
+      settings.bgmMuted = !settings.bgmMuted;
+      saveSettings();
+      syncBgmButton();
+      syncLitvinAudioVolume();
+    });
+  }
+  let redeemedPromoCodes = [];
+  try {
+    const rawPromos = localStorage.getItem(PROMO_CODES_KEY);
+    if (rawPromos) {
+      const parsedPromos = JSON.parse(rawPromos);
+      if (Array.isArray(parsedPromos)) redeemedPromoCodes = parsedPromos;
+    }
+  } catch (_) {}
+
+  function saveRedeemedPromoCodes() {
+    try {
+      localStorage.setItem(PROMO_CODES_KEY, JSON.stringify(redeemedPromoCodes));
+    } catch (_) {}
+  }
+
+  function renderPromoHistory() {
+    if (!promoHistoryList) return;
+    if (!redeemedPromoCodes.length) {
+      promoHistoryList.textContent = "Пока нет активированных кодов";
+      return;
+    }
+    promoHistoryList.innerHTML = redeemedPromoCodes
+      .map((code) => {
+        const entry = PROMO_CODES[code];
+        const bonus = entry ? entry.label : "Активирован";
+        return `<div>✅ <b>${code}</b> — ${bonus}</div>`;
+      })
+      .join("");
+  }
+
+  function setPauseTab(tabName) {
+    const isCodes = tabName === "codes";
+    if (tabBtnSettings) {
+      tabBtnSettings.classList.toggle("active", !isCodes);
+      tabBtnSettings.setAttribute("aria-selected", String(!isCodes));
+    }
+    if (tabBtnCodes) {
+      tabBtnCodes.classList.toggle("active", isCodes);
+      tabBtnCodes.setAttribute("aria-selected", String(isCodes));
+    }
+    if (tabPanelSettings) tabPanelSettings.classList.toggle("hidden", isCodes);
+    if (tabPanelCodes) tabPanelCodes.classList.toggle("hidden", !isCodes);
+    if (isCodes) {
+      renderPromoHistory();
+      if (promoStatusMsg) {
+        promoStatusMsg.textContent = "";
+        promoStatusMsg.className = "promo-status-msg";
+      }
+      if (promoCodeInput) setTimeout(() => promoCodeInput.focus(), 20);
+    }
+  }
+
+  function redeemPromoCode() {
+    if (!promoCodeInput) return;
+    const code = promoCodeInput.value.trim().toUpperCase();
+    if (!code) {
+      if (promoStatusMsg) {
+        promoStatusMsg.textContent = "⚠️ Введи промокод!";
+        promoStatusMsg.className = "promo-status-msg err";
+      }
+      return;
+    }
+    const reward = PROMO_CODES[code];
+    if (!reward) {
+      if (promoStatusMsg) {
+        promoStatusMsg.textContent = "❌ Неверный или несуществующий код!";
+        promoStatusMsg.className = "promo-status-msg err";
+      }
+      return;
+    }
+    if (redeemedPromoCodes.includes(code)) {
+      if (promoStatusMsg) {
+        promoStatusMsg.textContent = `⚠️ Код ${code} уже был активирован!`;
+        promoStatusMsg.className = "promo-status-msg err";
+      }
+      return;
+    }
+
+    redeemedPromoCodes.push(code);
+    saveRedeemedPromoCodes();
+    if (reward.follars) {
+      state.follars += reward.follars;
+      try { localStorage.setItem(STORAGE_KEY, String(state.follars)); } catch (_) {}
+      updateFollarsHUD(true);
+      state.popups.push({
+        x: state.player.x,
+        y: state.player.y - 135,
+        text: `🎁 КОД ${code}: ${reward.label}!`,
+        color: "#6ee7b7",
+        age: 0,
+        maxAge: 2.5,
+      });
+    }
+    if (window.MurinoAudio) window.MurinoAudio.playCashRegister(audioCtx, settings.sfxVol);
+    else sfxMenuPickup();
+    promoCodeInput.value = "";
+    renderPromoHistory();
+    if (promoStatusMsg) {
+      promoStatusMsg.textContent = `🎉 Код ${code} активирован! Начислено ${reward.label}!`;
+      promoStatusMsg.className = "promo-status-msg ok";
+    }
+  }
+
+  renderPromoHistory();
+
+  if (tabBtnSettings) tabBtnSettings.addEventListener("click", () => setPauseTab("settings"));
+  if (tabBtnCodes) tabBtnCodes.addEventListener("click", () => setPauseTab("codes"));
+  if (promoRedeemBtn) promoRedeemBtn.addEventListener("click", redeemPromoCode);
+  if (promoCodeInput) {
+    promoCodeInput.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter") {
+        ev.preventDefault();
+        redeemPromoCode();
+      }
+    });
+  }
+
   retryBtn.addEventListener("click", retryGame);
   if (pauseBtn) {
     pauseBtn.addEventListener("click", () => {
       unlockAudio();
-      if (state.started && !state.dead) setPaused(!state.paused);
+      if (state.started && !state.dead) {
+        if (!state.paused) setPauseTab("settings");
+        setPaused(!state.paused);
+      }
+    });
+  }
+  if (promoBtn) {
+    promoBtn.addEventListener("click", () => {
+      unlockAudio();
+      if (!state.started || state.dead) return;
+      if (!state.paused) {
+        setPaused(true);
+        setPauseTab("codes");
+      } else if (tabPanelCodes && tabPanelCodes.classList.contains("hidden")) {
+        setPauseTab("codes");
+      } else {
+        setPaused(false);
+      }
     });
   }
   if (resumeBtn) {
@@ -2303,9 +4668,12 @@
         window.MurinoAudio.stopFactoryAmbience();
         window.MurinoAudio.stopStreetAmbience();
         window.MurinoAudio.stopShopAmbience();
+        window.MurinoAudio.stopMytishchiMusic();
       }
       if (window.MurinoEffects) window.MurinoEffects.clearAll();
       state.started = false;
+      endWbShift(true);
+      closeWbChupapDialog();
       state.zoneId = "yard1";
       state.litBoss = null;
       state.player.x = 200;
@@ -2313,7 +4681,36 @@
       state.player.hp = state.player.maxHp;
       updateHpHUD();
       updateBossHUD();
+      syncQuickHotbarHUD();
+      syncChistolovHUD();
+      stopPomylsyaVideo();
       startOverlay.classList.remove("hidden");
+      triggerStartMenuIntro();
+      updateStartCoopHint();
+      syncMurinoTheme();
+    });
+  }
+  if (bgmBtn) {
+    bgmBtn.addEventListener("click", () => {
+      unlockAudio();
+      settings.bgmMuted = !settings.bgmMuted;
+      saveSettings();
+      syncBgmButton();
+      syncLitvinAudioVolume();
+      if (state.zoneId === "shops_plaza" && ZONES.shops_plaza.priora) {
+        updatePrioraMusicVolume(Math.abs(state.player.x - ZONES.shops_plaza.priora.x));
+      }
+    });
+  }
+  if (quickHotbarHud) {
+    quickHotbarHud.querySelectorAll("[data-qslot]").forEach((btn) => {
+      btn.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        unlockAudio();
+        const s = Number(btn.getAttribute("data-qslot"));
+        useQuickSlot(s);
+      });
     });
   }
   if (bossDialogNext) bossDialogNext.addEventListener("click", advanceBossDialog);
@@ -2368,9 +4765,126 @@
       summonBratva();
     });
   }
+  if (skillTeleportBtn) {
+    skillTeleportBtn.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      unlockAudio();
+      openTeleportDialog();
+    });
+  }
   if (buyBratvaBtn) buyBratvaBtn.addEventListener("click", buyBratvaSkill);
+  if (buyTeleportBtn) buyTeleportBtn.addEventListener("click", buyTeleportSkill);
   if (closeWizardBtn) closeWizardBtn.addEventListener("click", closeWizardDialog);
+  if (closeTeleportBtn) closeTeleportBtn.addEventListener("click", closeTeleportDialog);
   if (closeTajikBtn) closeTajikBtn.addEventListener("click", closeTajikDialog);
+  if (wbHireBtn) wbHireBtn.addEventListener("click", startWbShift);
+  if (wbPickupBtn) {
+    wbPickupBtn.addEventListener("click", () => {
+      sfxBillPickup();
+      if (wbChupapSpeech) {
+        wbChupapSpeech.textContent = "«Твоих заказов пока не поступало — скоро завезут мобилу, с которой можно будет заказать любой товар прямо сюда!»";
+      }
+    });
+  }
+  if (wbCloseBtn) wbCloseBtn.addEventListener("click", closeWbChupapDialog);
+  if (wbEndShiftBtn) wbEndShiftBtn.addEventListener("click", () => endWbShift(false));
+  if (wbPunchClientBtn) wbPunchClientBtn.addEventListener("click", punchDumbWbClient);
+
+  if (wbPhoneStage) {
+    const handleScannerPointer = (e, isDown) => {
+      const sh = state.wbShift;
+      if (!sh.active || sh.isDumb || sh.fetching || sh.parcelResultTimer > 0) return;
+      const stageRect = wbPhoneStage.getBoundingClientRect();
+      const px = Math.max(0, Math.min(stageRect.width, e.clientX - stageRect.left));
+      const py = Math.max(0, Math.min(stageRect.height, e.clientY - stageRect.top));
+      if (wbScannerImg) {
+        wbScannerImg.style.left = `${px}px`;
+        wbScannerImg.style.top = `${py}px`;
+      }
+      if (!sh.dragging && !isDown) return;
+
+      const cfg = WB_PHONES[sh.phoneIdx] || WB_PHONES[0];
+      const imgRect = wbPhoneImg.getBoundingClientRect();
+      const ox = imgRect.left - stageRect.left;
+      const oy = imgRect.top - stageRect.top;
+      const qrLeft = ox + imgRect.width * cfg.x0;
+      const qrRight = ox + imgRect.width * cfg.x1;
+      const qrTop = oy + imgRect.height * cfg.y0;
+      const qrBot = oy + imgRect.height * cfg.y1;
+      const qrW = Math.max(20, qrRight - qrLeft);
+      const qrH = Math.max(20, qrBot - qrTop);
+
+      const rx = (px - qrLeft) / qrW;
+      const ry = (py - qrTop) / qrH;
+      const inside = rx >= -0.18 && rx <= 1.18 && ry >= -0.18 && ry <= 1.18;
+
+      if (wbScanLaser) {
+        wbScanLaser.classList.toggle("hidden", !inside);
+        if (inside) wbScanLaser.style.top = `${py}px`;
+      }
+
+      if (isDown) {
+        sh.scanArmed = inside && ry <= 0.45;
+        sh.lastScanY = inside ? ry : null;
+        return;
+      }
+
+      if (inside) {
+        if (!sh.scanArmed && ry <= 0.45) {
+          sh.scanArmed = true;
+          sh.lastScanY = ry;
+        } else if (sh.scanArmed && sh.lastScanY !== null) {
+          const dy = ry - sh.lastScanY;
+          if (dy > 0.004) {
+            sh.scanProgress = Math.min(100, sh.scanProgress + dy * 138);
+            if (wbScanFill) wbScanFill.style.width = `${Math.round(sh.scanProgress)}%`;
+            if (wbScanPct) wbScanPct.textContent = `${Math.round(sh.scanProgress)}%`;
+            if (wbScanHint) wbScanHint.textContent = "✅ Отлично, тяни вниз до 100%!";
+            sh.lastScanY = ry;
+
+            if (sh.scanProgress >= 100) {
+              // Scan complete! Hide phone overlay so player sees Chupap bring parcel from the warehouse!
+              sh.dragging = false;
+              sh.scanArmed = false;
+              sh.fetching = true;
+              sh.fetchDur = getWbStats().chupapFetchSec;
+              sh.fetchTimer = sh.fetchDur;
+              sfxBillPickup();
+              if (wbScanLaser) wbScanLaser.classList.add("hidden");
+              if (wbMinigame) wbMinigame.classList.add("hidden");
+            }
+          } else if (dy < -0.06) {
+            sh.scanArmed = false;
+            sh.lastScanY = ry;
+            if (wbScanHint) wbScanHint.textContent = "⚠️ Не снизу вверх! Проведи строго СВЕРХУ ВНИЗ!";
+          }
+        } else {
+          sh.lastScanY = ry;
+        }
+      } else {
+        sh.lastScanY = null;
+      }
+    };
+
+    wbPhoneStage.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      state.wbShift.dragging = true;
+      try { wbPhoneStage.setPointerCapture(e.pointerId); } catch (_) {}
+      handleScannerPointer(e, true);
+    });
+    wbPhoneStage.addEventListener("pointermove", (e) => {
+      handleScannerPointer(e, false);
+    });
+    const endDrag = () => {
+      state.wbShift.dragging = false;
+      state.wbShift.lastScanY = null;
+      if (wbScanLaser) wbScanLaser.classList.add("hidden");
+    };
+    wbPhoneStage.addEventListener("pointerup", endDrag);
+    wbPhoneStage.addEventListener("pointercancel", endDrag);
+  }
+
   if (closeInvBtn) closeInvBtn.addEventListener("click", closeInventory);
   if (invBtn) {
     invBtn.addEventListener("click", () => {
@@ -2392,6 +4906,12 @@
           saveInv();
           renderInventory();
         }
+      } else if (state.inv.helmet === "papakha") {
+        if (addInvItem({ id: "papakha", name: "Папаха", img: "assets/papakha.png", stackable: false, qty: 1 })) {
+          state.inv.helmet = null;
+          saveInv();
+          renderInventory();
+        }
       }
     });
   }
@@ -2399,12 +4919,26 @@
     tajikHandHotspot.addEventListener("click", () => {
       if (state.activeMerchant !== "rustam" || state.tajikSecretUnlocked) return;
       state.tajikSecretUnlocked = true;
+      if (tajikHandHint) tajikHandHint.style.display = "none";
       if (tajikPortraitEl) tajikPortraitEl.src = "assets/tajik_thumb.png";
       if (tajikSpeechEl) {
         tajikSpeechEl.textContent =
-          "«Ты что, понял шифр, брат?! Красавчик, брат! Раз так — магу продать тебе секретный товар, брат!»";
+          "«Ара брат, ты первый кто проявил вежливость и поздоровался со мной! Ты теперь мне как брат, покупай на здоровье и заходи еще!»";
       }
       renderTajikShop();
+    });
+  }
+  if (gunsmithThoughtBtn) {
+    gunsmithThoughtBtn.addEventListener("click", () => {
+      if (state.activeMerchant !== "gunsmith") return;
+      const pName = (state.playerName || (playerNameInput && playerNameInput.value) || "Игрок").trim() || "Игрок";
+      if (tajikTitleEl) tajikTitleEl.textContent = `💭 ${pName} (В МЫСЛЯХ)`;
+      if (tajikSpeechEl) {
+        tajikSpeechEl.textContent =
+          `«${pName}: Похоже, мне нужно стать одним из них... Наверное, нужно приобрести папаху — и тогда он начнёт продавать мне оружие.»`;
+      }
+      gunsmithThoughtBtn.classList.add("hidden");
+      if (closeTajikBtn) closeTajikBtn.textContent = "ПОНЯТНО (ESC)";
     });
   }
   if (buyBucketBtn) {
@@ -2415,13 +4949,37 @@
         return;
       }
       state.follars -= 2000;
+      const prevHelm = state.inv.helmet;
       state.inv.helmet = "bucket";
+      if (prevHelm === "helmet") addInvItem({ id: "army_helmet", name: "Каска СШ-68", emoji: "🪖", stackable: false, qty: 1 });
+      else if (prevHelm === "papakha") addInvItem({ id: "papakha", name: "Папаха", img: "assets/papakha.png", stackable: false, qty: 1 });
       saveInv();
       try { localStorage.setItem(STORAGE_KEY, String(state.follars)); } catch (_) {}
       updateFollarsHUD(false);
       if (window.MurinoAudio) window.MurinoAudio.playCashRegister(audioCtx, settings.sfxVol);
       else sfxMenuPickup();
       if (tajikSpeechEl) tajikSpeechEl.textContent = "«Держи крепкое ведро, брат! Надевай на голову — минус 20% урона даёт, брат!»";
+      renderTajikShop();
+    });
+  }
+  if (buyPapakhaBtn) {
+    buyPapakhaBtn.addEventListener("click", () => {
+      if (state.inv.helmet === "papakha" || state.inv.items.some((it) => it.id === "papakha")) return;
+      if (state.follars < 1500) {
+        if (tajikSpeechEl) tajikSpeechEl.textContent = "«1 500 фолларов надо на папаху, брат! Копи, брат!»";
+        return;
+      }
+      if (!addInvItem({ id: "papakha", name: "Папаха", img: "assets/papakha.png", stackable: false, qty: 1 })) {
+        if (tajikSpeechEl) tajikSpeechEl.textContent = "«Рюкзак полный, брат! Освободи место!»";
+        return;
+      }
+      state.follars -= 1500;
+      saveInv();
+      try { localStorage.setItem(STORAGE_KEY, String(state.follars)); } catch (_) {}
+      updateFollarsHUD(false);
+      if (window.MurinoAudio) window.MurinoAudio.playCashRegister(audioCtx, settings.sfxVol);
+      else sfxMenuPickup();
+      if (tajikSpeechEl) tajikSpeechEl.textContent = "«Держи настоящую папаху, брат! Надень её — и свои трогать не будут!»";
       renderTajikShop();
     });
   }
@@ -2448,21 +5006,65 @@
   window.addEventListener("keydown", (e) => {
     const tag = document.activeElement && document.activeElement.tagName;
     if (tag === "INPUT" || tag === "TEXTAREA") {
-      if (e.code === "Escape" && chatForm) {
-        chatForm.classList.add("hidden");
-        if (chatInput) chatInput.blur();
+      if (e.code === "Escape") {
+        if (promoCodeInput && document.activeElement === promoCodeInput) {
+          promoCodeInput.blur();
+          if (state.paused) setPaused(false);
+        } else if (chatForm) {
+          chatForm.classList.add("hidden");
+          if (chatInput) chatInput.blur();
+        }
       }
       return;
     }
     if (e.code === "Escape" || e.code === "KeyP") {
+      if (state.range.open) {
+        if (e.code === "Escape") closeShootingRange();
+        return;
+      }
+      if (state.casino.open) {
+        if (e.code === "Escape") closeCasinoSlot();
+        return;
+      }
+      if (state.myt.dialogOpen) {
+        if (e.code === "Escape") closeMytDialog();
+        return;
+      }
       if (state.tajikOpen) closeTajikDialog();
+      else if (state.wbOpen) closeWbChupapDialog();
       else if (state.invOpen) closeInventory();
       else if (state.wizardOpen) closeWizardDialog();
+      else if (state.teleportOpen) closeTeleportDialog();
       else if (state.started && !state.dead) setPaused(!state.paused);
-    } else if (e.code === "KeyI" || e.code === "Tab") {
+    } else if (state.range.open) {
+      if (e.code === "KeyR" && !e.repeat) startRangeReload();
+      return;
+    } else if (state.casino.open) {
+      if (e.code === "Space" && !e.repeat) {
+        e.preventDefault();
+        triggerCasinoSpin();
+      }
+      return;
+    } else if (state.myt.dialogOpen) {
+      return;
+    } else if (e.code === "KeyR" && !e.repeat && state.myt.arturPending) {
+      replyToArtur();
+    } else if (e.code === "KeyB" && !e.repeat && state.started && !state.dead) {
+      togglePlayerBasin();
+    } else if (e.code === "KeyV" && !e.repeat && state.teleportOwned) {
+      unlockAudio();
+      if (state.teleportOpen) closeTeleportDialog();
+      else openTeleportDialog();
+    } else if (e.code === "KeyC") {
       e.preventDefault();
       if (state.invOpen) closeInventory();
       else openInventory();
+    } else if (e.code === "Digit1") {
+      useQuickSlot(0);
+    } else if (e.code === "Digit2") {
+      useQuickSlot(1);
+    } else if (e.code === "Digit3") {
+      useQuickSlot(2);
     } else if (e.code === "KeyE") {
       triggerDoorInteract();
     } else if (e.code === "KeyQ" && !e.repeat) {
@@ -2487,6 +5089,18 @@
     if (playerNameInput) playerNameInput.value = localStorage.getItem(NICK_KEY) || "МЕЛЛСТРОЙ";
     if (serverUrlInput) serverUrlInput.value = localStorage.getItem(SERVER_KEY) || "";
   } catch (_) {}
+  updateStartCoopHint();
+  syncMurinoTheme();
+
+  const handleFirstMenuGesture = () => {
+    if (isStartMenuOpen() && (menuAudioWaitingGesture || (murinoThemeEl.paused && !settings.bgmMuted))) {
+      unlockAudio();
+      syncMurinoTheme();
+    }
+  };
+  window.addEventListener("pointerdown", handleFirstMenuGesture, { capture: true, passive: true });
+  window.addEventListener("keydown", handleFirstMenuGesture, { capture: true, passive: true });
+  window.addEventListener("touchstart", handleFirstMenuGesture, { capture: true, passive: true });
 
   function updateCoopHUD() {
     if (!coopPillEl) return;
@@ -2680,15 +5294,30 @@
   }
 
   function startGame() {
+    if (state.started) return;
     unlockAudio();
     state.started = true;
     state.dead = false;
-    startOverlay.classList.add("hidden");
+    menuAudioWaitingGesture = false;
+    syncBgmButton();
+    if (startOverlay) {
+      startOverlay.classList.add("start-leaving");
+      setTimeout(() => {
+        if (state.started) {
+          startOverlay.classList.add("hidden");
+          startOverlay.classList.remove("start-leaving");
+        }
+      }, 420);
+    }
     gameoverOverlay.classList.add("hidden");
     syncBratvaHUD();
     connectCoop();
     spawnZoneDog(state.zoneId);
     showZoneBanner(ZONES[state.zoneId].name);
+    syncMurinoTheme();
+    syncQuickHotbarHUD();
+    syncChistolovHUD();
+    stopPomylsyaVideo();
   }
 
   function retryGame() {
@@ -2700,14 +5329,27 @@
     state.player.regenDelay = 0;
     state.damageFlash = 0;
     state.bills = [];
+    state.puddleSlowTimer = 0;
+    state.drinkBuffTimer = 0;
+    state.nauseaTimer = 0;
     state.bullets = [];
     state.popups = [];
     state.mangoPuddles = [];
     state.bossGrenades = [];
     state.bossLaser = null;
+    state.myt.arturPending = false;
+    state.myt.arturGreeted = false;
+    state.myt.arturTimer = 0;
+    state.myt.inBasin = false;
+    closeMytDialog();
+    stopPomylsyaVideo();
+    if (mytArturBar) mytArturBar.classList.add("hidden");
     gameoverOverlay.classList.add("hidden");
     updateHpHUD();
     spawnZoneDog(state.zoneId);
+    syncMurinoTheme();
+    syncQuickHotbarHUD();
+    syncChistolovHUD();
     if (state.zoneId === "shops_plaza") startPrioraMusicRandom();
   }
 
@@ -2717,6 +5359,21 @@
     const zone = ZONES[state.zoneId];
     let best = null;
     let bestDist = 660;
+
+    if (p.weapon === "chistolov") {
+      if (state.zoneId === "granitsa" && state.myt.gryazny) {
+        for (const gr of state.myt.gryazny) {
+          if (gr.captured) continue;
+          const gy = gr.y - (gr.big ? 62 : 44);
+          const d = Math.hypot(gr.x - p.x, gy - (p.y - 68));
+          if (d < bestDist) {
+            bestDist = d;
+            best = { x: gr.x, y: gy, kind: "gryazen" };
+          }
+        }
+      }
+      return best;
+    }
 
     for (const g of zone.guys) {
       if (g.hp > 0 && g.koTimer <= 0) {
@@ -2758,7 +5415,7 @@
 
   function triggerAttack() {
     const p = state.player;
-    if (state.transition.active || state.dead || state.paused || state.wizardOpen || state.tajikOpen || state.invOpen || isBossCutsceneLocked() || p.attackCooldown > 0) return;
+    if (state.transition.active || state.dead || state.paused || state.wizardOpen || state.teleportOpen || state.tajikOpen || state.wbOpen || state.invOpen || state.range.open || state.casino.open || state.myt.dialogOpen || (state.wbShift.active && !state.wbShift.raidActive) || isBossCutsceneLocked() || p.attackCooldown > 0) return;
 
     if (state.drivingPriora) {
       p.attackCooldown = 0.45;
@@ -2767,10 +5424,70 @@
       return;
     }
 
-    // If holding PM or AK with ammo > 0: shoot with strict 0.5s cooldown from exact muzzle tip!
-    if ((p.weapon === "pm" || p.weapon === "ak") && p.ammo > 0) {
+    if (p.weapon === "chistolov") {
+      if (state.myt.capturedGryazny.length >= MAX_CHISTOLOV_CAP) {
+        p.attackCooldown = 0.4;
+        state.popups.push({
+          x: p.x, y: p.y - 125,
+          text: `ЧИСТОЛОВ ПОЛОН (${MAX_CHISTOLOV_CAP}/${MAX_CHISTOLOV_CAP})! НЕСИ В ВАННУ!`,
+          color: "#fbbf24", age: 0, maxAge: 1.25,
+        });
+        return;
+      }
+      p.attackCooldown = 0.36;
+      if (window.MurinoAudio) window.MurinoAudio.playBubblePop(audioCtx, settings.sfxVol);
+
+      const target = findAutoAimTarget();
+      let aimAngle = Math.atan2(p.facingY, p.facingX);
+      if (target) {
+        const pivotX = p.x + (target.x >= p.x ? 16 : -16);
+        const pivotY = p.y - 68;
+        aimAngle = Math.atan2(target.y - pivotY, target.x - pivotX);
+        p.facingX = Math.cos(aimAngle);
+        p.facingY = Math.sin(aimAngle);
+      }
+      p.aimAngle = aimAngle;
+
+      const nx = Math.cos(aimAngle);
+      const ny = Math.sin(aimAngle);
+      const pivotX = p.x + (nx >= 0 ? 16 : -16);
+      const pivotY = p.y - 68;
+      const muzzleX = pivotX + nx * 46;
+      const muzzleY = pivotY + ny * 46;
+      state.bullets.push({
+        fromPlayer: true,
+        kind: "chistolov_orb",
+        x: muzzleX,
+        y: muzzleY,
+        vx: nx * 920,
+        vy: ny * 920,
+        dmg: 1,
+        color: "#38bdf8",
+        age: 0,
+      });
+      if (window.MurinoEffects) {
+        window.MurinoEffects.spawnHitSparks(muzzleX, muzzleY, "#7dd3fc", 8);
+      }
+      state.punchRings.push({ x: muzzleX, y: muzzleY, age: 0, maxAge: 0.16 });
+      return;
+    }
+
+    // If holding PM or AK: shoot with strict 0.5s cooldown from exact muzzle tip!
+    if (p.weapon === "pm" || p.weapon === "ak") {
+      const curAmmo = p.weapon === "ak" ? (state.inv.ammoAk || 0) : (state.inv.ammoPm || 0);
+      p.ammo = curAmmo;
+      if (curAmmo <= 0) {
+        p.attackCooldown = 0.35;
+        state.popups.push({ x: p.x, y: p.y - 120, text: "НЕТ ПАТРОНОВ! (I — сменить)", color: "#f87171", age: 0, maxAge: 0.9 });
+        updateWeaponHUD();
+        return;
+      }
       p.attackCooldown = 0.5; // strictly 1 shot per 0.5s, cannot spam!
-      p.ammo -= 1;
+      const newAmmo = Math.max(0, curAmmo - 1);
+      if (p.weapon === "ak") state.inv.ammoAk = newAmmo;
+      else state.inv.ammoPm = newAmmo;
+      p.ammo = newAmmo;
+      saveInv();
       const isAk = p.weapon === "ak";
       sfxGunshot(isAk);
 
@@ -2793,14 +5510,19 @@
       const muzzleX = pivotX + nx * barrelLen;
       const muzzleY = pivotY + ny * barrelLen;
 
+      const ws = getWeaponBonuses();
+      const baseGunDmg = isAk ? 3 : 2;
+      const isCrit = ws.critChance > 0 && Math.random() * 100 < ws.critChance;
+      const finalDmg = Number((baseGunDmg * (1 + ws.dmgPct / 100) * (isCrit ? ws.critMul : 1)).toFixed(2));
       state.bullets.push({
         fromPlayer: true,
         x: muzzleX,
         y: muzzleY,
         vx: nx * 820,
         vy: ny * 820,
-        dmg: isAk ? 3 : 2,
-        color: isAk ? "#fde047" : "#fb923c",
+        dmg: finalDmg,
+        isCrit,
+        color: isCrit ? "#fbbf24" : isAk ? "#fde047" : "#fb923c",
         age: 0,
       });
       if (window.MurinoEffects) {
@@ -2818,7 +5540,6 @@
       state.punchRings.push({ x: muzzleX, y: muzzleY, age: 0, maxAge: 0.14 });
 
       if (p.ammo <= 0) {
-        p.weapon = null;
         state.popups.push({ x: p.x, y: p.y - 120, text: "ПАТРОНЫ ВСЁ!", color: "#f87171", age: 0, maxAge: 0.9 });
       }
       updateWeaponHUD();
@@ -3053,6 +5774,9 @@
     });
     if (p.hp <= 0) {
       state.dead = true;
+      syncMurinoTheme();
+      endWbShift(true);
+      closeWbChupapDialog();
       stopDogBarkLoop();
       stopPrioraMusic();
       stopLitvinAudio();
@@ -3061,13 +5785,28 @@
         window.MurinoAudio.stopFactoryAmbience();
         window.MurinoAudio.stopStreetAmbience();
         window.MurinoAudio.stopShopAmbience();
+        window.MurinoAudio.stopMytishchiMusic();
       }
-      gameoverTitleEl.textContent = label.includes("КУСЬ")
+      if (mytArturBar) mytArturBar.classList.add("hidden");
+      closeMytDialog();
+      stopPomylsyaVideo();
+      closeTeleportDialog();
+      syncBratvaHUD();
+      gameoverTitleEl.textContent = label.includes("АРТУР")
+        ? "УНИЧТОЖЕН РЮКЗАКОМ АРТУРА (НЕ СКАЗАЛ «ПРИВЕТ»)"
+        : label.includes("ЧУМА") || label.includes("ГИДРОЛИТ")
+        ? "ЗАРАЖЁН ГИДРОЛИТОВОЙ ЧУМОЙ"
+        : label.includes("КРАЙ")
+        ? "УПАЛ В ПУСТОТУ КРАЯ МЫТИЩ"
+        : label.includes("КУСЬ")
         ? "ЗАГРЫЗЛА СОБАКА"
         : state.zoneId === "lit_arena"
         ? "ПОВЕРЖЕН КОРОЛЁМ LIT ENERGY"
+        : state.zoneId === "wb_pvz"
+        ? "ОГРАБИЛИ ПВЗ WILDBERRIES"
         : "ПОДСТРЕЛИЛИ У ПРИОРЫ";
       gameoverStatsEl.textContent = `Собранные Фоллары: ${state.follars} F$`;
+      syncQuickHotbarHUD();
       gameoverOverlay.classList.remove("hidden");
     }
   }
@@ -3136,15 +5875,20 @@
     stopDogBarkLoop();
     stopPrioraMusic();
     stopLitvinAudio();
+    try { if (!mytishchiThemeEl.paused) mytishchiThemeEl.pause(); } catch (_) {}
     if (window.MurinoAudio) {
       window.MurinoAudio.stopPrioraEngine();
       window.MurinoAudio.stopFactoryAmbience();
       window.MurinoAudio.stopStreetAmbience();
       window.MurinoAudio.stopShopAmbience();
+      window.MurinoAudio.stopMytishchiMusic();
       if (exitObj.doorSound) {
         window.MurinoAudio.playDoorOpen(audioCtx, settings.sfxVol, exitObj.doorSound);
       }
     }
+    state.myt.arturPending = false;
+    state.myt.arturTimer = 0;
+    if (mytArturBar) mytArturBar.classList.add("hidden");
     if (window.MurinoEffects) window.MurinoEffects.clearAll();
     if (!exitObj.doorSound) sfxTransition();
     state.transition = {
@@ -3159,14 +5903,26 @@
 
   function resolveCollisions(px, py) {
     const zone = ZONES[state.zoneId];
-    let x = Math.max(28, Math.min(zone.width - 28, px));
+    const maxW = zone.edgeX ? zone.edgeX - 16 : zone.width - 28;
+    let x = Math.max(28, Math.min(maxW, px));
     const minY =
       zone.interior === "lit_arena"
         ? 452
+        : zone.interior === "wb_pvz"
+        ? 436
+        : zone.interior === "gunsmith_basement" || zone.interior === "fog_shop"
+        ? 508
+        : zone.interior === "anteiku_cafe"
+        ? 510
         : zone.interior === "dorm_interior" || zone.interior === "army_barracks"
         ? 395
+        : zone.exteriorType === "mytishchi_aero"
+        ? 462
+        : zone.exteriorType === "him_grad" || zone.exteriorType === "granitsa"
+        ? 395
         : 365;
-    let y = Math.max(minY, Math.min(682, py));
+    const maxY = zone.interior === "wb_pvz" ? 695 : 682;
+    let y = Math.max(minY, Math.min(maxY, py));
 
     for (const b of zone.benches) {
       const left = b.x - b.w * 0.48 - 16;
@@ -3224,6 +5980,43 @@
       }
     }
 
+    // Fog Shop counter & side slot machine colliders
+    if (zone.interior === "fog_shop") {
+      const boxes = [
+        { left: 335, right: 625, top: 472, bottom: 525 },
+        { left: 1066, right: 1205, top: 486, bottom: 534 },
+      ];
+      for (const box of boxes) {
+        if (x > box.left && x < box.right && y > box.top && y < box.bottom) {
+          const dLeft = Math.abs(x - box.left);
+          const dRight = Math.abs(box.right - x);
+          const dTop = Math.abs(y - box.top);
+          const dBot = Math.abs(box.bottom - y);
+          const m = Math.min(dLeft, dRight, dTop, dBot);
+          if (m === dBot) y = box.bottom;
+          else if (m === dTop) y = box.top;
+          else if (m === dLeft) x = box.left;
+          else x = box.right;
+        }
+      }
+    }
+
+    // Wildberries PVZ counter collider when walking freely
+    if (zone.interior === "wb_pvz" && !state.wbShift.active) {
+      const box = { left: 356, right: 742, top: 456, bottom: 482 };
+      if (x > box.left && x < box.right && y > box.top && y < box.bottom) {
+        const dLeft = Math.abs(x - box.left);
+        const dRight = Math.abs(box.right - x);
+        const dTop = Math.abs(y - box.top);
+        const dBot = Math.abs(box.bottom - y);
+        const m = Math.min(dLeft, dRight, dTop, dBot);
+        if (m === dBot) y = box.bottom;
+        else if (m === dTop) y = box.top;
+        else if (m === dLeft) x = box.left;
+        else x = box.right;
+      }
+    }
+
     return { x, y };
   }
 
@@ -3242,7 +6035,7 @@
       if (s.x > CANVAS_W) s.x -= CANVAS_W;
     }
 
-    if (!state.started || state.dead || state.paused || state.wizardOpen || state.tajikOpen || state.invOpen) return;
+    if (!state.started || state.dead || state.paused || state.wizardOpen || state.teleportOpen || state.tajikOpen || state.wbOpen || state.invOpen || state.range.open || state.casino.open || state.myt.dialogOpen) return;
 
     // Fade-to-black zone transition
     if (state.transition.active) {
@@ -3256,6 +6049,7 @@
           state.player.x = tr.spawnX;
           state.player.y = tr.spawnY;
           state.bills = [];
+          state.puddleSlowTimer = 0;
           state.weaponDrops = [];
           state.bullets = [];
           state.popups = [];
@@ -3286,11 +6080,15 @@
             startPrioraMusicRandom();
           }
           tr.phase = "in";
+          syncMurinoTheme();
           showZoneBanner(newZone.name);
         }
       } else {
         tr.alpha = Math.max(0, tr.alpha - dt * 3.4);
-        if (tr.alpha <= 0) tr.active = false;
+        if (tr.alpha <= 0) {
+          tr.active = false;
+          syncMurinoTheme();
+        }
       }
     }
 
@@ -3303,7 +6101,10 @@
       state.litBoss.stage = "cam_player";
       state.litBoss.stageTimer = 0;
     }
-    const bossLocked = isBossCutsceneLocked();
+    if (state.zoneId === "wb_pvz" && !state.wb.introSeen && !state.transition.active) {
+      openWbChupapDialog(true);
+    }
+    const bossLocked = isBossCutsceneLocked() || (state.wbShift.active && !state.wbShift.raidActive);
 
     let mx = joy.dx;
     let my = joy.dy;
@@ -3319,6 +6120,7 @@
     if (state.puddleSlowTimer > 0) state.puddleSlowTimer = Math.max(0, state.puddleSlowTimer - dt);
     if (state.puddleDamageCd > 0) state.puddleDamageCd = Math.max(0, state.puddleDamageCd - dt);
     if (state.drinkBuffTimer > 0) state.drinkBuffTimer = Math.max(0, state.drinkBuffTimer - dt);
+    if (state.nauseaTimer > 0) state.nauseaTimer = Math.max(0, state.nauseaTimer - dt);
 
     const mag = Math.hypot(mx, my);
     if (mag > 0.05 && !state.transition.active && !bossLocked) {
@@ -3329,8 +6131,9 @@
         ? window.MurinoEffects.getFlavorMeta(state.puddleFlavor)
         : null;
       const slowMul = puddleMeta ? puddleMeta.slowMul : (state.puddleSlowTimer > 0 ? 0.6 : 1.0);
+      const nauseaMul = state.nauseaTimer > 0 ? 0.88 : 1.0;
       const buffMul = state.drinkBuffTimer > 0 ? 1.28 : 1.0;
-      const spd = (state.drivingPriora ? 510 : p.speed * buffMul) * slowMul;
+      const spd = (state.drivingPriora ? 510 : p.speed * buffMul * nauseaMul) * slowMul;
       p.vx = nx * spd;
       p.vy = ny * spd;
       p.facingX = nx;
@@ -3341,9 +6144,9 @@
         const surf =
           zone.interior === "lit_arena"
             ? "metal"
-            : zone.interior === "eblan_shop" || zone.interior === "dorm_interior"
+            : zone.interior === "eblan_shop" || zone.interior === "dorm_interior" || zone.interior === "gunsmith_basement" || zone.interior === "fog_shop"
             ? "tile"
-            : zone.interior === "apartment" || zone.interior === "army_barracks"
+            : zone.interior === "apartment" || zone.interior === "army_barracks" || zone.interior === "anteiku_cafe"
             ? "wood"
             : zone.interior === "entrance"
             ? "concrete"
@@ -3382,14 +6185,14 @@
       );
       window.MurinoAudio.updateStreetAmbience(
         audioCtx,
-        !zone.interior && !state.dead && !state.transition.active,
+        !zone.interior && zone.exteriorType !== "mytishchi_aero" && zone.exteriorType !== "him_grad" && zone.exteriorType !== "granitsa" && !state.dead && !state.transition.active,
         zone.fogDensity,
         state.paused,
         settings.sfxVol
       );
       window.MurinoAudio.updateShopAmbience(
         audioCtx,
-        zone.interior === "eblan_shop" && !state.dead && !state.transition.active,
+        (zone.interior === "eblan_shop" || zone.interior === "fog_shop") && !state.dead && !state.transition.active,
         state.paused,
         settings.sfxVol
       );
@@ -3473,7 +6276,8 @@
     }
 
     // Auto-aim target lock & 360-degree gun aim angle
-    if ((p.weapon === "pm" || p.weapon === "ak") && p.ammo > 0) {
+    updateMytishchiWorld(dt);
+    if ((p.weapon === "pm" || p.weapon === "ak" || p.weapon === "chistolov") && p.ammo > 0) {
       state.autoAimTarget = findAutoAimTarget();
       if (state.autoAimTarget) {
         const pivotX = p.x + (state.autoAimTarget.x >= p.x ? 16 : -16);
@@ -3491,7 +6295,7 @@
 
     // Door, Wizard, Tajik & Secret Priora proximity detection
     state.nearDoor = null;
-    if (!state.transition.active) {
+    if (!state.transition.active && !state.wbShift.active) {
       const pp = state.parkedPriora;
       if (state.drivingPriora) {
         // Priority: allow entering street arch or exiting Priora!
@@ -3507,8 +6311,29 @@
           }
         }
         state.nearDoor = archDoor || { x: p.x, y: p.y, label: "ВЫЙТИ ИЗ ПРИОРЫ", action: "toggle_priora" };
+      } else if (zone.chupap && !state.wbShift.active && (Math.hypot(p.x - zone.chupap.x, p.y - zone.chupap.y) < 235 || (p.x < 785 && p.y > 430))) {
+        state.nearDoor = { x: zone.chupap.x, y: zone.chupap.y, label: "ПОГОВОРИТЬ С ЧЮПЕПОМ", action: "talk_chupap" };
       } else if (zone.tajik && Math.hypot(p.x - zone.tajik.x, p.y - zone.tajik.y) < 165) {
         state.nearDoor = { x: zone.tajik.x, y: zone.tajik.y, label: "ПОГОВОРИТЬ С ТАДЖИКОМ", action: "talk_tajik" };
+      } else if (state.zoneId === "lit_arena" && state.litBossDefeated && (!state.litBoss || state.litBoss.hp <= 0) && Math.hypot(p.x - 1960, p.y - 530) < 130) {
+        state.nearDoor = {
+          x: 1960,
+          y: 530,
+          label: "КУПИТЬ LIT ENERGY У ЛИТВИНА",
+          action: "talk_merchant",
+          merchantId: "litvin",
+        };
+      } else if (zone.merchants && zone.merchants.some((m) => Math.hypot(p.x - m.x, p.y - m.y) < 120)) {
+        const hitM = zone.merchants.reduce((best, m) =>
+          Math.hypot(p.x - m.x, p.y - m.y) < Math.hypot(p.x - best.x, p.y - best.y) ? m : best
+        );
+        state.nearDoor = {
+          x: hitM.x,
+          y: hitM.y,
+          label: hitM.label,
+          action: "talk_merchant",
+          merchantId: hitM.id,
+        };
       } else if (zone.merchant && Math.hypot(p.x - zone.merchant.x, p.y - zone.merchant.y) < 130) {
         state.nearDoor = {
           x: zone.merchant.x,
@@ -3526,7 +6351,43 @@
         };
       } else if (zone.wizard && Math.hypot(p.x - zone.wizard.x, p.y - (zone.wizard.y + 18)) < 105) {
         state.nearDoor = { x: zone.wizard.x, y: zone.wizard.y, label: "ПОГОВОРИТЬ С ДЕДОМ", action: "talk_wizard" };
-      } else if (zone.doors && zone.doors.length > 0) {
+      } else if (zone.id === "him_grad") {
+        let laundryDoor = null;
+        let bestDoorDist = 105;
+        if (zone.doors && zone.doors.length > 0) {
+          for (const d of zone.doors) {
+            const dist = Math.hypot(p.x - d.x, p.y - d.y);
+            if (dist < bestDoorDist) {
+              bestDoorDist = dist;
+              if (d.action === "use_laundry_tub") {
+                const tub = state.myt.tubs[d.tubIdx];
+                let tubLabel = d.label;
+                if (tub && tub.done) {
+                  const rew = (tub.occupant && tub.occupant.reward) || 20;
+                  tubLabel = `ВАННА №${d.tubIdx + 1}: ПОЛУЧИТЬ +${rew} $F`;
+                } else if (tub && tub.washing) {
+                  tubLabel = `ВАННА №${d.tubIdx + 1}: МОЕТСЯ (${Math.ceil(tub.timer)}с)`;
+                } else {
+                  tubLabel = `ВАННА №${d.tubIdx + 1}: ПОЛОЖИТЬ ГРЯЗНЮ (${state.myt.capturedGryazny.length}/${MAX_CHISTOLOV_CAP})`;
+                }
+                laundryDoor = { ...d, label: tubLabel };
+              } else {
+                laundryDoor = d;
+              }
+            }
+          }
+        }
+        const da = Math.hypot(p.x - state.myt.artur.x, p.y - state.myt.artur.y);
+        const dg = Math.hypot(p.x - state.myt.giga.x, p.y - state.myt.giga.y);
+        if (laundryDoor) {
+          state.nearDoor = laundryDoor;
+        } else if (da < 115) {
+          state.nearDoor = { x: state.myt.artur.x, y: state.myt.artur.y, label: "АРТУР (ПОЗДОРОВАТЬСЯ)", action: "talk_artur" };
+        } else if (dg < 120) {
+          state.nearDoor = { x: state.myt.giga.x, y: state.myt.giga.y, label: "ГИГА МЫТЯ • ОХРАННИК ЧИСТОЙ ЗОНЫ", action: "talk_giga_myt" };
+        }
+      }
+      if (!state.nearDoor && zone.doors && zone.doors.length > 0) {
         for (const d of zone.doors) {
           if (d.requiresBoss && !state.litBossDefeated) continue;
           if (Math.hypot(p.x - d.x, p.y - d.y) < 105) {
@@ -3534,7 +6395,16 @@
             break;
           }
         }
-      } else if (zone.entrances && zone.entrances.length > 0) {
+      }
+      if (!state.nearDoor && state.myt.pickups) {
+        for (const pk of state.myt.pickups) {
+          if (!pk.collected && pk.zone === state.zoneId && Math.hypot(p.x - pk.x, p.y - pk.y) < 92) {
+            state.nearDoor = { x: pk.x, y: pk.y, label: "ВЗЯТЬ КАПСУЛУ ДЛЯ СТИРКИ", action: "pickup_capsule", pickupRef: pk };
+            break;
+          }
+        }
+      }
+      if (!state.nearDoor && zone.entrances && zone.entrances.length > 0) {
         for (const ent of zone.entrances) {
           if (ent.doorOnly) continue;
           if (p.y < 435 && Math.abs(p.x - ent.x) < 78) {
@@ -3552,10 +6422,40 @@
             ? "🧙"
             : state.nearDoor.action === "talk_tajik"
             ? "🥬"
+            : state.nearDoor.action === "talk_chupap"
+            ? "📦"
             : state.nearDoor.action === "talk_merchant"
             ? state.nearDoor.merchantId === "prapor"
               ? "🪖"
+              : state.nearDoor.merchantId === "gunsmith"
+              ? "🔫"
+              : state.nearDoor.merchantId === "adam"
+              ? "🏅"
+              : state.nearDoor.merchantId === "tom"
+              ? "🍫"
+              : state.nearDoor.merchantId === "flug"
+              ? "☕"
+              : state.nearDoor.merchantId === "litvin"
+              ? "⚡"
+              : state.nearDoor.merchantId === "bar_myt"
+              ? "🍹"
               : "🍜"
+            : state.nearDoor.action === "talk_moydodyr"
+            ? "🧼"
+            : state.nearDoor.action === "use_laundry_tub"
+            ? "🛁"
+            : state.nearDoor.action === "talk_border_mytya"
+            ? "😷"
+            : state.nearDoor.action === "talk_cloud_entity"
+            ? "☁️"
+            : state.nearDoor.action === "toggle_myt_boombox"
+            ? "📻"
+            : state.nearDoor.action === "pickup_capsule"
+            ? "🫧"
+            : state.nearDoor.action === "talk_big_myt" ||
+              state.nearDoor.action === "talk_artur" ||
+              state.nearDoor.action === "talk_giga_myt"
+            ? "💬"
             : state.nearDoor.action === "toggle_priora"
             ? "🚗"
             : "🚪";
@@ -3747,6 +6647,11 @@
         boss.y += boss.koVy * dt;
         boss.koVy += 420 * dt;
         boss.koAngle += (boss.koVx >= 0 ? 1 : -1) * 8 * dt;
+        if (boss.koTimer <= 0 && boss.hp <= 0) {
+          state.litBoss = null;
+        }
+      } else if (boss.hp <= 0) {
+        state.litBoss = null;
       } else if (boss.hp > 0 && !state.transition.active) {
         if (boss.stage === "cam_player") {
           boss.stageTimer += dt;
@@ -3832,6 +6737,17 @@
         } else if (boss.stage === "phase2_trans") {
           boss.stageTimer += dt;
           boss.spinAngle += dt * 7.5;
+          const maxWait = Number.isFinite(litvinVibeEl.duration) && litvinVibeEl.duration > 1
+            ? litvinVibeEl.duration + 0.6
+            : 9.0;
+          if (litvinVibeEl.ended || boss.stageTimer >= maxWait) {
+            litvinVibeEl.onended = null;
+            litvinVibePlaying = false;
+            syncLitvinAudioVolume();
+            boss.stage = "fight";
+            boss.attackCooldown = 0.85;
+            updateBossHUD();
+          }
         } else if (boss.stage === "fight") {
           const isP2 = boss.phase === 2;
           const speedMult = isP2 ? 1.38 : 1.0;
@@ -4246,22 +7162,24 @@
         g.koVy += 420 * dt;
         g.koAngle += (g.koVx >= 0 ? 1 : -1) * 9 * dt;
       } else if (g.hp <= 0) {
-        g.respawnTimer = Math.max(0, g.respawnTimer - dt);
-        if (g.respawnTimer <= 0) {
-          g.hp = g.maxHp;
-          g.x = g.homeX;
-          g.y = g.homeY;
-          g.koAngle = 0;
-          g.aggro = false;
-          g.shootTimer = 1.0 + g.idx * 0.5;
+        if (state.zoneId !== "wb_pvz") {
+          g.respawnTimer = Math.max(0, g.respawnTimer - dt);
+          if (g.respawnTimer <= 0) {
+            g.hp = g.maxHp;
+            g.x = g.homeX;
+            g.y = g.homeY;
+            g.koAngle = 0;
+            g.aggro = false;
+            g.shootTimer = 1.0 + g.idx * 0.5;
+          }
         }
       } else if (!state.transition.active) {
         const dx = p.x - g.x;
         const dy = p.y - g.y;
         const distToP = Math.hypot(dx, dy);
 
-        // Aggro when Mellstroy approaches within 560px or hits any squadmate
-        if (!g.aggro && (distToP < 560 || anyGuyAggro)) {
+        // Aggro when Mellstroy approaches within 560px or hits any squadmate (unless wearing Papakha!)
+        if (!g.aggro && state.inv.helmet !== "papakha" && (distToP < 560 || anyGuyAggro)) {
           g.aggro = true;
           if (g.voiceCooldown <= 0) {
             playGuyVoice(g.idx);
@@ -4330,6 +7248,10 @@
     // Bullets update
     for (let i = state.bullets.length - 1; i >= 0; i--) {
       const b = state.bullets[i];
+      if (!b || b._clear) {
+        state.bullets.splice(i, 1);
+        continue;
+      }
       b.x += b.vx * dt;
       b.y += b.vy * dt;
       b.age += dt;
@@ -4359,6 +7281,22 @@
       }
       if (b.fromPlayer) {
         let hit = false;
+        if (b.kind === "chistolov_orb") {
+          if (state.zoneId === "granitsa" && state.myt.gryazny) {
+            for (const gr of state.myt.gryazny) {
+              if (!gr.captured && Math.hypot(b.x - gr.x, b.y - (gr.y - (gr.big ? 62 : 44))) < (gr.big ? 62 : 48)) {
+                hitGryazenWithChistolov(gr, b.vx);
+                hit = true;
+                break;
+              }
+            }
+          }
+          if (hit) {
+            if (window.MurinoEffects) window.MurinoEffects.spawnHitSparks(b.x, b.y, "#38bdf8", 14);
+            state.bullets.splice(i, 1);
+          }
+          continue;
+        }
         for (const g of zone.guys) {
           if (g.hp > 0 && g.koTimer <= 0 && Math.hypot(b.x - g.x, b.y - (g.y - 55)) < 42) {
             damageGuy(g, b.dmg, b.vx, false, true);
@@ -4389,7 +7327,20 @@
             if (hit) break;
           }
         }
-        if (hit) state.bullets.splice(i, 1);
+        if (hit) {
+          if (b.isCrit) {
+            if (window.MurinoEffects) window.MurinoEffects.spawnHitSparks(b.x, b.y, "#fbbf24", 12);
+            state.popups.push({
+              x: b.x + (Math.random() - 0.5) * 18,
+              y: b.y - 42,
+              text: `💥 КРИТ! -${b.dmg.toFixed(1)}`,
+              color: "#fbbf24",
+              age: 0,
+              maxAge: 0.72,
+            });
+          }
+          state.bullets.splice(i, 1);
+        }
       } else if (!b.remoteFriendly) {
         // Enemy projectile hits player
         if (Math.hypot(b.x - p.x, b.y - (p.y - 60)) < (b.canKey ? 38 : 34)) {
@@ -4421,6 +7372,9 @@
           state.bullets.splice(i, 1);
         }
       }
+    }
+    if (state.bullets.some((bul) => bul._clear)) {
+      state.bullets = state.bullets.filter((bul) => !bul._clear);
     }
 
     // Stray Dog AI
@@ -4477,13 +7431,31 @@
       }
     }
 
-    // Weapon drops pickup (20 ammo/durability!)
+    // Weapon drops pickup (permanent AK/PM + ammo, or Hammer!)
     for (let i = state.weaponDrops.length - 1; i >= 0; i--) {
       const wd = state.weaponDrops[i];
       wd.age += dt;
       if (Math.hypot(p.x - wd.x, p.y - wd.y) < 46) {
-        p.weapon = wd.type;
-        p.ammo = 20;
+        if (wd.type === "ak") {
+          if (!state.inv.items.some((it) => it.id === "weapon_ak")) {
+            addInvItem({ id: "weapon_ak", name: "Автомат Калашникова", emoji: "🔫", img: "assets/gun_ak.png", weaponType: "ak", stackable: false, qty: 1 });
+          }
+          state.inv.ammoAk = (state.inv.ammoAk || 0) + 20;
+          p.weapon = "ak";
+          p.ammo = state.inv.ammoAk;
+          saveInv();
+        } else if (wd.type === "pm") {
+          if (!state.inv.items.some((it) => it.id === "weapon_pm")) {
+            addInvItem({ id: "weapon_pm", name: "Пистолет Макарова", emoji: "🔫", img: "assets/gun_pm.png", weaponType: "pm", stackable: false, qty: 1 });
+          }
+          state.inv.ammoPm = (state.inv.ammoPm || 0) + 20;
+          p.weapon = "pm";
+          p.ammo = state.inv.ammoPm;
+          saveInv();
+        } else {
+          p.weapon = wd.type;
+          p.ammo = 20;
+        }
         updateWeaponHUD();
         sfxMenuPickup();
         const gotLabel =
@@ -4565,6 +7537,7 @@
     }
 
     if (state.shakeTimer > 0) state.shakeTimer = Math.max(0, state.shakeTimer - dt);
+    updateWbShift(dt);
     if (window.MurinoEffects) window.MurinoEffects.update(dt);
 
     // Co-op sync: send local state at 20 Hz & advance remote walk animations
@@ -4800,12 +7773,124 @@
       ctx.textAlign = "center";
       ctx.fillText("НА УЛИЦУ (E)", 188 - camX, 81);
       ctx.restore();
+    } else if (zone.interior === "fog_shop") {
+      if (sprites.fogInterior.complete && sprites.fogInterior.naturalWidth > 0) {
+        ctx.drawImage(sprites.fogInterior, -camX, 0, 1440, CANVAS_H);
+      } else {
+        ctx.fillStyle = "#181014";
+        ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+      }
+      ctx.save();
+      ctx.fillStyle = "rgba(10, 12, 16, 0.9)";
+      ctx.fillRect(44 - camX, 248, 116, 22);
+      ctx.strokeStyle = "#dc2626";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(44 - camX, 248, 116, 22);
+      ctx.fillStyle = "#fecaca";
+      ctx.font = "bold 12px Courier New";
+      ctx.textAlign = "center";
+      ctx.fillText("НА УЛИЦУ (E)", 102 - camX, 263);
+      ctx.restore();
+      if (sprites.fogSuit.complete && sprites.fogSuit.naturalWidth > 0) {
+        const fx = 480 - camX;
+        const fh = 96;
+        const fw = (sprites.fogSuit.naturalWidth / sprites.fogSuit.naturalHeight) * fh;
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, 0, CANVAS_W, 389);
+        ctx.clip();
+        ctx.drawImage(sprites.fogSuit, fx - fw / 2, 294, fw, fh);
+        ctx.restore();
+        ctx.save();
+        ctx.fillStyle = "rgba(18, 10, 14, 0.92)";
+        ctx.fillRect(fx - 76, 266, 152, 20);
+        ctx.strokeStyle = "#ef4444";
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(fx - 76, 266, 152, 20);
+        ctx.fillStyle = "#fecaca";
+        ctx.font = "bold 11px Courier New";
+        ctx.textAlign = "center";
+        ctx.fillText("ФОГ • ХОЗЯИН (E)", fx, 280);
+        ctx.restore();
+      }
+    } else if (zone.interior === "wb_pvz") {
+      if (sprites.wbInterior.complete && sprites.wbInterior.naturalWidth > 0) {
+        ctx.drawImage(sprites.wbInterior, 0, 0, CANVAS_W, CANVAS_H);
+      } else {
+        ctx.fillStyle = "#581c87";
+        ctx.fillRect(0, 0, CANVAS_W, 330);
+        ctx.fillStyle = "#475569";
+        ctx.fillRect(0, 330, CANVAS_W, CANVAS_H - 330);
+      }
     } else if (zone.interior === "lit_arena") {
       if (window.MurinoEffects) {
         window.MurinoEffects.drawLitFactoryBackdrop(ctx, camX, CANVAS_W, CANVAS_H, zone, sprites, state);
       } else if (sprites.litArenaBg.complete && sprites.litArenaBg.naturalWidth > 0) {
         ctx.drawImage(sprites.litArenaBg, 0, 0, CANVAS_W, CANVAS_H);
       }
+      if (state.litBossDefeated && (!state.litBoss || state.litBoss.hp <= 0)) {
+        const lx = 1960 - camX;
+        const ly = 530;
+        if (lx > -160 && lx < CANVAS_W + 160) {
+          ctx.save();
+          ctx.fillStyle = "rgba(0,0,0,0.4)";
+          ctx.beginPath();
+          ctx.ellipse(lx, ly + 4, 42, 12, 0, 0, Math.PI * 2);
+          ctx.fill();
+          if (sprites.litvinP1.complete && sprites.litvinP1.naturalWidth > 0) {
+            const lh = 175;
+            const lw = (sprites.litvinP1.naturalWidth / sprites.litvinP1.naturalHeight) * lh;
+            ctx.drawImage(sprites.litvinP1, lx - lw / 2, ly - lh, lw, lh);
+          }
+          ctx.fillStyle = "rgba(6, 78, 59, 0.9)";
+          ctx.fillRect(lx - 96, ly - 208, 192, 22);
+          ctx.strokeStyle = "#34d399";
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(lx - 96, ly - 208, 192, 22);
+          ctx.fillStyle = "#ecfdf5";
+          ctx.font = "bold 11px Courier New";
+          ctx.textAlign = "center";
+          ctx.fillText("ЛИТВИН • LIT ENERGY (E)", lx, ly - 193);
+          ctx.restore();
+        }
+      }
+    } else if (zone.interior === "gunsmith_basement") {
+      if (sprites.basementInterior.complete && sprites.basementInterior.naturalWidth > 0) {
+        ctx.drawImage(sprites.basementInterior, -camX, 0, zone.width, CANVAS_H);
+      } else {
+        ctx.fillStyle = "#18181b";
+        ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+      }
+      // Exit sign neatly above the Mellstroy-scaled left basement door
+      ctx.save();
+      ctx.fillStyle = "rgba(10, 12, 16, 0.88)";
+      ctx.fillRect(130 - camX, 202, 130, 20);
+      ctx.strokeStyle = "#94a3b8";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(130 - camX, 202, 130, 20);
+      ctx.fillStyle = "#e2e8f0";
+      ctx.font = "bold 11px Courier New";
+      ctx.textAlign = "center";
+      ctx.fillText("НА УЛИЦУ (E)", 195 - camX, 216);
+      ctx.restore();
+    } else if (zone.interior === "anteiku_cafe") {
+      if (sprites.anteikuInterior.complete && sprites.anteikuInterior.naturalWidth > 0) {
+        ctx.drawImage(sprites.anteikuInterior, -camX, 0, zone.width, CANVAS_H);
+      } else {
+        ctx.fillStyle = "#18181b";
+        ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+      }
+      ctx.save();
+      ctx.fillStyle = "rgba(10, 12, 16, 0.88)";
+      ctx.fillRect(36 - camX, 254, 130, 20);
+      ctx.strokeStyle = "#94a3b8";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(36 - camX, 254, 130, 20);
+      ctx.fillStyle = "#e2e8f0";
+      ctx.font = "bold 11px Courier New";
+      ctx.textAlign = "center";
+      ctx.fillText("НА УЛИЦУ (E)", 101 - camX, 268);
+      ctx.restore();
     } else if (zone.interior === "dorm_interior" && window.MurinoEffects) {
       window.MurinoEffects.drawDormInteriorBackdrop(ctx, camX, CANVAS_W, zone);
     } else if (zone.interior === "army_barracks" && window.MurinoEffects) {
@@ -4826,6 +7911,18 @@
       window.MurinoEffects.drawArmyBaseBackdrop(ctx, camX, CANVAS_W, zone, sprites);
       return;
     }
+    if (zone.exteriorType === "mytishchi_aero" && window.MurinoEffects) {
+      window.MurinoEffects.drawMytishchiAeroBackdrop(ctx, camX, CANVAS_W, CANVAS_H, zone, sprites, state.time);
+      return;
+    }
+    if (zone.exteriorType === "him_grad" && window.MurinoEffects) {
+      window.MurinoEffects.drawHimGradBackdrop(ctx, camX, CANVAS_W, CANVAS_H, zone, sprites, state.time);
+      return;
+    }
+    if (zone.exteriorType === "granitsa" && window.MurinoEffects) {
+      window.MurinoEffects.drawGranitsaBackdrop(ctx, camX, CANVAS_W, CANVAS_H, zone, sprites, state.time);
+      return;
+    }
     ctx.fillStyle = "#0e1217";
     ctx.fillRect(0, 0, CANVAS_W, 380);
 
@@ -4841,15 +7938,46 @@
       for (let wx = 0; wx < zone.width; wx += wallDrawW) {
         const sx = wx - camX;
         if (sx + wallDrawW >= -10 && sx <= CANVAS_W + 10) {
-          ctx.save();
-          if (flip) {
-            ctx.translate(sx + wallDrawW, 0);
-            ctx.scale(-1, 1);
-            ctx.drawImage(fac, wallSrcX, 0, wallSrcW, 768, 0, 0, wallDrawW + 1, FACADE_DRAW_H);
+          if (!isMyt && zone.id === "avenue" && panelIdx === 7) {
+            // Clean Murino overcast night sky gap between panel blocks (no translucent stretched facade!)
+            const skyGap = ctx.createLinearGradient(0, 0, 0, FACADE_DRAW_H);
+            skyGap.addColorStop(0, "#1d2630");
+            skyGap.addColorStop(0.45, "#232e39");
+            skyGap.addColorStop(0.85, "#2a3540");
+            skyGap.addColorStop(1, "#333d46");
+            ctx.fillStyle = skyGap;
+            ctx.fillRect(sx, 0, wallDrawW + 1, FACADE_DRAW_H);
+
+            // Soft snowy ground line at the back of the alley
+            ctx.fillStyle = "#2d343c";
+            ctx.fillRect(sx, FACADE_DRAW_H - 18, wallDrawW + 1, 18);
+            ctx.fillStyle = "rgba(182, 196, 210, 0.24)";
+            ctx.fillRect(sx, FACADE_DRAW_H - 8, wallDrawW + 1, 8);
+
+            // Concrete end-walls finishing adjacent Murino panel apartment buildings + subtle alley shadow
+            ctx.drawImage(fac, 545, 0, 22, 768, sx, 0, 14, FACADE_DRAW_H);
+            ctx.drawImage(fac, 545, 0, 22, 768, sx + wallDrawW - 14, 0, 14, FACADE_DRAW_H);
+            const shL = ctx.createLinearGradient(sx + 14, 0, sx + 42, 0);
+            shL.addColorStop(0, "rgba(12, 16, 22, 0.42)");
+            shL.addColorStop(1, "rgba(12, 16, 22, 0)");
+            ctx.fillStyle = shL;
+            ctx.fillRect(sx + 14, 0, 28, FACADE_DRAW_H);
+            const shR = ctx.createLinearGradient(sx + wallDrawW - 42, 0, sx + wallDrawW - 14, 0);
+            shR.addColorStop(0, "rgba(12, 16, 22, 0)");
+            shR.addColorStop(1, "rgba(12, 16, 22, 0.42)");
+            ctx.fillStyle = shR;
+            ctx.fillRect(sx + wallDrawW - 42, 0, 28, FACADE_DRAW_H);
           } else {
-            ctx.drawImage(fac, wallSrcX, 0, wallSrcW, 768, sx, 0, wallDrawW + 1, FACADE_DRAW_H);
+            ctx.save();
+            if (flip) {
+              ctx.translate(sx + wallDrawW, 0);
+              ctx.scale(-1, 1);
+              ctx.drawImage(fac, wallSrcX, 0, wallSrcW, 768, 0, 0, wallDrawW + 1, FACADE_DRAW_H);
+            } else {
+              ctx.drawImage(fac, wallSrcX, 0, wallSrcW, 768, sx, 0, wallDrawW + 1, FACADE_DRAW_H);
+            }
+            ctx.restore();
           }
-          ctx.restore();
           // Crisp vertical concrete panel seam & occasional drainpipe hiding tile boundary
           ctx.fillStyle = "rgba(8, 10, 14, 0.72)";
           ctx.fillRect(sx - 1, 0, 3, FACADE_DRAW_H);
@@ -4946,12 +8074,97 @@
           ctx.save();
           ctx.font = "bold 13px Courier New";
           ctx.textAlign = "center";
-          ctx.fillStyle = "rgba(10, 12, 16, 0.88)";
-          ctx.fillRect(sx - 115, dy - 32, 230, 24);
+          ctx.fillStyle = "rgba(10, 12, 16, 0.9)";
+          ctx.fillRect(sx - 124, dy - 32, 248, 24);
           ctx.strokeStyle = "#ef4444";
-          ctx.strokeRect(sx - 115, dy - 32, 230, 24);
+          ctx.strokeRect(sx - 124, dy - 32, 248, 24);
           ctx.fillStyle = "#fecaca";
-          ctx.fillText("ПОЧТИ ВСЁ • СКОРО", sx, dy - 16);
+          ctx.fillText("ВСЁ ОТ ФОГА • КАЗИНО (E)", sx, dy - 16);
+          ctx.restore();
+        }
+      } else if (shop.type === "wb") {
+        const wbImg = sprites.shopWb;
+        const drawX = Math.round(shop.x - FACADE_DOOR_OFFSET_X - camX);
+        if (wbImg.complete && wbImg.naturalWidth > 0) {
+          ctx.drawImage(wbImg, 0, 0, wbImg.naturalWidth, wbImg.naturalHeight, drawX, 0, FACADE_TILE_W, FACADE_DRAW_H);
+        }
+        const pulse = 0.78 + Math.sin(t * 4) * 0.22;
+        const wbSpill = ctx.createRadialGradient(sx, 382, 8, sx, 396, 125);
+        wbSpill.addColorStop(0, `rgba(192, 38, 211, ${0.24 * pulse})`);
+        wbSpill.addColorStop(1, "rgba(192, 38, 211, 0)");
+        ctx.fillStyle = wbSpill;
+        ctx.fillRect(sx - 130, 355, 260, 95);
+
+        if (Math.abs(state.player.x - shop.x) < 250) {
+          ctx.save();
+          ctx.font = "bold 12px Courier New";
+          ctx.textAlign = "center";
+          ctx.fillStyle = "rgba(22, 8, 36, 0.9)";
+          ctx.fillRect(sx - 115, 192, 230, 22);
+          ctx.strokeStyle = "#d946ef";
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(sx - 115, 192, 230, 22);
+          ctx.fillStyle = "#f5d0fe";
+          ctx.fillText("WILDBERRIES • ПВЗ (E)", sx, 207);
+          ctx.restore();
+        }
+      } else if (shop.type === "anteiku") {
+        const sw = 324;
+        const sh = Math.round(324 * 520 / 760);
+        const dx = Math.round(sx - sw / 2);
+        const dy = 384 - sh;
+
+        if (sprites.anteikuFacade.complete && sprites.anteikuFacade.naturalWidth > 0) {
+          ctx.drawImage(sprites.anteikuFacade, dx, dy, sw, sh);
+        }
+        // Subtle dim Murino doorway spill onto snow/asphalt
+        const doorX = dx + Math.round(sw * 0.743);
+        const spill = ctx.createRadialGradient(doorX, 386, 5, doorX, 396, 85);
+        spill.addColorStop(0, "rgba(210, 222, 232, 0.13)");
+        spill.addColorStop(1, "rgba(210, 222, 232, 0)");
+        ctx.fillStyle = spill;
+        ctx.fillRect(doorX - 85, 358, 170, 80);
+
+        if (Math.abs(state.player.x - (shop.x + 75)) < 200) {
+          ctx.save();
+          ctx.font = "bold 12px Courier New";
+          ctx.textAlign = "center";
+          ctx.fillStyle = "rgba(18, 14, 16, 0.92)";
+          ctx.fillRect(sx - 102, dy - 16, 204, 21);
+          ctx.strokeStyle = "#dc2626";
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(sx - 102, dy - 16, 204, 21);
+          ctx.fillStyle = "#fecaca";
+          ctx.fillText("КОФЕЙНЯ «АНТЕЙКУ» (E)", sx, dy - 2);
+          ctx.restore();
+        }
+      }
+    }
+
+    if (zone.doors) {
+      for (const d of zone.doors) {
+        if (!d.isBasement) continue;
+        const bx = d.x - camX;
+        if (bx > -220 && bx < CANVAS_W + 220) {
+          let labelY = 270;
+          if (sprites.basementEntrance.complete && sprites.basementEntrance.naturalWidth > 0) {
+            const bh = 82;
+            const bw = Math.round(bh * (sprites.basementEntrance.naturalWidth / sprites.basementEntrance.naturalHeight));
+            const topY = 400 - bh;
+            labelY = topY - 24;
+            // Sized cleanly to the adjacent Murino entrance door & Mellstroy, blended to facade
+            ctx.drawImage(sprites.basementEntrance, Math.round(bx - bw * 0.5), topY, bw, bh);
+          }
+          ctx.save();
+          ctx.fillStyle = "rgba(10, 12, 16, 0.86)";
+          ctx.fillRect(bx - 74, labelY, 148, 19);
+          ctx.strokeStyle = "#f59e0b";
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(bx - 74, labelY, 148, 19);
+          ctx.fillStyle = "#fde68a";
+          ctx.font = "bold 10px Courier New";
+          ctx.textAlign = "center";
+          ctx.fillText("ПОДВАЛ ОРУЖЕЙНИКА (E)", bx, labelY + 13);
           ctx.restore();
         }
       }
@@ -5036,7 +8249,7 @@
   }
 
   function drawTexturedGround(zone, camX) {
-    if (zone.interior === "eblan_shop" || zone.interior === "lit_arena") return;
+    if (zone.interior === "eblan_shop" || zone.interior === "fog_shop" || zone.interior === "wb_pvz" || zone.interior === "lit_arena" || zone.interior === "gunsmith_basement" || zone.interior === "anteiku_cafe") return;
     if (zone.interior) {
       ctx.fillStyle =
         zone.interior === "entrance"
@@ -5068,33 +8281,36 @@
       return;
     }
 
-    const tileW = asphaltTile.width;
-    const startIdx = Math.floor(camX / tileW);
-    const endIdx = Math.ceil((camX + CANVAS_W) / tileW);
-    for (let i = startIdx; i <= endIdx; i++) {
-      ctx.drawImage(asphaltTile, Math.round(i * tileW - camX), 360);
-    }
-
-    const seamGrad = ctx.createLinearGradient(0, 355, 0, 392);
-    seamGrad.addColorStop(0, "rgba(6, 7, 9, 0.85)");
-    seamGrad.addColorStop(1, "rgba(6, 7, 9, 0)");
-    ctx.fillStyle = seamGrad;
-    ctx.fillRect(0, 355, CANVAS_W, 37);
-
-    if (state.dog && state.dog.hp > 0 && state.dog.koTimer <= 0 && zone.entrances.length > 0) {
-      const ent = zone.entrances[state.dog.entranceIdx];
-      const sx = ent.x - camX;
-      if (sx > -340 && sx < CANVAS_W + 340) {
-        const g = ctx.createRadialGradient(sx, 435, 30, sx, 435, 260);
-        g.addColorStop(0, "rgba(185, 28, 28, 0.14)");
-        g.addColorStop(1, "rgba(185, 28, 28, 0)");
-        ctx.fillStyle = g;
-        ctx.fillRect(sx - 260, 360, 520, 240);
+    const isMytCustom = zone.exteriorType === "mytishchi_aero" || zone.exteriorType === "him_grad" || zone.exteriorType === "granitsa";
+    if (!isMytCustom) {
+      const tileW = asphaltTile.width;
+      const startIdx = Math.floor(camX / tileW);
+      const endIdx = Math.ceil((camX + CANVAS_W) / tileW);
+      for (let i = startIdx; i <= endIdx; i++) {
+        ctx.drawImage(asphaltTile, Math.round(i * tileW - camX), 360);
       }
-    }
 
-    ctx.fillStyle = "#161a20";
-    ctx.fillRect(0, 692, CANVAS_W, 28);
+      const seamGrad = ctx.createLinearGradient(0, 355, 0, 392);
+      seamGrad.addColorStop(0, "rgba(6, 7, 9, 0.85)");
+      seamGrad.addColorStop(1, "rgba(6, 7, 9, 0)");
+      ctx.fillStyle = seamGrad;
+      ctx.fillRect(0, 355, CANVAS_W, 37);
+
+      if (state.dog && state.dog.hp > 0 && state.dog.koTimer <= 0 && zone.entrances.length > 0) {
+        const ent = zone.entrances[state.dog.entranceIdx];
+        const sx = ent.x - camX;
+        if (sx > -340 && sx < CANVAS_W + 340) {
+          const g = ctx.createRadialGradient(sx, 435, 30, sx, 435, 260);
+          g.addColorStop(0, "rgba(185, 28, 28, 0.14)");
+          g.addColorStop(1, "rgba(185, 28, 28, 0)");
+          ctx.fillStyle = g;
+          ctx.fillRect(sx - 260, 360, 520, 240);
+        }
+      }
+
+      ctx.fillStyle = "#161a20";
+      ctx.fillRect(0, 692, CANVAS_W, 28);
+    }
 
     const pulse = 0.65 + Math.sin(performance.now() * 0.005) * 0.35;
     for (const ex of zone.exits) {
@@ -5179,17 +8395,19 @@
     ctx.restore();
   }
 
-  // Rotate PM / AK / Hammer cleanly 360° (gun_pm.png & gun_ak.png point LEFT by default!)
+  // Rotate PM / AK / Hammer / Chistolov cleanly 360° (gun sprites point LEFT by default!)
   function drawRotatedGun(weapon, pivotX, pivotY, angle, scaleMul = 1) {
     const gunImg =
       weapon === "ak"
         ? sprites.gunAk
         : weapon === "pm"
         ? sprites.gunPm
+        : weapon === "chistolov"
+        ? sprites.chistolov
         : sprites.hammer;
     if (!gunImg || !gunImg.complete || gunImg.naturalWidth <= 0) return;
-    const gw = (weapon === "ak" ? 72 : weapon === "hammer" ? 50 : 44) * scaleMul;
-    const gh = (weapon === "ak" ? 38 : weapon === "hammer" ? 46 : 34) * scaleMul;
+    const gw = (weapon === "ak" ? 72 : weapon === "chistolov" ? 78 : weapon === "hammer" ? 50 : 44) * scaleMul;
+    const gh = (weapon === "ak" ? 38 : weapon === "chistolov" ? 40 : weapon === "hammer" ? 46 : 34) * scaleMul;
 
     ctx.save();
     ctx.translate(pivotX, pivotY);
@@ -5415,7 +8633,9 @@
     ctx.save();
     ctx.font = "bold 11px Courier New";
     ctx.textAlign = "center";
-    const tag = state.bratvaOwned ? "ДЕД-МАГ • СКИЛЛ ✓" : "ДЕД-МАГ • 200 $F";
+    const tag = state.bratvaOwned && state.teleportOwned
+      ? "ДЕД-МАГ • ВСЕ СКИЛЛЫ ✓"
+      : "ДЕД-МАГ • СКИЛЛЫ (E)";
     ctx.fillStyle = "rgba(24, 10, 42, 0.9)";
     ctx.fillRect(sx - 68, w.y - drawH - 22 + bob, 136, 20);
     ctx.strokeStyle = "#c084fc";
@@ -5424,6 +8644,153 @@
     ctx.fillStyle = "#f3e8ff";
     ctx.fillText(tag, sx, w.y - drawH - 8 + bob);
     ctx.restore();
+  }
+
+  function getChupapAnimState(ch) {
+    const sh = state.wbShift;
+    let cx = ch.x;
+    let cy = ch.y;
+    let bob = Math.sin(performance.now() * 0.004) * 1.5;
+    let carryBox = false;
+    let facing = 1;
+    let scale = 1.0;
+
+    if (sh.active && sh.fetching) {
+      const dur = Math.max(0.25, sh.fetchDur || 2.0);
+      const prog = Math.max(0, Math.min(1, 1 - sh.fetchTimer / dur));
+      if (prog < 0.38) {
+        const t = prog / 0.38;
+        cx = ch.x + (785 - ch.x) * t;
+        cy = ch.y + (442 - ch.y) * t;
+        scale = 1.0 - 0.10 * t;
+        facing = 1;
+        bob = Math.abs(Math.sin(prog * Math.PI * 12)) * 5;
+      } else if (prog < 0.56) {
+        cx = 785;
+        cy = 412; // Inside warehouse behind the purple curtain!
+        scale = 0.88;
+        carryBox = true;
+      } else {
+        const t = (prog - 0.56) / 0.44;
+        cx = 785 + (548 - 785) * t; // Walks out of warehouse carrying WB box to Mellstroy behind counter!
+        cy = 442 + (ch.y - 442) * t;
+        scale = 0.90 + 0.10 * t;
+        facing = -1;
+        carryBox = true;
+        bob = Math.abs(Math.sin(prog * Math.PI * 12)) * 5;
+      }
+    }
+    return { cx, cy, bob, carryBox, facing, scale };
+  }
+
+  function drawChupapNpc(ch, camX) {
+    const anim = getChupapAnimState(ch);
+    const sx = anim.cx - camX;
+    if (sx < -140 || sx > CANVAS_W + 140) return;
+
+    ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
+    ctx.beginPath();
+    ctx.ellipse(sx, anim.cy + 4, 28 * anim.scale, 8 * anim.scale, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    const img = sprites.wbChupap;
+    const drawH = 154 * anim.scale;
+    const drawW = img && img.complete && img.naturalWidth ? (img.naturalWidth / img.naturalHeight) * drawH : 48 * anim.scale;
+
+    ctx.save();
+    ctx.translate(sx, anim.cy - anim.bob);
+    if (anim.facing < 0) ctx.scale(-1, 1);
+    if (img && img.complete && img.naturalWidth > 0) {
+      ctx.drawImage(img, -drawW / 2, -drawH + 6, drawW, drawH);
+    }
+    ctx.restore();
+
+    if (anim.carryBox) {
+      ctx.save();
+      const bx = sx + (anim.facing >= 0 ? 12 : -44) * anim.scale;
+      const by = anim.cy - (86 * anim.scale) - anim.bob;
+      const bw = 34 * anim.scale;
+      const bh = 25 * anim.scale;
+      ctx.fillStyle = "#b45309";
+      ctx.fillRect(bx, by, bw, bh);
+      ctx.strokeStyle = "#fde68a";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(bx, by, bw, bh);
+      ctx.fillStyle = "#a21caf";
+      ctx.fillRect(bx, by + bh * 0.38, bw, Math.max(4, bh * 0.24));
+      ctx.fillStyle = "#fdf4ff";
+      ctx.font = "bold 9px Courier New";
+      ctx.textAlign = "center";
+      ctx.fillText("WB", bx + bw / 2, by + bh * 0.34);
+      ctx.restore();
+    }
+
+    ctx.save();
+    ctx.font = "bold 11px Courier New";
+    ctx.textAlign = "center";
+    ctx.fillStyle = "rgba(24, 8, 38, 0.9)";
+    ctx.fillRect(sx - 86, anim.cy - drawH - 18 - anim.bob, 172, 20);
+    ctx.strokeStyle = "#e879f9";
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(sx - 86, anim.cy - drawH - 18 - anim.bob, 172, 20);
+    ctx.fillStyle = "#f5d0fe";
+    ctx.fillText("ЧЮПЕП БОГДАНОВИЧ", sx, anim.cy - drawH - 4 - anim.bob);
+    ctx.restore();
+  }
+
+  function drawWbClient(cl, camX) {
+    const sx = cl.x - camX;
+    if (sx < -160 || sx > CANVAS_W + 160) return;
+
+    let img = sprites.babkas[cl.idx] || sprites.babkas[0];
+    let drawH = 128;
+    if (cl.kind === "guy") {
+      img = sprites.guys[cl.idx] || sprites.guys[0];
+      drawH = 142;
+    } else if (cl.kind === "tajik") {
+      img = sprites.tajikIdle;
+      drawH = 152;
+    } else if (cl.kind === "wizard") {
+      img = sprites.dedWizard;
+      drawH = 148;
+    }
+
+    const walking = cl.state === "entering" || cl.state === "leaving";
+    const bob = walking ? Math.abs(Math.sin(performance.now() * 0.014)) * 9 : 0;
+    const drawW = img && img.complete && img.naturalWidth ? (img.naturalWidth / img.naturalHeight) * drawH : 80;
+
+    ctx.fillStyle = "rgba(0, 0, 0, 0.5)";
+    ctx.beginPath();
+    ctx.ellipse(sx, cl.y + 4, 30, 9, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.save();
+    ctx.translate(sx, cl.y - drawH / 2 - bob);
+    if (cl.state === "ko") {
+      ctx.rotate(cl.koAngle);
+      ctx.globalAlpha = Math.max(0, cl.koTimer / 0.85);
+    } else if (cl.facingX > 0) {
+      ctx.scale(-1, 1);
+    }
+    if (img && img.complete && img.naturalWidth > 0) {
+      ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
+    }
+    ctx.restore();
+
+    if (cl.state !== "ko") {
+      ctx.save();
+      ctx.font = "bold 11px Courier New";
+      ctx.textAlign = "center";
+      ctx.fillStyle = state.wbShift.isDumb && cl.state === "waiting" ? "rgba(127, 29, 29, 0.9)" : "rgba(15, 23, 42, 0.88)";
+      const tw = Math.max(124, cl.name.length * 7.2);
+      ctx.fillRect(sx - tw / 2, cl.y - drawH - 22 - bob, tw, 20);
+      ctx.strokeStyle = state.wbShift.isDumb && cl.state === "waiting" ? "#ef4444" : "#c084fc";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(sx - tw / 2, cl.y - drawH - 22 - bob, tw, 20);
+      ctx.fillStyle = "#f8fafc";
+      ctx.fillText(cl.name, sx, cl.y - drawH - 8 - bob);
+      ctx.restore();
+    }
   }
 
   function drawBratvaCompanion(b, camX) {
@@ -5874,6 +9241,23 @@
           ctx.drawImage(cImg, -cw / 2, -ch / 2, cw, ch);
         }
         ctx.restore();
+      } else if (b.kind === "chistolov_orb") {
+        ctx.save();
+        const og = ctx.createRadialGradient(sx - 4, b.y - 4, 2, sx, b.y, 17);
+        og.addColorStop(0, "#ffffff");
+        og.addColorStop(0.42, "#7dd3fc");
+        og.addColorStop(0.82, "#0284c7");
+        og.addColorStop(1, "rgba(14, 165, 233, 0)");
+        ctx.fillStyle = og;
+        ctx.beginPath();
+        ctx.arc(sx, b.y, 17, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(sx, b.y, 11.5, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
       } else if (b.kind === "mango_glob") {
         const fMeta = window.MurinoEffects
           ? window.MurinoEffects.getFlavorMeta(b.flavor || "mango")
@@ -5987,6 +9371,12 @@
       ctx.rotate(Math.PI);
       ctx.drawImage(sprites.bucket, -bw / 2, -bh / 2, bw, bh);
       ctx.restore();
+      return;
+    }
+    if (state.inv.helmet === "papakha" && sprites.papakha.complete && sprites.papakha.naturalWidth > 0) {
+      const pw = 46;
+      const ph = 38;
+      ctx.drawImage(sprites.papakha, cx - pw / 2, headY - ph * 0.62, pw, ph);
       return;
     }
     if (state.inv.helmet === "helmet") {
@@ -6113,6 +9503,11 @@
     ctx.ellipse(sx, sy + 2, 26, 9, 0, 0, Math.PI * 2);
     ctx.fill();
 
+    if (state.myt.inBasin && sprites.mytBasin.complete && sprites.mytBasin.naturalWidth > 0) {
+      const bobB = Math.sin(state.time * 5) * 2.5;
+      ctx.drawImage(sprites.mytBasin, sx - 44, sy - 38 + bobB, 88, 44);
+    }
+
     if (p.attackTimer > 0 && sprites.mellPunch.complete && sprites.mellPunch.naturalWidth > 0) {
       const prog = Math.min(0.999, Math.max(0, 1 - p.attackTimer / p.attackDuration));
       const frameIdx = Math.floor(prog * PUNCH_FRAMES);
@@ -6202,14 +9597,68 @@
       ctx.restore();
     }
 
-    for (const w of fogWisps) {
-      const sx = w.x - camX;
-      if (sx + w.r < 0 || sx - w.r > CANVAS_W) continue;
-      const g = ctx.createRadialGradient(sx, w.y, 12, sx, w.y, w.r);
-      g.addColorStop(0, `rgba(148, 163, 184, ${w.alpha * (0.8 + zone.fogDensity)})`);
-      g.addColorStop(1, "rgba(148, 163, 184, 0)");
-      ctx.fillStyle = g;
-      ctx.fillRect(sx - w.r, w.y - w.r, w.r * 2, w.r * 2);
+    if (zone.exteriorType === "mytishchi_aero" || zone.exteriorType === "him_grad") {
+      // Realistic translucent soap bubbles rising from pool, with Myt faces inside (reference 3 style!)
+      for (let i = 0; i < state.myt.bubbles.length; i++) {
+        const b = state.myt.bubbles[i];
+        const bx = ((b.x - camX * 0.85) % CANVAS_W + CANVAS_W) % CANVAS_W;
+        ctx.save();
+        if (b.hasFace) {
+          const headImg = (i % 2 === 0) ? sprites.mytHeadO : sprites.mytHeadLaugh;
+          if (headImg && headImg.complete && headImg.naturalWidth > 0) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(bx, b.y, b.r * 0.88, 0, Math.PI * 2);
+            ctx.clip();
+            ctx.globalAlpha = 0.72;
+            const fw = b.r * 1.48;
+            const fh = (headImg.naturalHeight / headImg.naturalWidth) * fw;
+            ctx.drawImage(headImg, bx - fw / 2, b.y - fh * 0.52, fw, fh);
+            ctx.restore();
+          }
+        }
+        const g = ctx.createRadialGradient(bx - b.r * 0.3, b.y - b.r * 0.3, 1, bx, b.y, b.r);
+        g.addColorStop(0, "rgba(255, 255, 255, 0.58)");
+        g.addColorStop(0.55, "rgba(186, 230, 253, 0.14)");
+        g.addColorStop(0.86, "rgba(125, 211, 252, 0.38)");
+        g.addColorStop(1, "rgba(255, 255, 255, 0.75)");
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(bx, b.y, b.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.82)";
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+        ctx.restore();
+      }
+    } else {
+      for (const w of fogWisps) {
+        const sx = w.x - camX;
+        if (sx + w.r < 0 || sx - w.r > CANVAS_W) continue;
+        const g = ctx.createRadialGradient(sx, w.y, 12, sx, w.y, w.r);
+        g.addColorStop(0, `rgba(148, 163, 184, ${w.alpha * (0.8 + zone.fogDensity)})`);
+        g.addColorStop(1, "rgba(148, 163, 184, 0)");
+        ctx.fillStyle = g;
+        ctx.fillRect(sx - w.r, w.y - w.r, w.r * 2, w.r * 2);
+      }
+
+      if (!zone.interior && zone.exteriorType !== "granitsa") {
+        for (const s of snowFlakes) {
+          ctx.fillStyle = `rgba(203, 213, 225, ${s.alpha})`;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      const vig = ctx.createRadialGradient(
+        CANVAS_W * 0.5, CANVAS_H * 0.52, CANVAS_W * 0.28,
+        CANVAS_W * 0.5, CANVAS_H * 0.5, CANVAS_W * 0.72
+      );
+      vig.addColorStop(0, "rgba(0, 0, 0, 0)");
+      vig.addColorStop(1, "rgba(3, 4, 6, 0.76)");
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
     }
 
     if (state.autoAimTarget && settings.autoAim) {
@@ -6235,24 +9684,6 @@
       ctx.restore();
     }
 
-    if (!zone.interior) {
-      for (const s of snowFlakes) {
-        ctx.fillStyle = `rgba(203, 213, 225, ${s.alpha})`;
-        ctx.beginPath();
-        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-
-    const vig = ctx.createRadialGradient(
-      CANVAS_W * 0.5, CANVAS_H * 0.52, CANVAS_W * 0.28,
-      CANVAS_W * 0.5, CANVAS_H * 0.5, CANVAS_W * 0.72
-    );
-    vig.addColorStop(0, "rgba(0, 0, 0, 0)");
-    vig.addColorStop(1, "rgba(3, 4, 6, 0.76)");
-    ctx.fillStyle = vig;
-    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
-
     if (window.MurinoEffects) {
       window.MurinoEffects.drawBloodScreenOverlay(
         ctx,
@@ -6272,6 +9703,30 @@
       ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
     }
 
+    if (state.nauseaTimer > 0) {
+      const pulse = 0.55 + Math.sin(performance.now() * 0.005) * 0.25;
+      const nGrad = ctx.createRadialGradient(
+        CANVAS_W * 0.5, CANVAS_H * 0.5, CANVAS_W * 0.20,
+        CANVAS_W * 0.5, CANVAS_H * 0.5, CANVAS_W * 0.70
+      );
+      nGrad.addColorStop(0, "rgba(77, 124, 15, 0)");
+      nGrad.addColorStop(1, `rgba(101, 163, 13, ${0.42 * pulse})`);
+      ctx.fillStyle = nGrad;
+      ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+
+      ctx.save();
+      ctx.fillStyle = "rgba(26, 46, 5, 0.88)";
+      ctx.fillRect(CANVAS_W * 0.5 - 95, 58, 190, 24);
+      ctx.strokeStyle = "#84cc16";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(CANVAS_W * 0.5 - 95, 58, 190, 24);
+      ctx.fillStyle = "#d9f99d";
+      ctx.font = "bold 12px Courier New";
+      ctx.textAlign = "center";
+      ctx.fillText(`🤢 ТОШНОТА: ${Math.ceil(state.nauseaTimer)}с`, CANVAS_W * 0.5, 74);
+      ctx.restore();
+    }
+
     if (state.transition.active && state.transition.alpha > 0) {
       ctx.fillStyle = `rgba(0, 0, 0, ${state.transition.alpha})`;
       ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
@@ -6288,6 +9743,11 @@
         (Math.random() - 0.5) * state.shakePower * 2,
         (Math.random() - 0.5) * state.shakePower * 2
       );
+    }
+    if (state.nauseaTimer > 0) {
+      const nt = performance.now() * 0.004;
+      const nAmp = Math.min(1, state.nauseaTimer / 3) * 5.5;
+      ctx.translate(Math.sin(nt * 1.1) * nAmp, Math.cos(nt * 1.6) * (nAmp * 0.8));
     }
 
     ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
@@ -6317,6 +9777,20 @@
     if (zone.tajik) {
       drawList.push({ sortY: 505, fn: () => drawTajikStall(camX) });
     }
+    if (zone.chupap) {
+      const anim = getChupapAnimState(zone.chupap);
+      drawList.push({ sortY: anim.cy, fn: () => drawChupapNpc(zone.chupap, camX) });
+    }
+    if (zone.interior === "wb_pvz" && sprites.wbCurtain.complete && sprites.wbCurtain.naturalWidth > 0) {
+      drawList.push({ sortY: 436, fn: () => ctx.drawImage(sprites.wbCurtain, 724 - camX, 181) });
+    }
+    if (zone.interior === "wb_pvz" && sprites.wbCounter.complete && sprites.wbCounter.naturalWidth > 0) {
+      drawList.push({ sortY: 474, fn: () => ctx.drawImage(sprites.wbCounter, 351 - camX, 301) });
+    }
+    if (state.zoneId === "wb_pvz" && state.wbShift.active && state.wbShift.client) {
+      const cl = state.wbShift.client;
+      drawList.push({ sortY: cl.y, fn: () => drawWbClient(cl, camX) });
+    }
     if (state.drivingPriora) {
       const activePriora = { x: state.player.x, y: state.player.y, facingX: state.player.facingX >= 0 ? 1 : -1 };
       drawList.push({ sortY: activePriora.y, fn: () => drawSecretPriora(activePriora, camX) });
@@ -6326,6 +9800,7 @@
     for (const g of zone.guys) {
       drawList.push({ sortY: g.y, fn: () => drawDancingGuy(g, camX) });
     }
+    drawMytishchiEntitiesToList(zone, camX, drawList);
     for (const bench of zone.benches) {
       drawList.push({ sortY: bench.y + 4, fn: () => drawBenchAndBabkas(bench, camX) });
       for (const babka of bench.occupants) {
@@ -6334,8 +9809,173 @@
         }
       }
     }
+    if (zone.interior === "fog_shop") {
+      drawList.push({
+        sortY: 516,
+        fn: () => {
+          const mx = 1135 - camX;
+          const my = 516;
+          if (mx < -180 || mx > CANVAS_W + 180) return;
+          ctx.save();
+          ctx.fillStyle = "rgba(0, 0, 0, 0.52)";
+          ctx.beginPath();
+          ctx.ellipse(mx, my + 4, 68, 16, 0, 0, Math.PI * 2);
+          ctx.fill();
+          if (sprites.slotSide.complete && sprites.slotSide.naturalWidth > 0) {
+            const sh = 208;
+            const sw = (sprites.slotSide.naturalWidth / sprites.slotSide.naturalHeight) * sh;
+            const dx = mx - sw / 2;
+            const dy = my - sh;
+            ctx.drawImage(sprites.slotSide, dx, dy, sw, sh);
+            // Animated circular/visor bulbs on the side-angle marquee cap
+            const bulbYs = [21.5, 48.5, 75.6, 103.2, 130.8];
+            const chase = Math.floor(state.time * 7);
+            for (let bi = 0; bi < bulbYs.length; bi++) {
+              const bx = dx + sw * (131.5 / 483);
+              const by = dy + sh * (bulbYs[bi] / 743);
+              const lit = (bi + chase) % 2 === 0 || (bi % 5 === chase % 5);
+              if (lit) {
+                const g = ctx.createRadialGradient(bx, by, 1, bx, by, 12);
+                g.addColorStop(0, "rgba(255, 250, 210, 0.95)");
+                g.addColorStop(0.5, "rgba(251, 191, 36, 0.65)");
+                g.addColorStop(1, "rgba(245, 158, 11, 0)");
+                ctx.fillStyle = g;
+                ctx.beginPath();
+                ctx.arc(bx, by, 12, 0, Math.PI * 2);
+                ctx.fill();
+              } else {
+                ctx.fillStyle = "rgba(90, 62, 24, 0.45)";
+                ctx.beginPath();
+                ctx.arc(bx, by, 2.8, 0, Math.PI * 2);
+                ctx.fill();
+              }
+            }
+          }
+          // Overhead interactive casino prompt
+          const pulse = 0.78 + 0.22 * Math.sin(state.time * 5);
+          ctx.fillStyle = "rgba(14, 8, 12, 0.92)";
+          ctx.fillRect(mx - 86, my - 238, 172, 22);
+          ctx.strokeStyle = `rgba(250, 204, 21, ${pulse})`;
+          ctx.lineWidth = 1.6;
+          ctx.strokeRect(mx - 86, my - 238, 172, 22);
+          ctx.fillStyle = "#fde68a";
+          ctx.font = "bold 11px Courier New";
+          ctx.textAlign = "center";
+          ctx.fillText("🎰 СЛОТ-АВТОМАТ (E)", mx, my - 223);
+          ctx.restore();
+        },
+      });
+    }
+    if (zone.interior === "anteiku_cafe") {
+      // Two separate shopkeepers matching 148px Mellstroy scale, clearly visible ABOVE low counters
+      drawList.push({
+        sortY: 488,
+        fn: () => {
+          if (sprites.tomPearl.complete && sprites.tomPearl.naturalWidth > 0) {
+            const tx = 440 - camX;
+            const ty = 472;
+            const th = 104;
+            const tw = (sprites.tomPearl.naturalWidth / sprites.tomPearl.naturalHeight) * th;
+            ctx.save();
+            ctx.drawImage(sprites.tomPearl, tx - tw / 2, ty - th, tw, th);
+            ctx.fillStyle = "rgba(28, 18, 14, 0.9)";
+            ctx.fillRect(tx - 92, ty - th - 26, 184, 19);
+            ctx.strokeStyle = "#d97706";
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(tx - 92, ty - th - 26, 184, 19);
+            ctx.fillStyle = "#fde68a";
+            ctx.font = "bold 11px Courier New";
+            ctx.textAlign = "center";
+            ctx.fillText("ТОМ ПЁРЛ • ШОКОЛАД", tx, ty - th - 13);
+            ctx.restore();
+          }
+          if (sprites.flugIdle.complete && sprites.flugIdle.naturalWidth > 0) {
+            const fx = 1065 - camX;
+            const fy = 472;
+            const fh = 140;
+            const fw = (sprites.flugIdle.naturalWidth / sprites.flugIdle.naturalHeight) * fh;
+            ctx.save();
+            ctx.drawImage(sprites.flugIdle, fx - fw / 2, fy - fh, fw, fh);
+            ctx.fillStyle = "rgba(18, 12, 16, 0.92)";
+            ctx.fillRect(fx - 76, fy - fh - 26, 152, 19);
+            ctx.strokeStyle = "#dc2626";
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(fx - 76, fy - fh - 26, 152, 19);
+            ctx.fillStyle = "#fecaca";
+            ctx.font = "bold 11px Courier New";
+            ctx.textAlign = "center";
+            ctx.fillText("MR. FLUG • ANTEIKU", fx, fy - fh - 13);
+            ctx.restore();
+          }
+        },
+      });
+      drawList.push({
+        sortY: 506,
+        fn: () => {
+          if (sprites.anteikuCounters.complete && sprites.anteikuCounters.naturalWidth > 0) {
+            ctx.drawImage(sprites.anteikuCounters, -camX, 0, zone.width, CANVAS_H);
+          }
+        },
+      });
+    }
     if (zone.wizard) {
       drawList.push({ sortY: zone.wizard.y, fn: () => drawWizardNpc(zone.wizard, camX) });
+    }
+    if (zone.interior === "gunsmith_basement") {
+      drawList.push({
+        sortY: 545,
+        fn: () => {
+          if (sprites.adam.complete && sprites.adam.naturalWidth > 0) {
+            const ax = 520 - camX;
+            const ay = 545;
+            const ah = 152;
+            const aw = (sprites.adam.naturalWidth / sprites.adam.naturalHeight) * ah;
+            ctx.save();
+            ctx.fillStyle = "rgba(0,0,0,0.54)";
+            ctx.beginPath();
+            ctx.ellipse(ax, ay + 2, 28, 9, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.drawImage(sprites.adam, ax - aw / 2, ay - ah, aw, ah);
+            ctx.fillStyle = "rgba(15, 23, 42, 0.9)";
+            ctx.fillRect(ax - 74, ay - ah - 26, 148, 19);
+            ctx.strokeStyle = "#34d399";
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(ax - 74, ay - ah - 26, 148, 19);
+            ctx.fillStyle = "#d1fae5";
+            ctx.font = "bold 11px Courier New";
+            ctx.textAlign = "center";
+            ctx.fillText("АДАМ КАДЫРОВ • МЕДАЛИ", ax, ay - ah - 13);
+            ctx.restore();
+          }
+        },
+      });
+      drawList.push({
+        sortY: 545,
+        fn: () => {
+          if (sprites.gunsmith.complete && sprites.gunsmith.naturalWidth > 0) {
+            const gx = 880 - camX;
+            const gy = 545;
+            const gh = 156;
+            const gw = (sprites.gunsmith.naturalWidth / sprites.gunsmith.naturalHeight) * gh;
+            ctx.save();
+            ctx.fillStyle = "rgba(0,0,0,0.54)";
+            ctx.beginPath();
+            ctx.ellipse(gx, gy + 2, 28, 9, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.drawImage(sprites.gunsmith, gx - gw / 2, gy - gh, gw, gh);
+            ctx.fillStyle = "rgba(15, 23, 42, 0.9)";
+            ctx.fillRect(gx - 116, gy - gh - 26, 232, 19);
+            ctx.strokeStyle = "#f59e0b";
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(gx - 116, gy - gh - 26, 232, 19);
+            ctx.fillStyle = "#fef3c7";
+            ctx.font = "bold 11px Courier New";
+            ctx.textAlign = "center";
+            ctx.fillText("РАМЗАН КАДЫРОВ-ДОН ОРУЖЕЙНИК", gx, gy - gh - 13);
+            ctx.restore();
+          }
+        },
+      });
     }
     for (const b of state.bratvaSummons) {
       drawList.push({ sortY: b.y, fn: () => drawBratvaCompanion(b, camX) });
@@ -6362,12 +10002,2857 @@
     ctx.restore();
   }
 
+  // ===== KADYROV UNDERGROUND SHOOTING RANGE (3 CHAINS, REALISM, 20-LEVEL BALANCED WEAPON XP) =====
+  const RANGE_RAILS = [
+    { idx: 0, railY: 128, clipX0: 242, clipX1: 1086, dir: 1, scale: 0.56, speed: 232, xpMul: 1.0 },
+    { idx: 1, railY: 184, clipX0: 274, clipX1: 1040, dir: -1, scale: 0.42, speed: 188, xpMul: 1.15 },
+    { idx: 2, railY: 228, clipX0: 332, clipX1: 986, dir: 1, scale: 0.31, speed: 148, xpMul: 1.30 },
+  ];
+
+  function syncRangeHud() {
+    const r = state.range;
+    const sk = state.weaponSkill;
+    const ws = getWeaponBonuses(sk.level);
+    const need = getWeaponXpRequired(ws.level);
+    if (rangeLvlBadge) rangeLvlBadge.textContent = `🎯 УР. ${ws.level} / ${MAX_WEAPON_LEVEL}`;
+    if (rangeXpLabel) rangeXpLabel.textContent = ws.level >= MAX_WEAPON_LEVEL ? "МАКСИМУМ" : `${sk.xp} / ${need} XP`;
+    if (rangeXpFill) rangeXpFill.style.width = ws.level >= MAX_WEAPON_LEVEL ? "100%" : `${Math.min(100, Math.round((sk.xp / Math.max(1, need)) * 100))}%`;
+    if (rangeBonusesLabel) rangeBonusesLabel.textContent = `Урон: +${ws.dmgPct}% • Крит: ${ws.critChance}% (x${ws.critMul.toFixed(2)})`;
+    if (rangeMissDots) {
+      const m = Math.min(r.maxMisses, r.misses);
+      const dots = [];
+      for (let i = 0; i < r.maxMisses; i++) {
+        dots.push(i < m ? `<span style="color:#ef4444">✕</span>` : `<span style="color:#52525b">●</span>`);
+      }
+      rangeMissDots.innerHTML = dots.join(" ");
+    }
+    if (rangeMissCnt) rangeMissCnt.textContent = `${r.misses} / ${r.maxMisses}`;
+    if (rangeScoreLabel) rangeScoreLabel.textContent = `СБИТО: ${r.hits} • ГОЛОВА: ${r.headshots} • +${r.sessionXp} XP`;
+    if (rangeAmmoLabel) {
+      rangeAmmoLabel.textContent = r.reloading ? "ПЕРЕЗАРЯДКА..." : `АК-47 • ${r.ammo} / ${r.maxAmmo} [R]`;
+      rangeAmmoLabel.style.color = r.ammo <= 5 || r.reloading ? "#f87171" : "#fef08a";
+    }
+  }
+
+  function resetRangeArenaState() {
+    const r = state.range;
+    r.recoilX = 0;
+    r.recoilY = 0;
+    r.recoilKick = 0;
+    r.muzzleFlash = 0;
+    r.roomLight = 0;
+    r.hitMarkerTimer = 0;
+    r.missFlash = 0;
+    r.ammo = r.maxAmmo;
+    r.reloading = false;
+    r.reloadTimer = 0;
+    r.fireCd = 0;
+    r.mouseDown = false;
+    r.spawnTimer = 0.25;
+    r.nextRailIdx = 0;
+    r.misses = 0;
+    r.hits = 0;
+    r.headshots = 0;
+    r.sessionXp = 0;
+    r.targets = [];
+    r.shells = [];
+    r.particles = [];
+    r.smoke = [];
+    r.popups = [];
+    r.levelUpBanner = 0;
+  }
+
+  function startRangeSession() {
+    const r = state.range;
+    resetRangeArenaState();
+    r.phase = "playing";
+    if (rangeBriefBox) rangeBriefBox.classList.add("hidden");
+    if (rangeEndBox) rangeEndBox.classList.add("hidden");
+    syncRangeHud();
+  }
+
+  function finishRangeSession(failedByMisses) {
+    const r = state.range;
+    if (r.phase !== "playing") return;
+    r.phase = "ended";
+    r.mouseDown = false;
+    if (r.hits > state.weaponSkill.bestScore) {
+      state.weaponSkill.bestScore = r.hits;
+      saveWeaponSkill();
+    }
+    if (failedByMisses && window.MurinoAudio) {
+      window.MurinoAudio.playRangeFail(audioCtx, settings.sfxVol);
+    }
+    const ws = getWeaponBonuses();
+    if (rangeEndTag) {
+      rangeEndTag.textContent = failedByMisses ? "ПРОПУЩЕНО БОЛЕЕ 3 МИШЕНЕЙ!" : "ТРЕНИРОВКА ЗАВЕРШЕНА";
+    }
+    if (rangeEndSpeech) {
+      rangeEndSpeech.textContent = failedByMisses
+        ? "«На войне тебя бы застрелили сразу, как ты вышел из окопа, дон!»"
+        : "«Нормально поработал по мишеням, брат! Опыт твоего оружия сохранён.»";
+    }
+    if (rangeEndStats) {
+      rangeEndStats.innerHTML =
+        `🎯 Сбито мишеней: <b>${r.hits}</b> (в голову: <b>${r.headshots}</b>)<br/>` +
+        `✨ Опыта за заход: <b>+${r.sessionXp} XP</b><br/>` +
+        `🏅 Текущий уровень стрельбы: <b>Ур. ${ws.level} / ${MAX_WEAPON_LEVEL}</b> ` +
+        `(Урон <b>+${ws.dmgPct}%</b> • Крит <b>${ws.critChance}%</b> × <b>${ws.critMul.toFixed(2)}</b>)`;
+    }
+    if (rangeRetryBtn) {
+      rangeRetryBtn.disabled = state.follars < RANGE_ENTRY_COST;
+      rangeRetryBtn.textContent = state.follars < RANGE_ENTRY_COST
+        ? `МАЛО ФОЛЛАРОВ (НУЖНО ${RANGE_ENTRY_COST} $F)`
+        : `🎯 ЕЩЁ ЗАХОД (${RANGE_ENTRY_COST} $F)`;
+    }
+    if (rangeEndBox) rangeEndBox.classList.remove("hidden");
+    syncRangeHud();
+  }
+
+  function openShootingRange() {
+    if (!rangeOverlay) return;
+    const r = state.range;
+    r.open = true;
+    r.aimX = 640;
+    r.aimY = 280;
+    resetRangeArenaState();
+    keys.clear();
+    rangeOverlay.classList.remove("hidden");
+    if (!state.weaponSkill.tutorialSeen) {
+      r.phase = "briefing";
+      if (rangeBriefBox) rangeBriefBox.classList.remove("hidden");
+      if (rangeEndBox) rangeEndBox.classList.add("hidden");
+    } else {
+      startRangeSession();
+    }
+    syncRangeHud();
+  }
+
+  function closeShootingRange() {
+    const r = state.range;
+    r.open = false;
+    r.phase = "idle";
+    r.mouseDown = false;
+    if (rangeOverlay) rangeOverlay.classList.add("hidden");
+    if (rangeBriefBox) rangeBriefBox.classList.add("hidden");
+    if (rangeEndBox) rangeEndBox.classList.add("hidden");
+  }
+
+  function tryEnterShootingRange(fromRetry = false) {
+    if (state.follars < RANGE_ENTRY_COST) {
+      if (!fromRetry && tajikSpeechEl) {
+        tajikSpeechEl.textContent = `«Брат, вход в тир стоит ${RANGE_ENTRY_COST} фолларов, дон! Набери денег и заходи!»`;
+      }
+      return;
+    }
+    state.follars -= RANGE_ENTRY_COST;
+    try { localStorage.setItem(STORAGE_KEY, String(state.follars)); } catch (_) {}
+    updateFollarsHUD(false);
+    if (window.MurinoAudio) window.MurinoAudio.playCashRegister(audioCtx, settings.sfxVol);
+    if (!fromRetry && state.tajikOpen) closeTajikDialog();
+    openShootingRange();
+  }
+
+  function startRangeReload() {
+    const r = state.range;
+    if (!r.open || r.phase !== "playing" || r.reloading || r.ammo >= r.maxAmmo) return;
+    r.reloading = true;
+    r.reloadTimer = 0.85;
+    if (window.MurinoAudio) window.MurinoAudio.playRangeReload(audioCtx, settings.sfxVol);
+    syncRangeHud();
+  }
+
+  function spawnRangeTarget() {
+    const r = state.range;
+    const activeCount = r.targets.filter((t) => !t.falling).length;
+    if (activeCount >= 7) return;
+
+    // Pick among the 3 opposing chains, avoiding direct overlap on the same chain entrance
+    let pickedRail = null;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const idx = (r.nextRailIdx + attempt) % RANGE_RAILS.length;
+      const rail = RANGE_RAILS[idx];
+      const halfW = (300 * rail.scale) / 2;
+      const startX = rail.dir > 0 ? rail.clipX0 - halfW * 0.72 : rail.clipX1 + halfW * 0.72;
+      const crowded = r.targets.some((t) => !t.falling && t.railIdx === idx && Math.abs(t.x - startX) < 175 * rail.scale + 45);
+      if (!crowded) {
+        pickedRail = rail;
+        r.nextRailIdx = (idx + 1) % RANGE_RAILS.length;
+        break;
+      }
+    }
+    if (!pickedRail) return;
+
+    const halfW = (300 * pickedRail.scale) / 2;
+    const startX = pickedRail.dir > 0 ? pickedRail.clipX0 - halfW * 0.85 : pickedRail.clipX1 + halfW * 0.85;
+    const endX = pickedRail.dir > 0 ? pickedRail.clipX1 + halfW * 0.92 : pickedRail.clipX0 - halfW * 0.92;
+    r.targets.push({
+      railIdx: pickedRail.idx,
+      railY: pickedRail.railY,
+      clipX0: pickedRail.clipX0,
+      clipX1: pickedRail.clipX1,
+      dir: pickedRail.dir,
+      scale: pickedRail.scale,
+      speed: pickedRail.speed * (0.94 + Math.random() * 0.14),
+      xpMul: pickedRail.xpMul,
+      x: startX,
+      endX,
+      swayPhase: Math.random() * Math.PI * 2,
+      falling: false,
+      fallT: 0,
+      holes: [],
+    });
+  }
+
+  function evaluateRangeTargetHit(tgt, shotX, shotY) {
+    const drawW = 300 * tgt.scale;
+    const drawH = 490 * tgt.scale;
+    const u = (shotX - tgt.x) / drawW;
+    const v = (shotY - tgt.railY) / drawH;
+    // Exact Fog target hitboxes from top hook down to bottom cardboard base:
+    if (v >= 0.11 && v <= 0.25 && Math.abs(u) <= 0.12) {
+      return { zone: "bullseye", baseXp: 4, text: "💀 В ЛОБ", color: "#fde047", isHead: true, u, v };
+    }
+    if (v >= 0.085 && v <= 0.35 && Math.abs(u) <= 0.22) {
+      return { zone: "head", baseXp: 3, text: "🎯 ГОЛОВА", color: "#fb7185", isHead: true, u, v };
+    }
+    if (v >= 0.47 && v <= 0.65 && Math.abs(u) <= 0.115) {
+      return { zone: "heart", baseXp: 2, text: "❤️ В СЕРДЦЕ", color: "#f97316", isHead: false, u, v };
+    }
+    if (v >= 0.35 && v <= 0.88 && Math.abs(u) <= 0.35) {
+      return { zone: "body", baseXp: 1, text: "🎯 ТЕЛО", color: "#e4e4e7", isHead: false, u, v };
+    }
+    if (v >= 0.38 && v <= 0.97 && Math.abs(u) <= 0.44) {
+      return { zone: "edge", baseXp: 1, text: "▫️ КРАЙ", color: "#a1a1aa", isHead: false, u, v };
+    }
+    return null;
+  }
+
+  function shootRangeWeapon() {
+    const r = state.range;
+    if (!r.open || r.phase !== "playing" || r.reloading || r.fireCd > 0) return;
+    if (r.ammo <= 0) {
+      startRangeReload();
+      return;
+    }
+
+    r.ammo -= 1;
+    r.fireCd = 0.125;
+    r.muzzleFlash = 0.055;
+    r.roomLight = 0.065;
+    r.recoilKick = 1.0;
+
+    // Slight ballistic aim point with accumulated recoil offset
+    const shotX = r.aimX + r.recoilX + (Math.random() - 0.5) * 3.5;
+    const shotY = r.aimY + r.recoilY + (Math.random() - 0.5) * 3.5;
+
+    // Realistic muzzle & ejection coordinates tied to AK sprite transform
+    const swayX = Math.sin(performance.now() * 0.0022) * 3;
+    const akW = 540;
+    const akH = 274;
+    const akDrawX = 920 + (r.aimX - 640) * 0.33 + r.recoilX * 1.1 + swayX - akW * 0.52;
+    const akDrawY = 474 + (r.aimY - 360) * 0.22 + r.recoilKick * 24;
+    const tipX = akDrawX + akW * 0.375;
+    const tipY = akDrawY + akH * 0.055;
+    const ejectX = akDrawX + akW * 0.56;
+    const ejectY = akDrawY + akH * 0.35;
+
+    // Spawn spinning brass casing & gunpowder smoke
+    r.shells.push({
+      x: ejectX,
+      y: ejectY,
+      vx: 145 + Math.random() * 110,
+      vy: -260 - Math.random() * 90,
+      rot: Math.random() * Math.PI * 2,
+      vrot: 18 + Math.random() * 14,
+      age: 0,
+      bounced: false,
+    });
+    for (let s = 0; s < 4; s++) {
+      r.smoke.push({
+        x: tipX + (Math.random() - 0.5) * 10,
+        y: tipY + (Math.random() - 0.5) * 8,
+        vx: (Math.random() - 0.5) * 28,
+        vy: -28 - Math.random() * 24,
+        rad: 7 + Math.random() * 9,
+        age: 0,
+        maxAge: 0.45 + Math.random() * 0.25,
+      });
+    }
+
+    if (window.MurinoAudio) window.MurinoAudio.playRangeAkShot(audioCtx, settings.sfxVol);
+
+    // Check front-most rail first (railIdx 0 -> 1 -> 2) so nearer silhouettes occlude farther ones cleanly
+    let hitTarget = null;
+    let hitRes = null;
+    const ordered = r.targets.filter((t) => !t.falling).sort((a, b) => a.railIdx - b.railIdx);
+    for (const tgt of ordered) {
+      if (shotX < tgt.clipX0 || shotX > tgt.clipX1) continue;
+      const res = evaluateRangeTargetHit(tgt, shotX, shotY);
+      if (res) {
+        hitTarget = tgt;
+        hitRes = res;
+        break;
+      }
+    }
+
+    if (hitTarget && hitRes) {
+      hitTarget.holes.push({ u: hitRes.u, v: hitRes.v });
+      hitTarget.falling = true;
+      hitTarget.fallT = 0;
+      r.hits += 1;
+      state.weaponSkill.totalHits += 1;
+      if (hitRes.isHead) r.headshots += 1;
+      const xpGain = Math.max(1, Math.round(hitRes.baseXp * hitTarget.xpMul));
+      r.sessionXp += xpGain;
+      const leveledUp = grantWeaponXp(xpGain);
+
+      r.hitMarkerTimer = 0.14;
+      r.hitMarkerCrit = hitRes.isHead || hitRes.zone === "heart";
+      if (window.MurinoAudio) window.MurinoAudio.playRangeTargetHit(audioCtx, settings.sfxVol, hitRes.zone);
+
+      for (let k = 0; k < 11; k++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 65 + Math.random() * 145;
+        r.particles.push({
+          x: shotX,
+          y: shotY,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 40,
+          col: k < 4 ? "#fbbf24" : "#a89778",
+          size: 2 + Math.random() * 2.5,
+          age: 0,
+          maxAge: 0.35 + Math.random() * 0.2,
+        });
+      }
+      r.popups.push({
+        x: shotX,
+        y: shotY - 14,
+        text: `${hitRes.text} +${xpGain} XP`,
+        color: hitRes.color,
+        age: 0,
+        maxAge: 0.78,
+      });
+      if (leveledUp) {
+        r.levelUpBanner = 2.4;
+        r.levelUpText = `⭐ УРОВЕНЬ ОРУЖИЯ ${state.weaponSkill.level} / ${MAX_WEAPON_LEVEL}!`;
+        if (window.MurinoAudio) window.MurinoAudio.playFullHpChime(audioCtx, settings.sfxVol);
+      }
+      // Make sure another target rolls in smoothly after hit
+      const rem = r.targets.filter((t) => !t.falling).length;
+      if (rem === 0 && r.spawnTimer > 0.35) r.spawnTimer = 0.35;
+    } else {
+      // Bullet hit concrete backstop / dusty spark on range wall
+      for (let k = 0; k < 6; k++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 40 + Math.random() * 85;
+        r.particles.push({
+          x: shotX,
+          y: shotY,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 20,
+          col: k < 2 ? "#fde047" : "#71717a",
+          size: 1.8 + Math.random() * 1.8,
+          age: 0,
+          maxAge: 0.25 + Math.random() * 0.15,
+        });
+      }
+    }
+
+    // Apply sharp AK vertical kick & subtle horizontal shake
+    r.recoilY = Math.max(-34, r.recoilY - (6.5 + Math.random() * 4.5));
+    r.recoilX = Math.max(-16, Math.min(16, r.recoilX + (Math.random() - 0.5) * 6));
+
+    if (r.ammo <= 0) startRangeReload();
+    syncRangeHud();
+  }
+
+  function updateShootingRange(dt) {
+    const r = state.range;
+    if (!r.open) return;
+
+    r.recoilKick = Math.max(0, r.recoilKick - dt * 9.5);
+    r.muzzleFlash = Math.max(0, r.muzzleFlash - dt);
+    r.roomLight = Math.max(0, r.roomLight - dt);
+    r.hitMarkerTimer = Math.max(0, r.hitMarkerTimer - dt);
+    r.missFlash = Math.max(0, r.missFlash - dt);
+    r.levelUpBanner = Math.max(0, r.levelUpBanner - dt);
+    r.recoilX *= Math.max(0, 1 - dt * 11);
+    r.recoilY *= Math.max(0, 1 - dt * 9);
+
+    if (r.fireCd > 0) r.fireCd = Math.max(0, r.fireCd - dt);
+    if (r.reloading) {
+      r.reloadTimer -= dt;
+      if (r.reloadTimer <= 0) {
+        r.reloading = false;
+        r.ammo = r.maxAmmo;
+        syncRangeHud();
+      }
+    }
+
+    if (r.phase === "playing") {
+      if (r.mouseDown && r.fireCd <= 0 && !r.reloading) {
+        shootRangeWeapon();
+      }
+
+      r.spawnTimer -= dt;
+      if (r.spawnTimer <= 0) {
+        r.spawnTimer = 0.5;
+        spawnRangeTarget();
+      }
+
+      for (let i = r.targets.length - 1; i >= 0; i--) {
+        const t = r.targets[i];
+        if (t.falling) {
+          t.fallT += dt * 3.8;
+          if (t.fallT >= 1.0) {
+            r.targets.splice(i, 1);
+          }
+          continue;
+        }
+        t.x += t.dir * t.speed * dt;
+        t.swayPhase += dt * 4.5;
+        const missed = t.dir > 0 ? t.x > t.endX : t.x < t.endX;
+        if (missed) {
+          r.targets.splice(i, 1);
+          r.misses += 1;
+          r.missFlash = 0.35;
+          if (window.MurinoAudio) window.MurinoAudio.playRangeMiss(audioCtx, settings.sfxVol);
+          syncRangeHud();
+          if (r.misses > r.maxMisses) {
+            finishRangeSession(true);
+            break;
+          }
+        }
+      }
+    }
+
+    // Update brass shells physics
+    for (let i = r.shells.length - 1; i >= 0; i--) {
+      const sh = r.shells[i];
+      sh.x += sh.vx * dt;
+      sh.y += sh.vy * dt;
+      sh.vy += 1250 * dt;
+      sh.rot += sh.vrot * dt;
+      sh.age += dt;
+      if (!sh.bounced && sh.y >= 648) {
+        sh.y = 648;
+        sh.vy = -Math.abs(sh.vy) * 0.38;
+        sh.vx *= 0.6;
+        sh.bounced = true;
+      }
+      if (sh.age > 1.3 || sh.x > 1310 || sh.y > 740) r.shells.splice(i, 1);
+    }
+
+    for (let i = r.particles.length - 1; i >= 0; i--) {
+      const pt = r.particles[i];
+      pt.x += pt.vx * dt;
+      pt.y += pt.vy * dt;
+      pt.vy += 420 * dt;
+      pt.age += dt;
+      if (pt.age >= pt.maxAge) r.particles.splice(i, 1);
+    }
+
+    for (let i = r.smoke.length - 1; i >= 0; i--) {
+      const sm = r.smoke[i];
+      sm.x += sm.vx * dt;
+      sm.y += sm.vy * dt;
+      sm.rad += dt * 22;
+      sm.age += dt;
+      if (sm.age >= sm.maxAge) r.smoke.splice(i, 1);
+    }
+
+    for (let i = r.popups.length - 1; i >= 0; i--) {
+      const pp = r.popups[i];
+      pp.y -= 36 * dt;
+      pp.age += dt;
+      if (pp.age >= pp.maxAge) r.popups.splice(i, 1);
+    }
+  }
+
+  function drawShootingRange() {
+    const r = state.range;
+    if (!r.open || !rangeCtx) return;
+    const c = rangeCtx;
+    c.clearRect(0, 0, 1280, 720);
+
+    // 1. Concrete Shooting Range Photo Backdrop
+    if (sprites.rangeBg.complete && sprites.rangeBg.naturalWidth > 0) {
+      c.drawImage(sprites.rangeBg, 0, 0, 1280, 720);
+    } else {
+      c.fillStyle = "#18181b";
+      c.fillRect(0, 0, 1280, 720);
+    }
+
+    // Muzzle flash warm ambient illumination bouncing off concrete walls & floor
+    if (r.roomLight > 0) {
+      const lumA = (r.roomLight / 0.065) * 0.24;
+      const gRoom = c.createRadialGradient(780, 480, 40, 640, 360, 620);
+      gRoom.addColorStop(0, `rgba(255, 196, 110, ${lumA})`);
+      gRoom.addColorStop(1, "rgba(255, 140, 50, 0)");
+      c.fillStyle = gRoom;
+      c.fillRect(0, 0, 1280, 720);
+    }
+
+    // 2. Render Targets back-to-front by chain depth (Rail 2 -> 1 -> 0), clipped to each chain corridor
+    for (let railIdx = 2; railIdx >= 0; railIdx--) {
+      const rail = RANGE_RAILS[railIdx];
+      const railTargets = r.targets.filter((t) => t.railIdx === railIdx);
+      if (railTargets.length === 0) continue;
+
+      c.save();
+      c.beginPath();
+      c.rect(rail.clipX0, rail.railY - 16, rail.clipX1 - rail.clipX0, 520);
+      c.clip();
+
+      for (const tgt of railTargets) {
+        const drawW = 300 * tgt.scale;
+        const drawH = 490 * tgt.scale;
+        const foldCos = tgt.falling ? Math.max(0.10, Math.cos(tgt.fallT * 1.48)) : 1.0;
+        const swayAng = tgt.falling ? 0 : Math.sin(tgt.swayPhase) * 0.025 * tgt.dir;
+        const visH = drawH * foldCos;
+
+        // Ground shadow on concrete floor below target
+        c.fillStyle = `rgba(0, 0, 0, ${0.34 * foldCos})`;
+        c.beginPath();
+        c.ellipse(tgt.x, tgt.railY + drawH + 10 * tgt.scale, drawW * 0.38, 9 * tgt.scale, 0, 0, Math.PI * 2);
+        c.fill();
+
+        // Steel trolley roller riding along the overhead steel chain
+        c.fillStyle = "#52525b";
+        c.fillRect(tgt.x - 10 * tgt.scale, tgt.railY - 7 * tgt.scale, 20 * tgt.scale, 9 * tgt.scale);
+        c.fillStyle = "#18181b";
+        c.beginPath();
+        c.arc(tgt.x - 5 * tgt.scale, tgt.railY - 3 * tgt.scale, 3.2 * tgt.scale, 0, Math.PI * 2);
+        c.arc(tgt.x + 5 * tgt.scale, tgt.railY - 3 * tgt.scale, 3.2 * tgt.scale, 0, Math.PI * 2);
+        c.fill();
+
+        c.save();
+        c.translate(tgt.x, tgt.railY);
+        c.rotate(swayAng);
+        if (railIdx === 2) c.globalAlpha = 0.88; // slight distance haze
+        if (railIdx === 1) c.globalAlpha = 0.94;
+        if (sprites.fogTarget.complete && sprites.fogTarget.naturalWidth > 0) {
+          c.drawImage(sprites.fogTarget, -drawW / 2, 0, drawW, visH);
+        }
+        // Subtle distance dim + bullet holes pinned on target surface
+        for (const hole of tgt.holes) {
+          const hx = hole.u * drawW;
+          const hy = hole.v * visH;
+          c.fillStyle = "#09090b";
+          c.beginPath();
+          c.arc(hx, hy, Math.max(2.2, 4.8 * tgt.scale), 0, Math.PI * 2);
+          c.fill();
+          c.strokeStyle = "#78716c";
+          c.lineWidth = 1.2;
+          c.stroke();
+        }
+        c.restore();
+      }
+      c.restore();
+    }
+
+    // 3. Re-paint foreground acoustic foam pillars & shooting bench from rangeBg OVER corridor edges
+    //    so targets physically slide out from behind walls and drop behind the bench!
+    if (sprites.rangeBg.complete && sprites.rangeBg.naturalWidth > 0) {
+      c.drawImage(sprites.rangeBg, 0, 0, 244, 720, 0, 0, 244, 720);
+      c.drawImage(sprites.rangeBg, 1084, 0, 196, 720, 1084, 0, 196, 720);
+      c.drawImage(sprites.rangeBg, 220, 626, 880, 94, 220, 626, 880, 94);
+    }
+
+    // 4. Particles & Gunpowder Smoke & Popups
+    for (const pt of r.particles) {
+      c.globalAlpha = Math.max(0, 1 - pt.age / pt.maxAge);
+      c.fillStyle = pt.col;
+      c.fillRect(pt.x - pt.size / 2, pt.y - pt.size / 2, pt.size, pt.size);
+    }
+    c.globalAlpha = 1;
+
+    for (const sm of r.smoke) {
+      const al = Math.max(0, (1 - sm.age / sm.maxAge) * 0.24);
+      c.fillStyle = `rgba(212, 212, 216, ${al})`;
+      c.beginPath();
+      c.arc(sm.x, sm.y, sm.rad, 0, Math.PI * 2);
+      c.fill();
+    }
+
+    for (const pp of r.popups) {
+      c.save();
+      c.globalAlpha = Math.max(0, 1 - pp.age / pp.maxAge);
+      c.font = "bold 16px Courier New";
+      c.textAlign = "center";
+      c.fillStyle = "#000000";
+      c.fillText(pp.text, pp.x + 1, pp.y + 1);
+      c.fillStyle = pp.color;
+      c.fillText(pp.text, pp.x, pp.y);
+      c.restore();
+    }
+
+    // 5. Ejected Spinning Brass 7.62 Casings
+    for (const sh of r.shells) {
+      c.save();
+      c.translate(sh.x, sh.y);
+      c.rotate(sh.rot);
+      c.fillStyle = "#eab308";
+      c.fillRect(-5, -2, 10, 4);
+      c.fillStyle = "#a16207";
+      c.fillRect(2, -2, 3, 4);
+      c.restore();
+    }
+
+    // 6. FPS AK-47 Viewmodel + Realistic Multi-Point Muzzle Flash
+    const swayX = Math.sin(performance.now() * 0.0022) * 3;
+    const akW = 540;
+    const akH = 274;
+    const akDrawX = 920 + (r.aimX - 640) * 0.33 + r.recoilX * 1.1 + swayX - akW * 0.52;
+    const akDrawY = 474 + (r.aimY - 360) * 0.22 + r.recoilKick * 24 + (r.reloading ? Math.sin(r.reloadTimer * 7.5) * 44 : 0);
+    const tipX = akDrawX + akW * 0.375;
+    const tipY = akDrawY + akH * 0.055;
+
+    if (r.muzzleFlash > 0) {
+      const fSc = (r.muzzleFlash / 0.055) * (0.85 + Math.random() * 0.35);
+      c.save();
+      c.translate(tipX, tipY);
+      const flG = c.createRadialGradient(0, 0, 2, 0, 0, 52 * fSc);
+      flG.addColorStop(0, "rgba(255, 255, 230, 0.96)");
+      flG.addColorStop(0.35, "rgba(251, 191, 36, 0.78)");
+      flG.addColorStop(1, "rgba(239, 68, 68, 0)");
+      c.fillStyle = flG;
+      c.beginPath();
+      c.arc(0, 0, 52 * fSc, 0, Math.PI * 2);
+      c.fill();
+      for (let ray = 0; ray < 5; ray++) {
+        c.rotate(Math.PI / 2.5 + ray * 0.35);
+        c.fillStyle = "rgba(254, 240, 138, 0.8)";
+        c.beginPath();
+        c.moveTo(0, -4 * fSc);
+        c.lineTo(38 * fSc, 0);
+        c.lineTo(0, 4 * fSc);
+        c.fill();
+      }
+      c.restore();
+    }
+
+    if (sprites.rangeAk.complete && sprites.rangeAk.naturalWidth > 0) {
+      c.save();
+      const pivotX = akDrawX + akW * 0.78;
+      const pivotY = akDrawY + akH * 0.85;
+      c.translate(pivotX, pivotY);
+      c.rotate((r.aimX - 640) * 0.00022 - r.recoilKick * 0.045);
+      c.drawImage(sprites.rangeAk, -akW * 0.78, -akH * 0.85, akW, akH);
+      c.restore();
+    }
+
+    // 7. Tactical Crosshair + Recoil Bloom + Hitmarker + Red Miss Edge Flash
+    const cx = r.aimX + r.recoilX;
+    const cy = r.aimY + r.recoilY;
+    const spread = 6 + r.recoilKick * 12;
+
+    if (r.phase === "playing") {
+      c.save();
+      c.strokeStyle = "rgba(254, 240, 138, 0.92)";
+      c.lineWidth = 1.8;
+      c.beginPath();
+      c.moveTo(cx - spread - 10, cy); c.lineTo(cx - spread, cy);
+      c.moveTo(cx + spread, cy); c.lineTo(cx + spread + 10, cy);
+      c.moveTo(cx, cy - spread - 10); c.lineTo(cx, cy - spread);
+      c.moveTo(cx, cy + spread); c.lineTo(cx, cy + spread + 10);
+      c.stroke();
+      c.fillStyle = "#ef4444";
+      c.beginPath();
+      c.arc(cx, cy, 2.2, 0, Math.PI * 2);
+      c.fill();
+
+      if (r.hitMarkerTimer > 0) {
+        c.strokeStyle = r.hitMarkerCrit ? "#ef4444" : "#f4f4f5";
+        c.lineWidth = 2.2;
+        c.beginPath();
+        c.moveTo(cx - 11, cy - 11); c.lineTo(cx - 4, cy - 4);
+        c.moveTo(cx + 11, cy - 11); c.lineTo(cx + 4, cy - 4);
+        c.moveTo(cx - 11, cy + 11); c.lineTo(cx - 4, cy + 4);
+        c.moveTo(cx + 11, cy + 11); c.lineTo(cx + 4, cy + 4);
+        c.stroke();
+      }
+      c.restore();
+    }
+
+    if (r.missFlash > 0) {
+      c.fillStyle = `rgba(220, 38, 38, ${(r.missFlash / 0.35) * 0.28})`;
+      c.fillRect(0, 0, 1280, 720);
+    }
+
+    if (r.levelUpBanner > 0) {
+      c.save();
+      c.globalAlpha = Math.min(1, r.levelUpBanner);
+      c.fillStyle = "rgba(18, 12, 8, 0.92)";
+      c.fillRect(360, 88, 560, 38);
+      c.strokeStyle = "#f59e0b";
+      c.lineWidth = 2;
+      c.strokeRect(360, 88, 560, 38);
+      c.fillStyle = "#fde047";
+      c.font = "bold 18px Courier New";
+      c.textAlign = "center";
+      c.fillText(r.levelUpText, 640, 113);
+      c.restore();
+    }
+  }
+
+  if (openRangeBtn) {
+    openRangeBtn.addEventListener("click", () => {
+      unlockAudio();
+      tryEnterShootingRange(false);
+    });
+  }
+  if (rangeStartBtn) {
+    rangeStartBtn.addEventListener("click", () => {
+      unlockAudio();
+      state.weaponSkill.tutorialSeen = true;
+      saveWeaponSkill();
+      startRangeSession();
+    });
+  }
+  if (rangeRetryBtn) {
+    rangeRetryBtn.addEventListener("click", () => {
+      unlockAudio();
+      tryEnterShootingRange(true);
+    });
+  }
+  if (rangeCloseBtn) rangeCloseBtn.addEventListener("click", closeShootingRange);
+  if (rangeExitBtn) rangeExitBtn.addEventListener("click", closeShootingRange);
+
+  if (rangeCanvas) {
+    const updateRangeAimFromEvent = (ev) => {
+      const rect = rangeCanvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      state.range.aimX = Math.max(0, Math.min(1280, ((ev.clientX - rect.left) / rect.width) * 1280));
+      state.range.aimY = Math.max(0, Math.min(720, ((ev.clientY - rect.top) / rect.height) * 720));
+    };
+    rangeCanvas.addEventListener("mousemove", updateRangeAimFromEvent);
+    rangeCanvas.addEventListener("mousedown", (ev) => {
+      if (ev.button !== 0) return;
+      unlockAudio();
+      updateRangeAimFromEvent(ev);
+      state.range.mouseDown = true;
+      shootRangeWeapon();
+    });
+    window.addEventListener("mouseup", () => {
+      state.range.mouseDown = false;
+    });
+    rangeCanvas.addEventListener("touchstart", (ev) => {
+      if (ev.touches && ev.touches[0]) {
+        unlockAudio();
+        updateRangeAimFromEvent(ev.touches[0]);
+        shootRangeWeapon();
+      }
+    }, { passive: true });
+  }
+
+  // ===== FOG CASINO SLOT MACHINE SYSTEM =====
+  const SLOT_STRIP_ORDER = ["banana", "plum", "grape", "seven", "fog"];
+  // Exact clockwise ring of 32 marquee bulbs around "FOG CASINO" on slot_front.png (544x752)
+  const SLOT_FRONT_BULBS = [
+    [39, 32], [73, 26], [107, 26], [141, 26], [175, 26], [210, 26], [244, 26], [281, 26],
+    [317, 26], [353, 26], [390, 26], [422, 26], [449, 32],
+    [458, 58], [458, 82], [458, 106], [449, 131],
+    [422, 137], [390, 137], [353, 137], [317, 137], [281, 137], [244, 137], [208, 137],
+    [171, 137], [136, 137], [100, 137], [66, 137], [39, 131],
+    [32, 106], [32, 82], [32, 57],
+  ];
+
+  function getSlotSprite(sym) {
+    if (sym === "banana") return sprites.symBanana;
+    if (sym === "plum") return sprites.symPlum;
+    if (sym === "grape") return sprites.symGrape;
+    if (sym === "seven") return sprites.sym777;
+    return sprites.symFog;
+  }
+
+  function syncCasinoHud() {
+    const c = state.casino;
+    if (casinoBalanceEl) casinoBalanceEl.textContent = String(state.follars);
+    if (casinoBetValEl) casinoBetValEl.textContent = String(c.bet);
+    if (casinoStatsMiniEl) casinoStatsMiniEl.textContent = `Спинов: ${c.spinsCount} • Выиграно: ${c.totalWon} $F`;
+    if (casinoBetPresets) {
+      const btns = casinoBetPresets.querySelectorAll(".casino-bet-btn");
+      btns.forEach((b) => {
+        b.classList.toggle("active", Number(b.dataset.bet) === c.bet);
+        b.disabled = c.spinning || c.jackpotActive || c.jackpotDialogOpen;
+      });
+    }
+    if (casinoBetMinus) casinoBetMinus.disabled = c.spinning || c.bet <= 50;
+    if (casinoBetPlus) casinoBetPlus.disabled = c.spinning || c.bet >= 300;
+    if (casinoLeverHint) {
+      casinoLeverHint.classList.toggle("hidden", c.spinning || c.jackpotActive || c.jackpotDialogOpen);
+    }
+  }
+
+  function setCasinoBet(val) {
+    const c = state.casino;
+    if (c.spinning || c.jackpotActive || c.jackpotDialogOpen) return;
+    c.bet = Math.max(50, Math.min(300, Math.round(val / 10) * 10));
+    syncCasinoHud();
+  }
+
+  function setCasinoStatus(text, kind = "idle") {
+    if (!casinoStatusEl) return;
+    casinoStatusEl.textContent = text;
+    casinoStatusEl.className = "casino-status" + (kind && kind !== "idle" ? ` ${kind}` : "");
+  }
+
+  function stopCasinoMellReaction() {
+    const c = state.casino;
+    if (c.mellHideTimer) {
+      clearTimeout(c.mellHideTimer);
+      c.mellHideTimer = null;
+    }
+    if (casinoMellVideo) {
+      try {
+        casinoMellVideo.pause();
+        casinoMellVideo.currentTime = 0;
+      } catch (_) {}
+      casinoMellVideo.classList.add("hidden");
+    }
+  }
+
+  function playCasinoMellReaction(kind) {
+    if (!casinoMellVideo) return;
+    const srcMap = {
+      banana: "assets/casino_mell_banana.webm",
+      plum: "assets/casino_mell_plum.webm",
+      grape: "assets/casino_mell_grape.webm",
+      gandon: "assets/casino_mell_gandon.webm",
+    };
+    const src = srcMap[kind];
+    if (!src) return;
+    stopCasinoMellReaction();
+    casinoMellVideo.src = src;
+    casinoMellVideo.muted = false;
+    casinoMellVideo.volume = Math.min(1, Math.max(0.55, settings.voiceVol || settings.sfxVol || 0.9));
+    casinoMellVideo.classList.remove("hidden");
+    const hideSelf = () => {
+      stopCasinoMellReaction();
+    };
+    casinoMellVideo.onended = hideSelf;
+    casinoMellVideo.play().catch(() => {});
+    state.casino.mellHideTimer = setTimeout(hideSelf, kind === "gandon" ? 2100 : 1750);
+  }
+
+  function openCasinoSlot() {
+    if (!casinoOverlay) return;
+    const c = state.casino;
+    c.open = true;
+    c.spinning = false;
+    c.leverPull = 0;
+    c.leverAnimTimer = 0;
+    c.reelStopped = [true, true, true];
+    c.reelSpeeds = [0, 0, 0];
+    c.flashWinTimer = 0;
+    c.jackpotActive = false;
+    c.jackpotDialogOpen = false;
+    keys.clear();
+    stopCasinoMellReaction();
+    setCasinoStatus("Выбери ставку 50–300 $F и потяни рычаг справа!", "idle");
+    syncCasinoHud();
+    casinoOverlay.classList.remove("hidden");
+  }
+
+  function closeCasinoSlot() {
+    const c = state.casino;
+    if (c.jackpotActive || c.jackpotDialogOpen) return;
+    c.open = false;
+    c.spinning = false;
+    c.leverPull = 0;
+    stopCasinoMellReaction();
+    if (casinoCabinetWrap) casinoCabinetWrap.classList.remove("shaking");
+    if (casinoOverlay) casinoOverlay.classList.add("hidden");
+  }
+
+  // Mathematically balanced odds: player gets regular small wins, cannot bankrupt Fog in 2 spins!
+  function rollCasinoOutcome() {
+    const r = Math.random();
+    const fruits = ["banana", "plum", "grape"];
+    const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+    // 0.10% -> 3x 777 (x100 Jackpot)
+    if (r < 0.0010) {
+      return { kind: "jackpot", symbols: ["seven", "seven", "seven"], mult: 100 };
+    }
+    // 4.50% -> 3x Grape (x3)
+    if (r < 0.0460) {
+      return { kind: "grape", symbols: ["grape", "grape", "grape"], mult: 3 };
+    }
+    // 10.50% -> 3x Plum (x2)
+    if (r < 0.1510) {
+      return { kind: "plum", symbols: ["plum", "plum", "plum"], mult: 2 };
+    }
+    // 22.00% -> 3x Banana (x1.5)
+    if (r < 0.3710) {
+      return { kind: "banana", symbols: ["banana", "banana", "banana"], mult: 1.5 };
+    }
+    // 6.50% -> 3x Fog (-100 $F penalty + "блядь гандон")
+    if (r < 0.4360) {
+      return { kind: "fog_triple", symbols: ["fog", "fog", "fog"], penalty: 100 };
+    }
+    // 29.00% -> 1x Fog + 2x fruits ("блядь гандон")
+    if (r < 0.7260) {
+      const f1 = pick(fruits);
+      // 45% teaser: matching pair of fruits spoiled by Fog on reel 3!
+      const f2 = Math.random() < 0.45 ? f1 : pick(fruits);
+      const syms = Math.random() < 0.45 ? [f1, f2, "fog"] : [f1, "fog", f2];
+      // Shuffle occasionally so Fog can hit reel 1, 2 or 3
+      if (Math.random() < 0.3) {
+        const tmp = syms[0]; syms[0] = syms[syms.length - 1]; syms[syms.length - 1] = tmp;
+      }
+      return { kind: "fog_one", symbols: syms, mult: 0 };
+    }
+    // 27.40% -> Mixed fruits / non-winning combination (plus rare 2x 777 tease!)
+    if (Math.random() < 0.06) {
+      return { kind: "miss", symbols: ["seven", "seven", pick(fruits)], mult: 0 };
+    }
+    const a = pick(fruits);
+    const b = pick(fruits);
+    let d = pick(fruits);
+    if (a === b && b === d) {
+      d = fruits[(fruits.indexOf(a) + 1) % fruits.length];
+    }
+    return { kind: "miss", symbols: [a, b, d], mult: 0 };
+  }
+
+  function triggerCasinoSpin() {
+    const c = state.casino;
+    if (!c.open || c.spinning || c.jackpotActive || c.jackpotDialogOpen) return;
+    if (state.follars < c.bet) {
+      setCasinoStatus(`Мало фолларов! Нужно минимум ${c.bet} $F.`, "loss");
+      if (window.MurinoAudio) window.MurinoAudio.playSlotFogPenalty(audioCtx, settings.sfxVol);
+      return;
+    }
+    unlockAudio();
+    stopCasinoMellReaction();
+    if (casinoCabinetWrap) casinoCabinetWrap.classList.remove("shaking");
+
+    state.follars -= c.bet;
+    try { localStorage.setItem(STORAGE_KEY, String(state.follars)); } catch (_) {}
+    updateFollarsHUD(false);
+
+    c.spinning = true;
+    c.spinsCount += 1;
+    c.leverAnimTimer = 0.46;
+    c.leverPull = 1;
+    c.spinElapsed = 0;
+    c.flashWinTimer = 0;
+    c.targetOutcome = c.spinsCount === 5
+      ? { kind: "jackpot", symbols: ["seven", "seven", "seven"], mult: 100 }
+      : rollCasinoOutcome();
+    c.reelStopped = [false, false, false];
+    c.reelSpeeds = [17.5, 19.2, 21.0];
+    c.tickAcc = [0, 0, 0];
+    const hasTwoSevens = c.targetOutcome.symbols[0] === "seven" && c.targetOutcome.symbols[1] === "seven";
+    c.reelStopTimes = hasTwoSevens ? [1.0, 1.75, 2.95] : [0.95, 1.55, 2.25];
+
+    if (window.MurinoAudio) window.MurinoAudio.playSlotLeverPull(audioCtx, settings.sfxVol);
+    setCasinoStatus(`Ставка ${c.bet} $F принята! Барабаны крутятся…`, "idle");
+    syncCasinoHud();
+  }
+
+  function resolveCasinoSpinOutcome() {
+    const c = state.casino;
+    const out = c.targetOutcome;
+    c.spinning = false;
+    c.reelSymbols = [...out.symbols];
+    c.lastResultKind = out.kind;
+
+    if (out.kind === "jackpot") {
+      const winAmt = Math.round(c.bet * 100);
+      state.follars += winAmt;
+      c.totalWon += winAmt;
+      try { localStorage.setItem(STORAGE_KEY, String(state.follars)); } catch (_) {}
+      updateFollarsHUD(true);
+      c.flashWinTimer = 4.0;
+      setCasinoStatus(`🚨 ДЖЕКПОТ 777 x100!! +${winAmt} $F!!`, "jackpot");
+      syncCasinoHud();
+      triggerCasinoJackpot(winAmt);
+      return;
+    }
+
+    if (out.kind === "banana" || out.kind === "plum" || out.kind === "grape") {
+      const winAmt = Math.round(c.bet * out.mult);
+      state.follars += winAmt;
+      c.totalWon += winAmt;
+      try { localStorage.setItem(STORAGE_KEY, String(state.follars)); } catch (_) {}
+      updateFollarsHUD(true);
+      c.flashWinTimer = 1.8;
+      const tier = out.kind === "grape" ? 3 : out.kind === "plum" ? 2 : 1;
+      const nameRu = out.kind === "grape" ? "ВИНОГРАД x3" : out.kind === "plum" ? "СЛИВЫ x2" : "БАНАНЫ x1.5";
+      setCasinoStatus(`🔥 ${nameRu}! Выигрыш +${winAmt} $F!`, "win");
+      if (window.MurinoAudio) window.MurinoAudio.playSlotWin(audioCtx, settings.sfxVol, tier);
+      if (casinoCabinetWrap) {
+        casinoCabinetWrap.classList.add("shaking");
+        setTimeout(() => { if (casinoCabinetWrap) casinoCabinetWrap.classList.remove("shaking"); }, 520);
+      }
+      playCasinoMellReaction(out.kind);
+    } else if (out.kind === "fog_triple") {
+      const lost = Math.min(state.follars, 100);
+      state.follars = Math.max(0, state.follars - 100);
+      try { localStorage.setItem(STORAGE_KEY, String(state.follars)); } catch (_) {}
+      updateFollarsHUD(false);
+      c.flashWinTimer = 1.6;
+      setCasinoStatus(`👁️ ТРИ ФОГА!! НЕВЕЗЕНИЕ: списано -${lost} $F!`, "loss");
+      if (window.MurinoAudio) window.MurinoAudio.playSlotFogPenalty(audioCtx, settings.sfxVol);
+      if (casinoCabinetWrap) {
+        casinoCabinetWrap.classList.add("shaking");
+        setTimeout(() => { if (casinoCabinetWrap) casinoCabinetWrap.classList.remove("shaking"); }, 650);
+      }
+      playCasinoMellReaction("gandon");
+    } else if (out.kind === "fog_one") {
+      setCasinoStatus(`👁️ Выпал ФОГ с фруктами! Проигрыш!`, "loss");
+      if (window.MurinoAudio) window.MurinoAudio.playSlotFogPenalty(audioCtx, settings.sfxVol);
+      playCasinoMellReaction("gandon");
+    } else {
+      setCasinoStatus(`Мимо! Попробуй потянуть рычаг ещё раз.`, "loss");
+    }
+    syncCasinoHud();
+  }
+
+  function triggerCasinoJackpot(winAmt) {
+    const c = state.casino;
+    c.jackpotActive = true;
+    c.jackpotWinAmt = winAmt;
+    c.jackpotTime = 0;
+    c.jackpotParticles = [];
+    for (let i = 0; i < 160; i++) {
+      c.jackpotParticles.push({
+        x: Math.random(),
+        y: Math.random() - 1,
+        vx: (Math.random() - 0.5) * 0.42,
+        vy: 0.32 + Math.random() * 0.72,
+        rot: Math.random() * Math.PI * 2,
+        vr: (Math.random() - 0.5) * 14,
+        size: 10 + Math.random() * 18,
+        kind: i % 3 === 0 ? "777" : i % 2 === 0 ? "coin" : "spark",
+        hue: (i * 29) % 360,
+      });
+    }
+    if (casinoJackpotPayoutEl) casinoJackpotPayoutEl.textContent = `+${winAmt} $F!!`;
+    if (casinoJackpotOverlay) casinoJackpotOverlay.classList.remove("hidden");
+    if (casinoJackpotSkipBtn) casinoJackpotSkipBtn.classList.add("hidden");
+    setTimeout(() => {
+      if (state.casino.jackpotActive && casinoJackpotSkipBtn) {
+        casinoJackpotSkipBtn.classList.remove("hidden");
+      }
+    }, 2200);
+    if (window.MurinoAudio) window.MurinoAudio.playSlotJackpotAlarm(audioCtx, settings.sfxVol);
+    if (casinoJackpotVideo) {
+      casinoJackpotVideo.muted = false;
+      casinoJackpotVideo.volume = 1.0;
+      casinoJackpotVideo.currentTime = 0;
+      casinoJackpotVideo.onended = () => finishCasinoJackpotVideo();
+      casinoJackpotVideo.play().catch(() => {
+        setTimeout(() => finishCasinoJackpotVideo(), 3500);
+      });
+    }
+  }
+
+  function finishCasinoJackpotVideo() {
+    const c = state.casino;
+    if (!c.jackpotActive) return;
+    c.jackpotActive = false;
+    c.jackpotDialogOpen = true;
+    if (casinoJackpotVideo) {
+      try { casinoJackpotVideo.pause(); casinoJackpotVideo.currentTime = 0; } catch (_) {}
+    }
+    if (casinoJackpotOverlay) casinoJackpotOverlay.classList.add("hidden");
+    if (casinoFogWinAmtEl) casinoFogWinAmtEl.textContent = `+${c.jackpotWinAmt} $F`;
+    if (casinoJackpotDialog) casinoJackpotDialog.classList.remove("hidden");
+  }
+
+  function drawJackpotChaosFx(dt) {
+    const c = state.casino;
+    if (!c.jackpotActive || !casinoJackpotFxCtx || !casinoJackpotFxCanvas) return;
+    const cw = (casinoJackpotFxCanvas.width = window.innerWidth);
+    const ch = (casinoJackpotFxCanvas.height = window.innerHeight);
+    const fx = casinoJackpotFxCtx;
+    c.jackpotTime += dt;
+    fx.clearRect(0, 0, cw, ch);
+
+    // Screaming rainbow strobe edge vignette + shockwaves
+    const pulse = 0.5 + 0.5 * Math.sin(c.jackpotTime * 28);
+    const ringR = ((c.jackpotTime * 950) % Math.max(cw, ch)) + 40;
+    fx.save();
+    fx.strokeStyle = `hsla(${Math.floor(c.jackpotTime * 360) % 360}, 100%, 60%, ${0.75 * pulse})`;
+    fx.lineWidth = 14;
+    fx.beginPath();
+    fx.arc(cw / 2, ch / 2, ringR, 0, Math.PI * 2);
+    fx.stroke();
+
+    // Neon lightning bolts snapping across corners
+    for (let b = 0; b < 4; b++) {
+      if (Math.random() < 0.65) {
+        fx.strokeStyle = b % 2 === 0 ? "rgba(250, 204, 21, 0.85)" : "rgba(239, 68, 68, 0.85)";
+        fx.lineWidth = 3 + Math.random() * 4;
+        fx.beginPath();
+        let lx = b % 2 === 0 ? 0 : cw;
+        let ly = Math.random() * ch;
+        fx.moveTo(lx, ly);
+        for (let seg = 1; seg <= 6; seg++) {
+          lx += (b % 2 === 0 ? 1 : -1) * (cw / 6);
+          ly += (Math.random() - 0.5) * 140;
+          fx.lineTo(lx, ly);
+        }
+        fx.stroke();
+      }
+    }
+
+    // Coin rain & "777" confetti chaos
+    for (const pt of c.jackpotParticles) {
+      pt.x += pt.vx * dt;
+      pt.y += pt.vy * dt;
+      pt.rot += pt.vr * dt;
+      if (pt.y > 1.08) {
+        pt.y = -0.06;
+        pt.x = Math.random();
+      }
+      const px = pt.x * cw;
+      const py = pt.y * ch;
+      fx.save();
+      fx.translate(px, py);
+      fx.rotate(pt.rot);
+      if (pt.kind === "coin") {
+        fx.fillStyle = "#facc15";
+        fx.strokeStyle = "#b45309";
+        fx.lineWidth = 2;
+        fx.beginPath();
+        fx.arc(0, 0, pt.size * 0.55, 0, Math.PI * 2);
+        fx.fill();
+        fx.stroke();
+        fx.fillStyle = "#78350f";
+        fx.font = `bold ${Math.round(pt.size * 0.6)}px Arial`;
+        fx.textAlign = "center";
+        fx.textBaseline = "middle";
+        fx.fillText("$F", 0, 1);
+      } else if (pt.kind === "777") {
+        fx.fillStyle = "#fef08a";
+        fx.strokeStyle = "#dc2626";
+        fx.lineWidth = 4;
+        fx.font = `900 ${Math.round(pt.size * 1.15)}px Arial`;
+        fx.textAlign = "center";
+        fx.strokeText("777", 0, 0);
+        fx.fillText("777", 0, 0);
+      } else {
+        fx.fillStyle = `hsl(${(pt.hue + c.jackpotTime * 320) % 360}, 100%, 60%)`;
+        fx.fillRect(-pt.size * 0.5, -pt.size * 0.25, pt.size, pt.size * 0.5);
+      }
+      fx.restore();
+    }
+    fx.restore();
+  }
+
+  function updateCasino(dt) {
+    const c = state.casino;
+    c.lightPhase += dt * (c.spinning ? 18 : c.flashWinTimer > 0 ? 22 : 7.5);
+    if (c.flashWinTimer > 0) c.flashWinTimer = Math.max(0, c.flashWinTimer - dt);
+
+    if (c.leverAnimTimer > 0) {
+      c.leverAnimTimer = Math.max(0, c.leverAnimTimer - dt);
+      // Down fast, hold briefly, spring back up
+      const p = 1 - c.leverAnimTimer / 0.46;
+      c.leverPull = p < 0.35 ? p / 0.35 : Math.max(0, 1 - (p - 0.35) / 0.65);
+    } else if (!c.spinning) {
+      c.leverPull *= Math.max(0, 1 - dt * 12);
+    }
+
+    if (c.spinning) {
+      c.spinElapsed += dt;
+      let allStopped = true;
+      for (let i = 0; i < 3; i++) {
+        if (c.reelStopped[i]) continue;
+        allStopped = false;
+        const stopAt = c.reelStopTimes[i];
+        const rem = stopAt - c.spinElapsed;
+        if (rem <= 0) {
+          c.reelStopped[i] = true;
+          const targetIdx = SLOT_STRIP_ORDER.indexOf(c.targetOutcome.symbols[i]);
+          c.reelOffsets[i] = targetIdx;
+          c.reelSpeeds[i] = 0;
+          const twoSevensLock =
+            i === 1 && c.targetOutcome.symbols[0] === "seven" && c.targetOutcome.symbols[1] === "seven";
+          if (window.MurinoAudio) window.MurinoAudio.playSlotReelStop(audioCtx, settings.sfxVol, i, twoSevensLock);
+        } else {
+          const brake = rem < 0.36 ? 0.35 + 0.65 * (rem / 0.36) : 1;
+          c.reelOffsets[i] = (c.reelOffsets[i] + c.reelSpeeds[i] * brake * dt) % SLOT_STRIP_ORDER.length;
+          c.tickAcc[i] += c.reelSpeeds[i] * brake * dt;
+          if (c.tickAcc[i] >= 1) {
+            c.tickAcc[i] -= 1;
+            if (window.MurinoAudio) window.MurinoAudio.playSlotReelTick(audioCtx, settings.sfxVol, 0.92 + i * 0.14);
+          }
+        }
+      }
+      if (allStopped) {
+        resolveCasinoSpinOutcome();
+      }
+    }
+
+    if (c.jackpotActive) {
+      drawJackpotChaosFx(dt);
+    }
+  }
+
+  function drawCasino() {
+    if (!casinoCtx || !casinoCanvas) return;
+    const c = state.casino;
+    const ctxC = casinoCtx;
+    const W = casinoCanvas.width;  // 560
+    const H = casinoCanvas.height; // 752
+    ctxC.clearRect(0, 0, W, H);
+
+    // 1. Draw recessed cream/ivory spinning 3 reels behind slot_front.png glass bounds [72..416, 184..394]
+    const winX = 74, winY = 186, winW = 340, winH = 206;
+    ctxC.save();
+    ctxC.beginPath();
+    ctxC.rect(winX, winY, winW, winH);
+    ctxC.clip();
+
+    // Classic slot drum gradient
+    const bgDrum = ctxC.createLinearGradient(0, winY, 0, winY + winH);
+    bgDrum.addColorStop(0, "#3b352e");
+    bgDrum.addColorStop(0.15, "#dcd2c0");
+    bgDrum.addColorStop(0.5, "#faf4e6");
+    bgDrum.addColorStop(0.85, "#dcd2c0");
+    bgDrum.addColorStop(1, "#2f2a24");
+    ctxC.fillStyle = bgDrum;
+    ctxC.fillRect(winX, winY, winW, winH);
+
+    const colW = winW / 3;
+    const rowH = 128;
+    const nSyms = SLOT_STRIP_ORDER.length;
+    for (let i = 0; i < 3; i++) {
+      const rx = winX + i * colW;
+      const offset = c.reelOffsets[i];
+      const baseIdx = Math.floor(offset);
+      const frac = offset - baseIdx;
+      // Draw 3 adjacent drum cells around center
+      for (let k = -1; k <= 1; k++) {
+        const symIdx = ((baseIdx + k) % nSyms + nSyms) % nSyms;
+        const symName = SLOT_STRIP_ORDER[symIdx];
+        const img = getSlotSprite(symName);
+        const cy = winY + winH * 0.5 + (k - frac) * rowH;
+        const distNorm = Math.min(1, Math.abs(cy - (winY + winH * 0.5)) / (winH * 0.65));
+        const scaleY = 1 - distNorm * 0.25;
+        ctxC.save();
+        ctxC.globalAlpha = Math.max(0.25, 1 - distNorm * 0.65);
+        if (img && img.complete && img.naturalWidth > 0) {
+          const iconSz = 92;
+          ctxC.translate(rx + colW / 2, cy);
+          ctxC.scale(1, scaleY);
+          ctxC.drawImage(img, -iconSz / 2, -iconSz / 2, iconSz, iconSz);
+        }
+        ctxC.restore();
+      }
+      // Subtle vertical reel separator groove
+      if (i > 0) {
+        ctxC.fillStyle = "rgba(40, 32, 24, 0.35)";
+        ctxC.fillRect(rx - 1.5, winY, 3, winH);
+      }
+    }
+
+    // Win/penalty highlight bar & recessed glass shadow
+    if (c.flashWinTimer > 0) {
+      ctxC.strokeStyle = c.lastResultKind === "fog_triple" ? "rgba(239, 68, 68, 0.92)" : "rgba(250, 204, 21, 0.92)";
+      ctxC.lineWidth = 4;
+      ctxC.strokeRect(winX + 4, winY + winH / 2 - 54, winW - 8, 108);
+    }
+
+    // Left/right inner shadow inside window recess
+    const sideShadeL = ctxC.createLinearGradient(winX, 0, winX + 16, 0);
+    sideShadeL.addColorStop(0, "rgba(0,0,0,0.52)");
+    sideShadeL.addColorStop(1, "rgba(0,0,0,0)");
+    ctxC.fillStyle = sideShadeL;
+    ctxC.fillRect(winX, winY, 16, winH);
+    const sideShadeR = ctxC.createLinearGradient(winX + winW - 16, 0, winX + winW, 0);
+    sideShadeR.addColorStop(0, "rgba(0,0,0,0)");
+    sideShadeR.addColorStop(1, "rgba(0,0,0,0.52)");
+    ctxC.fillStyle = sideShadeR;
+    ctxC.fillRect(winX + winW - 16, winY, 16, winH);
+
+    const glassShade = ctxC.createLinearGradient(0, winY, 0, winY + winH);
+    glassShade.addColorStop(0, "rgba(0,0,0,0.48)");
+    glassShade.addColorStop(0.22, "rgba(0,0,0,0)");
+    glassShade.addColorStop(0.78, "rgba(0,0,0,0)");
+    glassShade.addColorStop(1, "rgba(0,0,0,0.52)");
+    ctxC.fillStyle = glassShade;
+    ctxC.fillRect(winX, winY, winW, winH);
+    ctxC.restore();
+
+    // 2. Draw mechanical front slot cabinet body
+    if (sprites.slotFront.complete && sprites.slotFront.naturalWidth > 0) {
+      ctxC.drawImage(sprites.slotFront, 0, 0, 544, 752);
+    }
+
+    // 3. Animate circular chasing & twinkling marquee bulbs around "FOG CASINO"
+    const head = Math.floor(c.lightPhase) % SLOT_FRONT_BULBS.length;
+    for (let i = 0; i < SLOT_FRONT_BULBS.length; i++) {
+      const [bx, by] = SLOT_FRONT_BULBS[i];
+      const distFw = (head - i + SLOT_FRONT_BULBS.length) % SLOT_FRONT_BULBS.length;
+      const inChase = distFw < 5 || ((distFw + 16) % SLOT_FRONT_BULBS.length) < 5;
+      const winStrobe = c.flashWinTimer > 0 && (Math.floor(c.lightPhase * 1.5) + i) % 2 === 0;
+      const bright = winStrobe || inChase || ((Math.floor(c.lightPhase * 0.5) + i) % 4 === 0);
+      ctxC.save();
+      if (bright) {
+        const isHot = c.flashWinTimer > 0 && c.lastResultKind === "fog_triple";
+        const g = ctxC.createRadialGradient(bx, by, 1, bx, by, 15);
+        g.addColorStop(0, "#ffffff");
+        g.addColorStop(0.35, isHot ? "rgba(248, 113, 113, 0.95)" : "rgba(253, 224, 71, 0.95)");
+        g.addColorStop(1, isHot ? "rgba(220, 38, 38, 0)" : "rgba(245, 158, 11, 0)");
+        ctxC.fillStyle = g;
+        ctxC.beginPath();
+        ctxC.arc(bx, by, 15, 0, Math.PI * 2);
+        ctxC.fill();
+      } else {
+        ctxC.fillStyle = "rgba(40, 36, 30, 0.52)";
+        ctxC.beginPath();
+        ctxC.arc(bx, by, 5.5, 0, Math.PI * 2);
+        ctxC.fill();
+      }
+      ctxC.restore();
+    }
+
+    // 4. Draw articulated right-side lever (pivot at 485, 456)
+    if (sprites.slotLever.complete && sprites.slotLever.naturalWidth > 0) {
+      ctxC.save();
+      const pivX = 485, pivY = 456;
+      const pull = c.leverPull; // 0 = up, 1 = pulled down forward!
+      ctxC.translate(pivX, pivY);
+      // Perspective pull: shorten Y + tilt outward smoothly
+      ctxC.rotate(pull * 0.24);
+      ctxC.scale(1 + pull * 0.08, 1 - pull * 0.72);
+      ctxC.translate(-pivX, -pivY);
+      ctxC.drawImage(sprites.slotLever, 0, 0, 544, 752);
+      ctxC.restore();
+    }
+  }
+
+  // Bind Slot Machine & Jackpot DOM handlers
+  if (casinoExitBtn) casinoExitBtn.addEventListener("click", closeCasinoSlot);
+  if (casinoBetPresets) {
+    casinoBetPresets.addEventListener("click", (ev) => {
+      const btn = ev.target.closest(".casino-bet-btn");
+      if (btn) setCasinoBet(Number(btn.dataset.bet) || 50);
+    });
+  }
+  if (casinoBetMinus) casinoBetMinus.addEventListener("click", () => setCasinoBet(state.casino.bet - 10));
+  if (casinoBetPlus) casinoBetPlus.addEventListener("click", () => setCasinoBet(state.casino.bet + 10));
+  if (casinoJackpotSkipBtn) casinoJackpotSkipBtn.addEventListener("click", finishCasinoJackpotVideo);
+  if (casinoFogOkBtn) {
+    casinoFogOkBtn.addEventListener("click", () => {
+      state.casino.jackpotDialogOpen = false;
+      if (casinoJackpotDialog) casinoJackpotDialog.classList.add("hidden");
+      syncCasinoHud();
+    });
+  }
+
+  if (casinoCanvas) {
+    let leverDragStartY = null;
+    let leverTriggered = false;
+    const toCanvasPos = (ev) => {
+      const rect = casinoCanvas.getBoundingClientRect();
+      const clientX = ev.touches && ev.touches[0] ? ev.touches[0].clientX : ev.clientX;
+      const clientY = ev.touches && ev.touches[0] ? ev.touches[0].clientY : ev.clientY;
+      return {
+        x: ((clientX - rect.left) / rect.width) * casinoCanvas.width,
+        y: ((clientY - rect.top) / rect.height) * casinoCanvas.height,
+      };
+    };
+    const isLeverHit = (pt) => pt.x >= 435 && pt.y >= 170 && pt.y <= 510;
+    casinoCanvas.addEventListener("pointerdown", (ev) => {
+      unlockAudio();
+      const pt = toCanvasPos(ev);
+      if (isLeverHit(pt)) {
+        leverDragStartY = pt.y;
+        leverTriggered = false;
+      }
+    });
+    window.addEventListener("pointermove", (ev) => {
+      if (leverDragStartY === null || !state.casino.open || state.casino.spinning || leverTriggered) return;
+      const pt = toCanvasPos(ev);
+      const dy = pt.y - leverDragStartY;
+      if (dy > 12) {
+        state.casino.leverPull = Math.min(1, dy / 95);
+        if (dy >= 42) {
+          leverTriggered = true;
+          leverDragStartY = null;
+          triggerCasinoSpin();
+        }
+      }
+    });
+    window.addEventListener("pointerup", (ev) => {
+      if (leverDragStartY !== null) {
+        const pt = toCanvasPos(ev);
+        const dy = pt.y - leverDragStartY;
+        leverDragStartY = null;
+        // Quick click on lever ball/shaft also pulls lever smoothly!
+        if (!leverTriggered && (dy >= 42 || isLeverHit(pt))) {
+          triggerCasinoSpin();
+        } else if (!state.casino.spinning) {
+          state.casino.leverPull = 0;
+        }
+      }
+    });
+  }
+
+  // ===== MYTISHCHI FRUTIGER AERO & BACKROOMS LOGIC =====
+  function hasBasinItem() {
+    return state.inv.items.some((it) => it.id === "myt_basin");
+  }
+
+  function giveBasinItem() {
+    if (hasBasinItem()) return false;
+    const ok = addInvItem({
+      id: "myt_basin",
+      name: "Защитный тазик",
+      img: "assets/mytishchi_basin.png",
+      stackable: false,
+      qty: 1,
+      desc: "Защищает от Гидролитовой чумы в Мёртвой зоне! Клавиша [B] — сесть/слезть.",
+    });
+    if (ok) {
+      if (!state.inv.hotbar[1]) state.inv.hotbar[1] = "myt_basin";
+      else if (!state.inv.hotbar[2]) state.inv.hotbar[2] = "myt_basin";
+      saveInv();
+      syncQuickHotbarHUD();
+    }
+    return ok;
+  }
+
+  function hasChistolovItem() {
+    return state.inv.items.some((it) => it.id === "weapon_chistolov");
+  }
+
+  function giveChistolovItem(autoEquip = true) {
+    if (!hasChistolovItem()) {
+      const ok = addInvItem({
+        id: "weapon_chistolov",
+        name: "Чистолов",
+        img: "assets/chistolov.png",
+        weaponType: "chistolov",
+        stackable: false,
+        qty: 1,
+        desc: "Вакуумный пузыре-ловушечник Мойдодыра! Ловит до 6 грязней на Границе и переносит их в ванны Прачечной.",
+      });
+      if (!ok) return false;
+      if (!state.inv.hotbar[0]) state.inv.hotbar[0] = "weapon_chistolov";
+      else if (!state.inv.hotbar[1]) state.inv.hotbar[1] = "weapon_chistolov";
+      else if (!state.inv.hotbar[2]) state.inv.hotbar[2] = "weapon_chistolov";
+      saveInv();
+    }
+    if (autoEquip) {
+      state.player.weapon = "chistolov";
+      state.player.ammo = 1;
+    }
+    updateWeaponHUD();
+    syncQuickHotbarHUD();
+    syncChistolovHUD();
+    if (state.invOpen) renderInventory();
+    return true;
+  }
+
+  function syncChistolovHUD() {
+    const hasGun = hasChistolovItem() || state.player.weapon === "chistolov";
+    const count = state.myt.capturedGryazny ? state.myt.capturedGryazny.length : 0;
+    if (chistolovPillEl) {
+      chistolovPillEl.classList.toggle("hidden", !hasGun && count === 0);
+    }
+    if (chistolovCountEl) {
+      chistolovCountEl.textContent = `${count}/${MAX_CHISTOLOV_CAP}`;
+    }
+  }
+
+  function stopPomylsyaVideo() {
+    state.myt.pomylsyaAnimTimer = 0;
+    if (pomylsyaVideoOverlay) pomylsyaVideoOverlay.classList.add("hidden");
+  }
+
+  function drawPomylsyaVideoFrame() {
+    if (!pomylsyaVideoCtx || !pomylsyaVideoCanvas) return;
+    const c = pomylsyaVideoCtx;
+    const cw = pomylsyaVideoCanvas.width || 280;
+    const ch = pomylsyaVideoCanvas.height || 320;
+    const t = state.time || 0;
+    const prog = Math.max(0, 1 - state.myt.pomylsyaAnimTimer / 2.6);
+
+    c.clearRect(0, 0, cw, ch);
+    const sky = c.createLinearGradient(0, 0, 0, ch);
+    sky.addColorStop(0, "#0284c7");
+    sky.addColorStop(0.54, "#38bdf8");
+    sky.addColorStop(0.62, "#bae6fd");
+    sky.addColorStop(1, "#0ea5e9");
+    c.fillStyle = sky;
+    c.fillRect(0, 0, cw, ch);
+
+    // Glossy water ripples near bottom
+    c.strokeStyle = "rgba(255, 255, 255, 0.55)";
+    c.lineWidth = 2;
+    for (let r = 0; r < 2; r++) {
+      c.beginPath();
+      c.ellipse(cw / 2, ch - 26, 78 + r * 22 + Math.sin(t * 7 + r) * 5, 13 + r * 4, 0, 0, Math.PI * 2);
+      c.stroke();
+    }
+
+    // Floating soap bubbles
+    for (let i = 0; i < 12; i++) {
+      const bx = ((i * 41 + Math.sin(t * 2.2 + i) * 16) % cw + cw) % cw;
+      const by = ((ch - ((t * 62 + i * 33) % (ch + 30))) + ch) % ch;
+      const r = 6 + (i % 4) * 3;
+      c.fillStyle = "rgba(255, 255, 255, 0.34)";
+      c.beginPath();
+      c.arc(bx, by, r, 0, Math.PI * 2);
+      c.fill();
+      c.strokeStyle = "rgba(255, 255, 255, 0.8)";
+      c.lineWidth = 1.2;
+      c.stroke();
+    }
+
+    // Clean smiling guy from the pool video ("Я помылся!")
+    const talkOpen = Math.floor(t * 9) % 2 === 0;
+    const frameImg = talkOpen ? sprites.mytCabinMytLaugh : sprites.mytCabinMyt;
+    if (frameImg && frameImg.complete && frameImg.naturalWidth > 0) {
+      const fh = 205;
+      const fw = (frameImg.naturalWidth / frameImg.naturalHeight) * fh;
+      const bounceY = Math.abs(Math.sin(t * 10)) * 10;
+      const tilt = Math.sin(t * 7) * 0.055;
+      c.save();
+      c.translate(cw / 2, ch - 22 - bounceY);
+      c.rotate(tilt);
+      c.drawImage(frameImg, -fw / 2, -fh, fw, fh);
+      c.restore();
+    }
+
+    c.save();
+    c.font = "900 22px Tahoma, Arial";
+    c.textAlign = "center";
+    c.strokeStyle = "#0369a1";
+    c.lineWidth = 5;
+    const bannerY = 38 + Math.sin(t * 11) * 3;
+    c.strokeText("🫧 Я ПОМЫЛСЯ!", cw / 2, bannerY);
+    c.fillStyle = "#ffffff";
+    c.fillText("🫧 Я ПОМЫЛСЯ!", cw / 2, bannerY);
+
+    c.font = "900 18px Tahoma, Arial";
+    c.strokeStyle = "#065f46";
+    c.lineWidth = 4;
+    c.strokeText(`+${state.myt.pomylsyaReward || 20} $F`, cw / 2, bannerY + 28);
+    c.fillStyle = "#6ee7b7";
+    c.fillText(`+${state.myt.pomylsyaReward || 20} $F`, cw / 2, bannerY + 28);
+
+    c.fillStyle = "rgba(255, 255, 255, 0.35)";
+    c.fillRect(14, ch - 10, cw - 28, 4);
+    c.fillStyle = "#ffffff";
+    c.fillRect(14, ch - 10, (cw - 28) * Math.min(1, prog), 4);
+    c.restore();
+  }
+
+  function playPomylsyaVideo(reward = 20) {
+    state.myt.pomylsyaReward = reward;
+    state.myt.pomylsyaAnimTimer = 2.6;
+    if (pomylsyaVideoCaption) {
+      pomylsyaVideoCaption.textContent = `«Я ПОМЫЛСЯ!» • Мойдодыр начислил +${reward} $F`;
+    }
+    if (pomylsyaVideoOverlay) pomylsyaVideoOverlay.classList.remove("hidden");
+    playMytPomylsyaSound();
+    if (window.MurinoAudio) window.MurinoAudio.playMytSplash(audioCtx, settings.sfxVol);
+    drawPomylsyaVideoFrame();
+  }
+
+  function updatePomylsyaVideo(dt) {
+    if (state.myt.pomylsyaAnimTimer <= 0) return;
+    state.myt.pomylsyaAnimTimer = Math.max(0, state.myt.pomylsyaAnimTimer - dt);
+    drawPomylsyaVideoFrame();
+    if (state.myt.pomylsyaAnimTimer <= 0) {
+      stopPomylsyaVideo();
+    }
+  }
+
+  function spawnBorderGryazen(count = 1) {
+    if (!state.myt.gryazny) state.myt.gryazny = [];
+    for (let i = 0; i < count; i++) {
+      if (state.myt.gryazny.length >= 6) break;
+      const isBig = Math.random() < 0.24;
+      const gx = 540 + Math.random() * 2040;
+      const gy = 435 + Math.random() * 215;
+      state.myt.gryazny.push({
+        id: Math.random().toString(36).slice(2),
+        kind: isBig ? "big" : "normal",
+        big: isBig,
+        variant: isBig ? 0 : Math.floor(Math.random() * 4),
+        reward: isBig ? 40 : 20,
+        hp: isBig ? 2 : 1,
+        maxHp: isBig ? 2 : 1,
+        x: gx,
+        y: gy,
+        vx: (Math.random() < 0.5 ? -1 : 1) * (isBig ? 46 : 74),
+        vy: (Math.random() - 0.5) * 34,
+        dir: Math.random() < 0.5 ? -1 : 1,
+        phase: Math.random() * Math.PI * 2,
+        retargetTimer: 1.4 + Math.random() * 2.2,
+        hitFlash: 0,
+        captured: false,
+      });
+    }
+  }
+
+  function hitGryazenWithChistolov(gr, vx = 0) {
+    if (!gr || gr.captured) return;
+    if (state.myt.capturedGryazny.length >= MAX_CHISTOLOV_CAP) {
+      state.popups.push({
+        x: gr.x,
+        y: gr.y - 95,
+        text: `ЧИСТОЛОВ ПОЛОН (${MAX_CHISTOLOV_CAP}/${MAX_CHISTOLOV_CAP})!`,
+        color: "#fbbf24",
+        age: 0,
+        maxAge: 1.2,
+      });
+      return;
+    }
+    gr.hp -= 1;
+    gr.hitFlash = 0.28;
+    if (vx !== 0) gr.x = Math.max(460, Math.min(2660, gr.x + Math.sign(vx) * 14));
+    if (window.MurinoAudio) window.MurinoAudio.playBubblePop(audioCtx, settings.sfxVol);
+    if (gr.hp > 0) {
+      state.popups.push({
+        x: gr.x,
+        y: gr.y - 108,
+        text: "🫧 ЕЩЁ РАЗ В ЧИСТОЛОВ!",
+        color: "#7dd3fc",
+        age: 0,
+        maxAge: 0.9,
+      });
+      return;
+    }
+    gr.captured = true;
+    state.myt.capturedGryazny.push({
+      kind: gr.kind,
+      variant: gr.variant,
+      reward: gr.reward,
+    });
+    state.myt.gryazny = state.myt.gryazny.filter((item) => !item.captured);
+    syncChistolovHUD();
+    updateWeaponHUD();
+    syncQuickHotbarHUD();
+    if (state.invOpen) renderInventory();
+    if (window.MurinoEffects) window.MurinoEffects.spawnHitSparks(gr.x, gr.y - 45, "#38bdf8", 18);
+    state.popups.push({
+      x: gr.x,
+      y: gr.y - 105,
+      text: gr.big
+        ? `🫧 БОЛЬШОЙ ГРЯЗНЯ ПОЙМАН! (+40 $F) [${state.myt.capturedGryazny.length}/${MAX_CHISTOLOV_CAP}]`
+        : `🫧 ГРЯЗНЯ ПОЙМАН! (+20 $F) [${state.myt.capturedGryazny.length}/${MAX_CHISTOLOV_CAP}]`,
+      color: gr.big ? "#6ee7b7" : "#7dd3fc",
+      age: 0,
+      maxAge: 1.7,
+    });
+  }
+
+  function completeTubWash(tub) {
+    if (!tub || !tub.occupant) return;
+    const reward = tub.occupant.reward || (tub.occupant.kind === "big" ? 40 : 20);
+    const wasBig = tub.occupant.kind === "big";
+    const tx = tub.x;
+    const ty = tub.y;
+    tub.occupant = null;
+    tub.done = false;
+    tub.washing = false;
+    tub.timer = 0;
+
+    state.follars += reward;
+    state.myt.washedCount = (state.myt.washedCount || 0) + 1;
+    try { localStorage.setItem(STORAGE_KEY, String(state.follars)); } catch (_) {}
+    updateFollarsHUD(true);
+    if (window.MurinoAudio) window.MurinoAudio.playCashRegister(audioCtx, settings.sfxVol);
+    if (window.MurinoEffects) window.MurinoEffects.spawnHitSparks(tx, ty - 50, "#6ee7b7", 18);
+    state.popups.push({
+      x: tx,
+      y: ty - 110,
+      text: wasBig ? `✨ БОЛЬШОЙ ГРЯЗНЯ ОТМЫТ! +${reward} $F` : `✨ ГРЯЗНЯ ОТМЫТ! +${reward} $F`,
+      color: "#6ee7b7",
+      age: 0,
+      maxAge: 2.0,
+    });
+    playPomylsyaVideo(reward);
+  }
+
+  function useLaundryTub(tubIdx) {
+    const tub = state.myt.tubs[tubIdx];
+    if (!tub) return;
+    if (tub.done && tub.occupant) {
+      completeTubWash(tub);
+      return;
+    }
+    if (tub.occupant && !tub.done) {
+      state.popups.push({
+        x: tub.x,
+        y: tub.y - 105,
+        text: `🫧 МОЕТСЯ... ОСТАЛОСЬ ${Math.ceil(tub.timer)}с`,
+        color: "#7dd3fc",
+        age: 0,
+        maxAge: 1.1,
+      });
+      return;
+    }
+    if (!state.myt.capturedGryazny || state.myt.capturedGryazny.length === 0) {
+      state.popups.push({
+        x: tub.x,
+        y: tub.y - 105,
+        text: hasChistolovItem()
+          ? "🫧 ЧИСТОЛОВ ПУСТ! СХОДИ НА «ГРАНИЦУ» (СПРАВА)!"
+          : "🧼 СНАЧАЛА ВОЗЬМИ «ЧИСТОЛОВ» У МОЙДОДЫРА!",
+        color: "#fbbf24",
+        age: 0,
+        maxAge: 1.7,
+      });
+      return;
+    }
+    const nextGryazen = state.myt.capturedGryazny.shift();
+    tub.occupant = nextGryazen;
+    tub.washing = true;
+    tub.done = false;
+    tub.timer = 15;
+    tub.dur = 15;
+    syncChistolovHUD();
+    updateWeaponHUD();
+    syncQuickHotbarHUD();
+    if (state.invOpen) renderInventory();
+    if (window.MurinoAudio) window.MurinoAudio.playMytSplash(audioCtx, settings.sfxVol);
+    if (window.MurinoEffects) window.MurinoEffects.spawnHitSparks(tub.x, tub.y - 45, "#bae6fd", 14);
+    state.popups.push({
+      x: tub.x,
+      y: tub.y - 108,
+      text: nextGryazen.kind === "big"
+        ? "🛁 БОЛЬШОЙ ГРЯЗНЯ В ВАННЕ! МОЙКА 15с (+40 $F)"
+        : "🛁 ГРЯЗНЯ В ВАННЕ! МОЙКА 15с (+20 $F)",
+      color: "#7dd3fc",
+      age: 0,
+      maxAge: 1.8,
+    });
+  }
+
+  function openMoyDodyrDialog() {
+    const hasTool = hasChistolovItem();
+    const doneTubIdx = state.myt.tubs.findIndex((tb) => tb.done && tb.occupant);
+    const actions = [];
+    if (!hasTool) {
+      actions.push({
+        label: "🫧 ВЗЯТЬ «ЧИСТОЛОВ» (БЕСПЛАТНО)",
+        green: true,
+        onClick: () => {
+          const ok = giveChistolovItem(true);
+          if (!ok) {
+            if (mytDialogSpeech) mytDialogSpeech.innerHTML = "«Инвентарь полон! Освободи 1 слот под Чистолов!»";
+            return;
+          }
+          if (window.MurinoAudio) window.MurinoAudio.playBubblePop(audioCtx, settings.sfxVol);
+          closeMytDialog();
+          state.popups.push({
+            x: state.player.x,
+            y: state.player.y - 132,
+            text: "🫧 «ЧИСТОЛОВ» ПОЛУЧЕН! ЛОВИ ГРЯЗНЕЙ НА ГРАНИЦЕ!",
+            color: "#38bdf8",
+            age: 0,
+            maxAge: 2.2,
+          });
+        },
+      });
+    } else {
+      actions.push({
+        label: state.player.weapon === "chistolov" ? "🫧 ЧИСТОЛОВ В РУКАХ" : "🫧 ВЗЯТЬ ЧИСТОЛОВ В РУКИ",
+        green: true,
+        onClick: () => {
+          state.player.weapon = "chistolov";
+          state.player.ammo = 1;
+          updateWeaponHUD();
+          syncQuickHotbarHUD();
+          syncChistolovHUD();
+          closeMytDialog();
+        },
+      });
+    }
+    if (doneTubIdx !== -1) {
+      const rew = state.myt.tubs[doneTubIdx].occupant.reward || 20;
+      actions.push({
+        label: `💰 ЗАБРАТЬ НАГРАДУ ИЗ ВАННЫ №${doneTubIdx + 1} (+${rew} $F)`,
+        green: true,
+        onClick: () => {
+          closeMytDialog();
+          useLaundryTub(doneTubIdx);
+        },
+      });
+    }
+    showMytDialog({
+      tag: "ХИМ ГРАД • ПРАЧЕЧНАЯ МОЙДОДЫРА",
+      portrait: "assets/moydodyr_portrait.jpg",
+      title: "МОЙДОДЫР • НАЧАЛЬНИК ПРАЧЕЧНОЙ",
+      speech:
+        `«Здравствуй, чистюля! Здесь моя прачечная база <b>Frutiger Aero</b> — 3 ванны и 2 стиральные машины.<br />Бери мой <b>Чистолов</b>, выходи правее в зону <b>«Граница»</b> и лови грязней! Положи грязню в ванну на <b>15 секунд</b> — и получишь <b>20 $F</b> за обычного или <b>40 $F</b> за большого грязню.<br /><br />📦 В Чистолове сейчас: <b>${state.myt.capturedGryazny.length}/${MAX_CHISTOLOV_CAP}</b> • Отмыто всего: <b>${state.myt.washedCount || 0}</b>»`,
+      actions,
+    });
+  }
+
+  function openBorderMytyaDialog() {
+    const hasTool = hasChistolovItem();
+    showMytDialog({
+      tag: "ПОСТ №1 • ВЫХОД НА ГРАНИЦУ",
+      portrait: "assets/border_mytya_portrait.jpg",
+      title: "МЫТЯ-ПОГРАНИЧНИК",
+      speech:
+        "«Стой, путник! Впереди начинается <b>«Граница»</b> — пограничная полоса между чистыми Мытищами и <b>очень грязной общагой</b>.<br />Из-за стены туда постоянно лезут дикие <b>Грязни</b> (иногда даже огромные!). Будь предельно осторожен! " +
+        (hasTool
+          ? "Вижу, <b>Чистолов</b> у тебя уже есть — смело отлавливай их в пузырь и неси отмываться в ванны Мойдодыра!»"
+          : "Сначала обязательно загляни в прачечную левее и возьми <b>Чистолов</b> у <b>Мойдодыра</b>, иначе с голыми руками там делать нечего!»"),
+      actions: [
+        {
+          label: hasTool ? "⚠️ ПОНЯЛ, ИДУ НА ГРАНИЦУ!" : "🧼 ПОНЯЛ, СНАЧАЛА К МОЙДОДЫРУ!",
+          green: true,
+          onClick: () => closeMytDialog(),
+        },
+      ],
+    });
+  }
+
+  function giveTidePod(count = 1) {
+    const ok = addInvItem({
+      id: "tide_pod",
+      name: "Капсула для стирки",
+      img: "assets/mytishchi_capsule.png",
+      stackable: true,
+      qty: count,
+      heal: 45,
+      clearsNausea: true,
+      kind: "food",
+      desc: "Еда мытей! +45 HP, снимает тошноту и освежает.",
+    });
+    if (ok) {
+      syncQuickHotbarHUD();
+    }
+    return ok;
+  }
+
+  function togglePlayerBasin() {
+    if (!hasBasinItem()) {
+      state.popups.push({
+        x: state.player.x,
+        y: state.player.y - 125,
+        text: "🛁 НУЖЕН ЗАЩИТНЫЙ ТАЗИК (ВОЗЬМИ У МОЙДОДЫРА)!",
+        color: "#38bdf8",
+        age: 0,
+        maxAge: 1.6,
+      });
+      return;
+    }
+    state.myt.inBasin = !state.myt.inBasin;
+    if (window.MurinoAudio) window.MurinoAudio.playMytSplash(audioCtx, settings.sfxVol);
+    state.popups.push({
+      x: state.player.x,
+      y: state.player.y - 125,
+      text: state.myt.inBasin ? "🛁 Я ПОМЫЛСЯ! (ТАЗИК НАДЕТ)" : "ВЫЛЕЗ ИЗ ТАЗИКА",
+      color: "#7dd3fc",
+      age: 0,
+      maxAge: 1.3,
+    });
+  }
+
+  function collectMytCapsule(pk) {
+    if (!pk || pk.collected) return;
+    pk.collected = true;
+    giveTidePod(1);
+    if (window.MurinoAudio) window.MurinoAudio.playBubblePop(audioCtx, settings.sfxVol);
+    state.popups.push({
+      x: pk.x,
+      y: pk.y - 45,
+      text: "🫧 +1 КАПСУЛА ДЛЯ СТИРКИ!",
+      color: "#6ee7b7",
+      age: 0,
+      maxAge: 1.5,
+    });
+  }
+
+  function closeMytDialog() {
+    state.myt.dialogOpen = false;
+    if (mytDialogOverlay) mytDialogOverlay.classList.add("hidden");
+  }
+
+  function showMytDialog({ tag, portrait, title, speech, actions }) {
+    if (!mytDialogOverlay) return;
+    state.myt.dialogOpen = true;
+    keys.clear();
+    if (mytDialogTag) mytDialogTag.textContent = tag || "МЫТИЩИ • FRUTIGER AERO";
+    if (mytDialogPortrait) mytDialogPortrait.src = portrait || "assets/mytishchi_cloud_portrait.jpg";
+    if (mytDialogTitle) mytDialogTitle.textContent = title || "СВЕРХ ОБЛАЧНАЯ СУЩНОСТЬ";
+    if (mytDialogSpeech) mytDialogSpeech.innerHTML = speech || "";
+    if (mytDialogActions) {
+      mytDialogActions.innerHTML = "";
+      for (const act of actions || []) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "myt-action-btn" + (act.green ? " green" : "");
+        b.textContent = act.label;
+        b.addEventListener("click", act.onClick);
+        mytDialogActions.appendChild(b);
+      }
+    }
+    mytDialogOverlay.classList.remove("hidden");
+  }
+
+  function openBigMytDialog() {
+    showMytDialog({
+      tag: "ЖИТЕЛЬ БАССЕЙНА • БОЛЬШОЙ МЫТЯ",
+      portrait: "assets/mytishchi_big_myt_portrait.jpg",
+      title: "БОЛЬШОЙ МЫТЯ",
+      speech:
+        "«Буль-буль… <b>Я помылся!</b> Плаваю тут в пузыре и кушаю вкусные <b>капсулы для стирки</b>.<br />Хочешь освежиться перед дальним заплывом — бери капсулы вдоль бассейна или у Сверх Облачной Сущности!»",
+      actions: [
+        {
+          label: "🫧 СКАЗАТЬ: «Я ПОМЫЛСЯ!» (+10 HP)",
+          green: true,
+          onClick: () => {
+            state.player.hp = Math.min(state.player.maxHp, state.player.hp + 10);
+            updateHpHUD();
+            playMytPomylsyaSound();
+            closeMytDialog();
+            state.popups.push({ x: state.player.x, y: state.player.y - 125, text: "🫧 Я ПОМЫЛСЯ! +10 HP", color: "#7dd3fc", age: 0, maxAge: 1.4 });
+          },
+        },
+      ],
+    });
+  }
+
+  function openCloudEntityDialog() {
+    showMytDialog({
+      tag: "ВЕРХОВНОЕ БОЖЕСТВО • УПРАВЛЯЕТ МЫТИЩАМИ",
+      portrait: "assets/mytishchi_cloud_portrait.jpg",
+      title: "СВЕРХ ОБЛАЧНАЯ СУЩНОСТЬ",
+      speech:
+        "«Я — <b>Сверх Облачная Сущность</b>, управляющая городом Мытищи.<br />Здесь Большой Мытя отдыхает в бассейне, а справа лежит курортный <b>Хим град</b>, где гуляют <b>Артур</b> и <b>Гига Мытя</b>. Хочешь небесную капсулу для стирки?»",
+      actions: [
+        {
+          label: "☁️ ВЗЯТЬ КАПСУЛУ ДЛЯ СТИРКИ (40 $F)",
+          green: true,
+          onClick: () => {
+            if (state.follars < 40) {
+              if (mytDialogSpeech) mytDialogSpeech.innerHTML = "«Для небесной капсулы нужно 40 фолларов!»";
+              return;
+            }
+            state.follars -= 40;
+            try { localStorage.setItem(STORAGE_KEY, String(state.follars)); } catch (_) {}
+            updateFollarsHUD(false);
+            giveTidePod(1);
+            if (window.MurinoAudio) window.MurinoAudio.playBubblePop(audioCtx, settings.sfxVol);
+            if (mytDialogSpeech) mytDialogSpeech.innerHTML = "«Капсула для стирки выдана! Восстанавливает +45 HP и снимает тошноту.»";
+          },
+        },
+      ],
+    });
+  }
+
+  function openGigaMytDialog() {
+    const gotBasin = hasBasinItem();
+    showMytDialog({
+      tag: "ОХРАННИК ЧИСТОЙ ЗОНЫ • ГРАНИЦА МЫТИЩ",
+      portrait: "assets/mytishchi_giga_portrait.jpg",
+      title: "ГИГА МЫТЯ • ОХРАННИК ЧИСТОЙ ЗОНЫ",
+      speech:
+        "«Стой! Я — <b>Гига Мытя</b>, охранник Чистой Зоны Мытищ.<br />Вокруг царит гармония <b>Frutiger Aero</b> и идеальная чистота. Возьми мой фирменный <b>Защитный тазик</b> — в нём можно скользить по Мытищам как настоящий мыть!»",
+      actions: [
+        {
+          label: gotBasin ? "🛁 СЕСТЬ / СЛЕЗТЬ С ТАЗИКА [B]" : "🛁 ПОЛУЧИТЬ ЗАЩИТНЫЙ ТАЗИК (БЕСПЛАТНО)",
+          green: true,
+          onClick: () => {
+            if (!hasBasinItem()) {
+              giveBasinItem();
+              state.myt.inBasin = true;
+              if (window.MurinoAudio) window.MurinoAudio.playMytSplash(audioCtx, settings.sfxVol);
+              closeMytDialog();
+              state.popups.push({
+                x: state.player.x,
+                y: state.player.y - 132,
+                text: "🛁 ЗАЩИТНЫЙ ТАЗИК ПОЛУЧЕН! ([B])",
+                color: "#7dd3fc",
+                age: 0,
+                maxAge: 2.0,
+              });
+            } else {
+              togglePlayerBasin();
+              closeMytDialog();
+            }
+          },
+        },
+      ],
+    });
+  }
+
+  function openArturDialog() {
+    if (state.myt.arturPending) {
+      replyToArtur();
+      return;
+    }
+    showMytDialog({
+      tag: "КЕПКА С ПРОПЕЛЛЕРОМ • РЮКЗАК БЕСКОНЕЧНОСТИ",
+      portrait: "assets/mytishchi_artur_portrait.jpg",
+      title: "АРТУР",
+      speech:
+        "«<b>Hi!</b> Главное правило Мытищ: когда я говорю <i>„Hi!“</i>, ты обязан ответить <b>„Привет, Артур“</b> — иначе мой синий рюкзак бесконечности просто сотрёт тебя.»",
+      actions: [
+        {
+          label: "👋 ПРИВЕТ, АРТУР!",
+          green: true,
+          onClick: () => {
+            if (!state.myt.arturGreeted) {
+              state.myt.arturGreeted = true;
+              giveTidePod(1);
+            }
+            if (window.MurinoAudio) window.MurinoAudio.playArturHi(audioCtx, settings.sfxVol);
+            closeMytDialog();
+            state.popups.push({
+              x: state.myt.artur.x, y: state.myt.artur.y - 140,
+              text: "👋 «ПРИВЕТ, АРТУР!» • ДЕРЖИ КАПСУЛУ!",
+              color: "#6ee7b7", age: 0, maxAge: 1.8,
+            });
+          },
+        },
+      ],
+    });
+  }
+
+  function replyToArtur() {
+    if (!state.myt.arturPending) return;
+    state.myt.arturPending = false;
+    state.myt.arturGreeted = true;
+    state.myt.arturTimer = 0;
+    if (mytArturBar) mytArturBar.classList.add("hidden");
+    giveTidePod(1);
+    if (window.MurinoAudio) window.MurinoAudio.playBubblePop(audioCtx, settings.sfxVol);
+    state.popups.push({
+      x: state.myt.artur.x,
+      y: state.myt.artur.y - 160,
+      text: "👋 «ПРИВЕТ, АРТУР!» • СПАСИБО, ДЕРЖИ КАПСУЛУ!",
+      color: "#34d399",
+      age: 0,
+      maxAge: 2.2,
+    });
+  }
+
+  function triggerArturKill() {
+    state.myt.arturPending = false;
+    state.myt.arturVoidAnim = 1.1;
+    if (mytArturBar) mytArturBar.classList.add("hidden");
+    if (window.MurinoAudio) window.MurinoAudio.playArturVoid(audioCtx, settings.sfxVol);
+    state.popups.push({
+      x: state.myt.artur.x,
+      y: state.myt.artur.y - 160,
+      text: "🎒 РЮКЗАК БЕСКОНЕЧНОСТИ! ТЫ НЕ ПОЗДОРОВАЛСЯ!",
+      color: "#f43f5e",
+      age: 0,
+      maxAge: 1.8,
+    });
+    damagePlayer(9999, "АРТУР УНИЧТОЖИЛ РЮКЗАКОМ", "burn");
+  }
+
+  function ensureMytBubbles() {
+    if (state.myt.bubbles.length >= 16) return;
+    for (let i = state.myt.bubbles.length; i < 16; i++) {
+      const hasFace = i % 2 === 0;
+      state.myt.bubbles.push({
+        x: Math.random() * 4300,
+        y: 80 + Math.random() * 440,
+        r: hasFace ? (28 + Math.random() * 14) : (12 + Math.random() * 12),
+        vy: 14 + Math.random() * 14,
+        wobble: Math.random() * Math.PI * 2,
+        hasFace,
+      });
+    }
+  }
+
+  function updateMytishchiWorld(dt) {
+    const zone = ZONES[state.zoneId];
+    const m = state.myt;
+    const p = state.player;
+    updatePomylsyaVideo(dt);
+    if (m.arturVoidAnim > 0) m.arturVoidAnim = Math.max(0, m.arturVoidAnim - dt);
+    if (m.voiceCd > 0) m.voiceCd = Math.max(0, m.voiceCd - dt);
+
+    // Tick all 3 laundry bathtubs in Chim Grad (15s wash cycle -> 20 $F normal / 40 $F big + "Я помылся!")
+    if (m.tubs) {
+      for (const tub of m.tubs) {
+        if (tub.washing && !tub.done && tub.occupant) {
+          tub.timer = Math.max(0, tub.timer - dt);
+          if (tub.timer <= 0) {
+            tub.washing = false;
+            if (state.zoneId === "him_grad" && !m.dialogOpen && !state.invOpen && !state.tajikOpen) {
+              completeTubWash(tub);
+            } else {
+              tub.done = true;
+            }
+          }
+        }
+      }
+    }
+
+    // Periodic Gryazny spawning & wandering on Granitsa ("Граница")
+    if (state.zoneId === "granitsa") {
+      m.gryazenSpawnTimer -= dt;
+      if (m.gryazenSpawnTimer <= 0) {
+        m.gryazenSpawnTimer = 4.2 + Math.random() * 2.6;
+        if (m.gryazny.length < 5) spawnBorderGryazen(1);
+      }
+      for (const gr of m.gryazny) {
+        if (gr.captured) continue;
+        gr.phase += dt * (gr.big ? 4.2 : 6.4);
+        if (gr.hitFlash > 0) gr.hitFlash = Math.max(0, gr.hitFlash - dt);
+        gr.retargetTimer -= dt;
+        const distPlayer = Math.hypot(gr.x - p.x, gr.y - p.y);
+        if (distPlayer < 200) {
+          const fleeDir = gr.x >= p.x ? 1 : -1;
+          gr.vx = fleeDir * (gr.big ? 62 : 98);
+        } else if (gr.retargetTimer <= 0) {
+          gr.retargetTimer = 1.6 + Math.random() * 2.4;
+          gr.vx = (Math.random() < 0.5 ? -1 : 1) * (gr.big ? 40 : 72);
+          gr.vy = (Math.random() - 0.5) * 42;
+        }
+        gr.x += gr.vx * dt;
+        gr.y += gr.vy * dt;
+        if (gr.x < 480) { gr.x = 480; gr.vx = Math.abs(gr.vx); }
+        if (gr.x > 2660) { gr.x = 2660; gr.vx = -Math.abs(gr.vx); }
+        if (gr.y < 420) { gr.y = 420; gr.vy = Math.abs(gr.vy); }
+        if (gr.y > 655) { gr.y = 655; gr.vy = -Math.abs(gr.vy); }
+        gr.dir = gr.vx >= 0 ? 1 : -1;
+      }
+    }
+
+    // Move floating bubbles with Myt faces over pool/sky
+    if (zone.exteriorType === "mytishchi_aero" || zone.exteriorType === "him_grad") {
+      ensureMytBubbles();
+      for (const b of m.bubbles) {
+        b.y -= b.vy * dt;
+        b.x += Math.sin(state.time * 1.4 + b.wobble) * 14 * dt;
+        if (b.y < -50) {
+          b.y = 535;
+          b.x = Math.random() * Math.max(2600, (zone.width || 3800) - 80);
+        }
+      }
+    }
+
+    // Swimming Myts in wash basins shouting "Я помылся!"
+    for (const sw of m.poolSwimmers) {
+      if (sw.zone !== state.zoneId) continue;
+      sw.x += sw.dir * sw.speed * dt;
+      if (sw.x >= sw.maxX) { sw.x = sw.maxX; sw.dir = -1; }
+      if (sw.x <= sw.minX) { sw.x = sw.minX; sw.dir = 1; }
+      if (sw.zone === "him_grad" && window.MurinoEffects && window.MurinoEffects.getHimGradCanalY) {
+        sw.y = window.MurinoEffects.getHimGradCanalY(sw.x) + 18;
+      }
+      sw.shoutTimer -= dt;
+      if (sw.shoutTimer <= 0) {
+        sw.shoutTimer = 4.6 + Math.random() * 3.8;
+        if (m.voiceCd <= 0 && !m.dialogOpen && Math.abs(sw.x - p.x) < 340) {
+          m.voiceCd = 18;
+          playMytPomylsyaSound();
+        }
+        state.popups.push({
+          x: sw.x,
+          y: sw.y - 105,
+          text: "🫧 Я ПОМЫЛСЯ!",
+          color: "#e0f2fe",
+          age: 0,
+          maxAge: 1.5,
+        });
+      }
+    }
+
+    // Walking Artur & Giga Myt in Chim Grad!
+    if (state.zoneId === "him_grad") {
+      const a = m.artur;
+      const g = m.giga;
+      const distArtur = Math.hypot(p.x - a.x, p.y - a.y);
+
+      if (!m.dialogOpen && !m.arturPending && m.arturVoidAnim <= 0 && distArtur > 115) {
+        a.x += a.dir * a.speed * dt;
+        a.walkPhase += dt * 7.5;
+        if (a.x >= a.maxX) { a.x = a.maxX; a.dir = -1; }
+        if (a.x <= a.minX) { a.x = a.minX; a.dir = 1; }
+      } else {
+        a.dir = p.x >= a.x ? 1 : -1;
+      }
+
+      if (!m.arturGreeted && !m.arturPending && distArtur < 235) {
+        m.arturPending = true;
+        m.arturTimer = 5.5;
+        if (window.MurinoAudio) window.MurinoAudio.playArturHi(audioCtx, settings.sfxVol);
+        state.popups.push({
+          x: a.x,
+          y: a.y - 165,
+          text: "👋 «Hi!» — ОТВЕТЬ [R] «ПРИВЕТ, АРТУР!»",
+          color: "#38bdf8",
+          age: 0,
+          maxAge: 2.2,
+        });
+        if (mytArturBar) mytArturBar.classList.remove("hidden");
+      }
+      if (m.arturPending) {
+        m.arturTimer -= dt;
+        if (mytArturTimerEl) mytArturTimerEl.textContent = `${Math.max(0, m.arturTimer).toFixed(1)}с`;
+        if (m.arturTimer <= 0 || distArtur > 480) {
+          triggerArturKill();
+        }
+      }
+
+      const distGiga = Math.hypot(p.x - g.x, p.y - g.y);
+      if (!m.dialogOpen && distGiga > 120) {
+        g.x += g.dir * g.speed * dt;
+        g.walkPhase += dt * 5.8;
+        if (g.x >= g.maxX) { g.x = g.maxX; g.dir = -1; }
+        if (g.x <= g.minX) { g.x = g.minX; g.dir = 1; }
+      } else {
+        g.dir = p.x >= g.x ? 1 : -1;
+      }
+    } else if (m.arturPending) {
+      m.arturPending = false;
+      if (mytArturBar) mytArturBar.classList.add("hidden");
+    }
+  }
+
+  function drawMytishchiEntitiesToList(zone, camX, drawList) {
+    // Swimming Myts from 2мыти.mp4 inside real basins + Myt-bubbles floating on pool!
+    for (const sw of state.myt.poolSwimmers) {
+      if (sw.zone !== zone.id) continue;
+      drawList.push({
+        sortY: sw.y,
+        fn: () => {
+          const sx = sw.x - camX;
+          if (sx < -140 || sx > CANVAS_W + 140) return;
+          const bob = Math.sin(state.time * 3.4 + sw.x * 0.02) * 3.5;
+          ctx.save();
+          // Subtle water ripple ring on turquoise pool water
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.55)";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.ellipse(sx, sw.y + 3, 48 + Math.sin(state.time * 4 + sw.x) * 4, 11, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          const swImg =
+            sw.variant === "purple"
+              ? sprites.mytSwimmerPurple
+              : sw.variant === "blue"
+              ? sprites.mytSwimmerBlue
+              : sprites.mytSwimmerWhite;
+          if (swImg && swImg.complete && swImg.naturalWidth > 0) {
+            const mh = 104;
+            const mw = (swImg.naturalWidth / swImg.naturalHeight) * mh;
+            ctx.translate(sx, sw.y + bob);
+            if (sw.dir < 0) ctx.scale(-1, 1);
+            ctx.drawImage(swImg, -mw / 2, -mh + 10, mw, mh);
+          }
+          ctx.restore();
+        },
+      });
+    }
+
+    // Floating soap bubbles with Myt faces right inside the pool / winding canal!
+    if (zone.id === "mytishchi" || zone.id === "him_grad") {
+      const poolBubbles =
+        zone.id === "him_grad"
+          ? [
+              { x: 360, y: 486, r: 32, seed: 0 },
+              { x: 820, y: 492, r: 35, seed: 1 },
+              { x: 1280, y: 486, r: 34, seed: 2 },
+              { x: 1740, y: 492, r: 33, seed: 3 },
+            ]
+          : [
+              { x: 430, y: 506, r: 34, seed: 0 },
+              { x: 1020, y: 514, r: 36, seed: 1 },
+              { x: 1680, y: 504, r: 32, seed: 2 },
+              { x: 2380, y: 512, r: 35, seed: 3 },
+            ];
+      for (const pb of poolBubbles) {
+        const baseCanalY =
+          zone.id === "him_grad" && window.MurinoEffects && window.MurinoEffects.getHimGradCanalY
+            ? window.MurinoEffects.getHimGradCanalY(pb.x) + 12
+            : pb.y;
+        drawList.push({
+          sortY: baseCanalY,
+          fn: () => {
+            const sx = pb.x - camX + Math.sin(state.time * 1.3 + pb.seed) * 10;
+            if (sx < -80 || sx > CANVAS_W + 80) return;
+            const by = baseCanalY - 26 + Math.cos(state.time * 2.1 + pb.seed) * 4;
+            ctx.save();
+            // Water reflection ring
+            ctx.strokeStyle = "rgba(255, 255, 255, 0.52)";
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.ellipse(sx, pb.y + 4, pb.r * 0.9, 8, 0, 0, Math.PI * 2);
+            ctx.stroke();
+
+            const headImg = pb.seed % 2 === 0 ? sprites.mytHeadO : sprites.mytHeadLaugh;
+            if (headImg && headImg.complete && headImg.naturalWidth > 0) {
+              ctx.save();
+              ctx.beginPath();
+              ctx.arc(sx, by, pb.r * 0.9, 0, Math.PI * 2);
+              ctx.clip();
+              ctx.globalAlpha = 0.85;
+              const fw = pb.r * 1.5;
+              const fh = (headImg.naturalHeight / headImg.naturalWidth) * fw;
+              ctx.drawImage(headImg, sx - fw / 2, by - fh * 0.52, fw, fh);
+              ctx.restore();
+            }
+            const g = ctx.createRadialGradient(sx - pb.r * 0.28, by - pb.r * 0.28, 2, sx, by, pb.r);
+            g.addColorStop(0, "rgba(255, 255, 255, 0.55)");
+            g.addColorStop(0.55, "rgba(186, 230, 253, 0.14)");
+            g.addColorStop(0.86, "rgba(125, 211, 252, 0.38)");
+            g.addColorStop(1, "rgba(255, 255, 255, 0.78)");
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.arc(sx, by, pb.r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
+            ctx.lineWidth = 1.8;
+            ctx.stroke();
+            ctx.restore();
+          },
+        });
+      }
+    }
+
+    // Collectible laundry pod capsules
+    for (const pk of state.myt.pickups) {
+      if (pk.collected || pk.zone !== zone.id) continue;
+      drawList.push({
+        sortY: pk.y,
+        fn: () => {
+          const sx = pk.x - camX;
+          if (sx < -80 || sx > CANVAS_W + 80) return;
+          const bob = Math.sin(state.time * 3.6 + pk.x) * 4;
+          ctx.save();
+          ctx.fillStyle = "rgba(15, 42, 18, 0.28)";
+          ctx.beginPath();
+          ctx.ellipse(sx, pk.y + 4, 18, 5, 0, 0, Math.PI * 2);
+          ctx.fill();
+          if (sprites.mytCapsule.complete && sprites.mytCapsule.naturalWidth > 0) {
+            ctx.drawImage(sprites.mytCapsule, sx - 20, pk.y - 38 + bob, 40, 40);
+          }
+          ctx.fillStyle = "#ffffff";
+          ctx.strokeStyle = "rgba(15, 23, 42, 0.85)";
+          ctx.lineWidth = 3;
+          ctx.font = "bold 10px Tahoma, Arial";
+          ctx.textAlign = "center";
+          ctx.strokeText("КАПСУЛА (E)", sx, pk.y - 44 + bob);
+          ctx.fillText("КАПСУЛА (E)", sx, pk.y - 44 + bob);
+          ctx.restore();
+        },
+      });
+    }
+
+    // Boombox playing Mytishchi music
+    if (zone.id === "mytishchi" || zone.id === "him_grad") {
+      const bxWorld = zone.id === "him_grad" ? 640 : 760;
+      const byWorld = zone.id === "him_grad" ? 605 : 585;
+      drawList.push({
+        sortY: byWorld,
+        fn: () => {
+          const sx = bxWorld - camX;
+          if (sx < -120 || sx > CANVAS_W + 120) return;
+          const beat = !state.myt.boomboxMuted ? Math.abs(Math.sin(state.time * 5.2)) * 3 : 0;
+          ctx.save();
+          ctx.fillStyle = "rgba(15, 42, 18, 0.36)";
+          ctx.beginPath();
+          ctx.ellipse(sx, byWorld + 2, 34, 9, 0, 0, Math.PI * 2);
+          ctx.fill();
+          if (sprites.mytBoombox.complete && sprites.mytBoombox.naturalWidth > 0) {
+            ctx.drawImage(sprites.mytBoombox, sx - 38 - beat * 0.5, byWorld - 50 - beat, 76 + beat, 52 + beat);
+          }
+          if (!state.myt.boomboxMuted) {
+            ctx.font = "900 11px Tahoma, Arial";
+            ctx.textAlign = "center";
+            ctx.strokeStyle = "rgba(15, 23, 42, 0.85)";
+            ctx.lineWidth = 3;
+            ctx.strokeText("🎵 МУЗЫКА МЫТИЩ (E)", sx, byWorld - 58 - Math.sin(state.time * 4) * 3);
+            ctx.fillStyle = "#ffffff";
+            ctx.fillText("🎵 МУЗЫКА МЫТИЩ (E)", sx, byWorld - 58 - Math.sin(state.time * 4) * 3);
+          }
+          ctx.restore();
+        },
+      });
+    }
+
+    // Central Mytishchi characters (Big Myt & Supreme Cloud Entity)
+    if (zone.id === "mytishchi") {
+      // 1) Big Myt interactive greeter at pool edge x=540, y=552
+      drawList.push({
+        sortY: 552,
+        fn: () => {
+          const sx = 540 - camX;
+          if (sx < -160 || sx > CANVAS_W + 160) return;
+          const bob = Math.sin(state.time * 3.1) * 4;
+          ctx.save();
+          ctx.fillStyle = "rgba(15, 42, 18, 0.34)";
+          ctx.beginPath();
+          ctx.ellipse(sx, 554, 56, 13, 0, 0, Math.PI * 2);
+          ctx.fill();
+          if (sprites.mytBigMyt.complete && sprites.mytBigMyt.naturalWidth > 0) {
+            const h = 152;
+            const w = (sprites.mytBigMyt.naturalWidth / sprites.mytBigMyt.naturalHeight) * h;
+            ctx.drawImage(sprites.mytBigMyt, sx - w / 2, 552 - h + bob, w, h);
+          }
+          ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
+          ctx.fillRect(sx - 82, 552 - 180, 164, 21);
+          ctx.strokeStyle = "#0ea5e9";
+          ctx.lineWidth = 1.8;
+          ctx.strokeRect(sx - 82, 552 - 180, 164, 21);
+          ctx.fillStyle = "#0369a1";
+          ctx.font = "900 11px Tahoma, Arial";
+          ctx.textAlign = "center";
+          ctx.fillText("БОЛЬШОЙ МЫТЯ (E)", sx, 552 - 166);
+          ctx.restore();
+        },
+      });
+
+      // 4) Supreme Cloud Entity ruling Mytishchi at x=1120, y=575
+      drawList.push({
+        sortY: 575,
+        fn: () => {
+          const sx = 1120 - camX;
+          if (sx < -190 || sx > CANVAS_W + 190) return;
+          const hover = Math.sin(state.time * 2.2) * 7;
+          ctx.save();
+          ctx.fillStyle = "rgba(15, 42, 18, 0.34)";
+          ctx.beginPath();
+          ctx.ellipse(sx, 578, 66, 14, 0, 0, Math.PI * 2);
+          ctx.fill();
+          if (sprites.mytCloudEntity.complete && sprites.mytCloudEntity.naturalWidth > 0) {
+            const h = 232;
+            const w = (sprites.mytCloudEntity.naturalWidth / sprites.mytCloudEntity.naturalHeight) * h;
+            ctx.drawImage(sprites.mytCloudEntity, sx - w / 2, 575 - h + hover, w, h);
+          }
+          ctx.fillStyle = "rgba(255, 255, 255, 0.94)";
+          ctx.fillRect(sx - 106, 575 - 260 + hover, 212, 22);
+          ctx.strokeStyle = "#6366f1";
+          ctx.lineWidth = 2;
+          ctx.strokeRect(sx - 106, 575 - 260 + hover, 212, 22);
+          ctx.fillStyle = "#312e81";
+          ctx.font = "900 11px Tahoma, Arial";
+          ctx.textAlign = "center";
+          ctx.fillText("СВЕРХ ОБЛАЧНАЯ СУЩНОСТЬ (E)", sx, 575 - 245 + hover);
+          ctx.restore();
+        },
+      });
+    }
+
+    // Chim Grad characters: walking Artur & walking Giga Myt!
+    if (zone.id === "him_grad") {
+      const a = state.myt.artur;
+      const g = state.myt.giga;
+
+      // Walking Artur with infinite blue backpack
+      drawList.push({
+        sortY: a.y,
+        fn: () => {
+          const sx = a.x - camX;
+          if (sx < -150 || sx > CANVAS_W + 150) return;
+          const stepBob = Math.abs(Math.sin(a.walkPhase)) * 5;
+          const tilt = Math.sin(a.walkPhase) * 0.04;
+          ctx.save();
+          if (state.myt.arturPending || state.myt.arturVoidAnim > 0) {
+            const pulseR = 66 + Math.sin(state.time * 16) * 14;
+            const vg = ctx.createRadialGradient(sx - 16, a.y - 70, 6, sx - 16, a.y - 70, pulseR);
+            vg.addColorStop(0, "rgba(192, 132, 252, 0.85)");
+            vg.addColorStop(0.6, "rgba(56, 189, 248, 0.45)");
+            vg.addColorStop(1, "rgba(15, 23, 42, 0)");
+            ctx.fillStyle = vg;
+            ctx.beginPath();
+            ctx.arc(sx - 16, a.y - 70, pulseR, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.fillStyle = "rgba(15, 42, 18, 0.36)";
+          ctx.beginPath();
+          ctx.ellipse(sx, a.y + 3, 52, 11, 0, 0, Math.PI * 2);
+          ctx.fill();
+          if (sprites.mytArtur.complete && sprites.mytArtur.naturalWidth > 0) {
+            const h = 150;
+            const w = (sprites.mytArtur.naturalWidth / sprites.mytArtur.naturalHeight) * h;
+            ctx.save();
+            ctx.translate(sx, a.y - stepBob);
+            ctx.rotate(tilt);
+            if (a.dir < 0) ctx.scale(-1, 1);
+            ctx.drawImage(sprites.mytArtur, -w / 2, -h, w, h);
+            ctx.restore();
+          }
+
+          ctx.fillStyle = state.myt.arturPending ? "rgba(220, 38, 38, 0.94)" : "rgba(255, 255, 255, 0.92)";
+          ctx.fillRect(sx - 80, a.y - 178 - stepBob, 160, 21);
+          ctx.strokeStyle = state.myt.arturPending ? "#fef08a" : "#0ea5e9";
+          ctx.lineWidth = 1.8;
+          ctx.strokeRect(sx - 80, a.y - 178 - stepBob, 160, 21);
+          ctx.fillStyle = state.myt.arturPending ? "#ffffff" : "#0369a1";
+          ctx.font = "900 11px Tahoma, Arial";
+          ctx.textAlign = "center";
+          ctx.fillText(state.myt.arturPending ? "АРТУР: «HI!» [R]" : "АРТУР • РЮКЗАК (E)", sx, a.y - 164 - stepBob);
+          ctx.restore();
+        },
+      });
+
+      // Walking Giga Myt - Clean Zone Guardian
+      drawList.push({
+        sortY: g.y,
+        fn: () => {
+          const sx = g.x - camX;
+          if (sx < -180 || sx > CANVAS_W + 180) return;
+          const stepBob = Math.abs(Math.sin(g.walkPhase)) * 4.5;
+          const tilt = Math.sin(g.walkPhase) * 0.03;
+          ctx.save();
+          ctx.fillStyle = "rgba(15, 42, 18, 0.36)";
+          ctx.beginPath();
+          ctx.ellipse(sx, g.y + 3, 72, 14, 0, 0, Math.PI * 2);
+          ctx.fill();
+          if (sprites.mytGigaMyt.complete && sprites.mytGigaMyt.naturalWidth > 0) {
+            const h = 216;
+            const w = (sprites.mytGigaMyt.naturalWidth / sprites.mytGigaMyt.naturalHeight) * h;
+            ctx.save();
+            ctx.translate(sx, g.y - stepBob);
+            ctx.rotate(tilt);
+            if (g.dir < 0) ctx.scale(-1, 1);
+            ctx.drawImage(sprites.mytGigaMyt, -w / 2, -h, w, h);
+            ctx.restore();
+          }
+          ctx.fillStyle = "rgba(255, 255, 255, 0.94)";
+          ctx.fillRect(sx - 108, g.y - 244 - stepBob, 216, 22);
+          ctx.strokeStyle = "#0284c7";
+          ctx.lineWidth = 2;
+          ctx.strokeRect(sx - 108, g.y - 244 - stepBob, 216, 22);
+          ctx.fillStyle = "#0369a1";
+          ctx.font = "900 10.5px Tahoma, Arial";
+          ctx.textAlign = "center";
+          ctx.fillText("ГИГА МЫТЯ • ОХРАННИК ЧИСТОЙ ЗОНЫ (E)", sx, g.y - 229 - stepBob);
+          ctx.restore();
+        },
+      });
+
+      // Realistic 3D Frutiger Aero Laundry Station (3 glass tubs + 2 spinning washers)
+      drawList.push({
+        sortY: 516,
+        fn: () => {
+          if (window.MurinoEffects && window.MurinoEffects.drawLaundryStation) {
+            window.MurinoEffects.drawLaundryStation(ctx, camX, 516, state.myt.tubs, sprites, state.time);
+          }
+        },
+      });
+
+      // MoyDodyr (from photo 2) grounded smoothly on glossy laundry terrace at x=2675, y=532
+      drawList.push({
+        sortY: 532,
+        fn: () => {
+          const sx = 2675 - camX;
+          if (sx < -190 || sx > CANVAS_W + 190) return;
+          const baseY = 532;
+          const breath = Math.sin(state.time * 2.6) * 0.012;
+          ctx.save();
+
+          // Soft ambient shadow & individual contact shadows beneath both blue feet
+          const ambG = ctx.createRadialGradient(sx, baseY + 2, 12, sx, baseY + 2, 68);
+          ambG.addColorStop(0, "rgba(12, 36, 62, 0.34)");
+          ambG.addColorStop(0.65, "rgba(12, 36, 62, 0.14)");
+          ambG.addColorStop(1, "rgba(12, 36, 62, 0)");
+          ctx.fillStyle = ambG;
+          ctx.beginPath();
+          ctx.ellipse(sx, baseY + 2, 68, 13, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          for (const fxOff of [-34, 34]) {
+            ctx.fillStyle = "rgba(8, 28, 52, 0.36)";
+            ctx.beginPath();
+            ctx.ellipse(sx + fxOff, baseY + 1, 20, 6.5, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          if (sprites.moydodyr && sprites.moydodyr.complete && sprites.moydodyr.naturalWidth > 0) {
+            const mh = 186;
+            const mw = (sprites.moydodyr.naturalWidth / sprites.moydodyr.naturalHeight) * mh;
+            ctx.save();
+            ctx.translate(sx, baseY);
+            ctx.scale(1 + breath, 1 - breath);
+            ctx.drawImage(sprites.moydodyr, -mw / 2, -mh, mw, mh);
+            ctx.restore();
+          }
+
+          // Clean sky-light reflection ellipse directly underneath shiny blue tub base on tile floor
+          ctx.fillStyle = "rgba(125, 211, 252, 0.18)";
+          ctx.beginPath();
+          ctx.ellipse(sx, baseY + 5, 42, 6, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = "rgba(255, 255, 255, 0.94)";
+          ctx.beginPath();
+          ctx.roundRect(sx - 92, baseY - 210, 184, 22, 8);
+          ctx.fill();
+          ctx.strokeStyle = "#0284c7";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.fillStyle = "#0369a1";
+          ctx.font = "900 11px Tahoma, Arial";
+          ctx.textAlign = "center";
+          ctx.fillText("🧼 МОЙДОДЫР • ПРАЧЕЧНАЯ (E)", sx, baseY - 195);
+          ctx.restore();
+        },
+      });
+
+      // Border Guard Mytya warning before Granitsa (x = 4030, y = 545)
+      drawList.push({
+        sortY: 545,
+        fn: () => {
+          const sx = 4030 - camX;
+          if (sx < -160 || sx > CANVAS_W + 160) return;
+          const bob = Math.sin(state.time * 3.0 + 1.2) * 3;
+          ctx.save();
+          ctx.fillStyle = "rgba(15, 42, 18, 0.34)";
+          ctx.beginPath();
+          ctx.ellipse(sx, 548, 52, 12, 0, 0, Math.PI * 2);
+          ctx.fill();
+          if (sprites.borderMytya && sprites.borderMytya.complete && sprites.borderMytya.naturalWidth > 0) {
+            const bh = 152;
+            const bw = (sprites.borderMytya.naturalWidth / sprites.borderMytya.naturalHeight) * bh;
+            ctx.drawImage(sprites.borderMytya, sx - bw / 2, 545 - bh + bob, bw, bh);
+          }
+          ctx.fillStyle = "rgba(255, 255, 255, 0.94)";
+          ctx.fillRect(sx - 96, 545 - 178 + bob, 192, 22);
+          ctx.strokeStyle = "#f59e0b";
+          ctx.lineWidth = 2;
+          ctx.strokeRect(sx - 96, 545 - 178 + bob, 192, 22);
+          ctx.fillStyle = "#b45309";
+          ctx.font = "900 11px Tahoma, Arial";
+          ctx.textAlign = "center";
+          ctx.fillText("🚧 МЫТЯ-ПОГРАНИЧНИК (E)", sx, 545 - 163 + bob);
+          ctx.restore();
+        },
+      });
+    }
+
+    // Active Gryazny enemies roaming Granitsa ("Граница")
+    if (zone.id === "granitsa" && state.myt.gryazny) {
+      for (const gr of state.myt.gryazny) {
+        if (gr.captured) continue;
+        drawList.push({
+          sortY: gr.y,
+          fn: () => {
+            const sx = gr.x - camX;
+            if (sx < -180 || sx > CANVAS_W + 180) return;
+            const hop = Math.abs(Math.sin(gr.phase)) * (gr.big ? 8 : 11);
+            const wobble = Math.sin(gr.phase * 0.7) * 0.05;
+            const img = gr.big
+              ? sprites.gryazenBig
+              : (sprites.gryazny && sprites.gryazny[gr.variant % sprites.gryazny.length]);
+            ctx.save();
+            // Dirty mud shadow under Gryazen
+            ctx.fillStyle = "rgba(38, 26, 14, 0.56)";
+            ctx.beginPath();
+            ctx.ellipse(sx, gr.y + 4, gr.big ? 62 : 42, gr.big ? 14 : 10, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            if (img && img.complete && img.naturalWidth > 0) {
+              const gh = gr.big ? 132 : 96;
+              const gw = (img.naturalWidth / img.naturalHeight) * gh;
+              ctx.save();
+              ctx.translate(sx, gr.y - hop);
+              ctx.rotate(wobble);
+              if (gr.dir < 0) ctx.scale(-1, 1);
+              if (gr.hitFlash > 0) ctx.filter = "brightness(1.45) saturate(0.75)";
+              ctx.drawImage(img, -gw / 2, -gh, gw, gh);
+              ctx.restore();
+            }
+
+            const topY = gr.y - (gr.big ? 150 : 114) - hop;
+            ctx.fillStyle = gr.big ? "rgba(180, 83, 9, 0.92)" : "rgba(41, 37, 36, 0.90)";
+            ctx.fillRect(sx - 74, topY, 148, 20);
+            ctx.strokeStyle = gr.big ? "#fde047" : "#a8a29e";
+            ctx.lineWidth = 1.6;
+            ctx.strokeRect(sx - 74, topY, 148, 20);
+            ctx.fillStyle = "#ffffff";
+            ctx.font = "900 10px Tahoma, Arial";
+            ctx.textAlign = "center";
+            const hpMark = gr.big ? ` [${gr.hp}/${gr.maxHp}]` : "";
+            ctx.fillText(gr.big ? `БОЛЬШОЙ ГРЯЗНЯ +40 $F${hpMark}` : "ГРЯЗНЯ +20 $F", sx, topY + 13);
+            ctx.restore();
+          },
+        });
+      }
+    }
+  }
+
+  if (mytArturReplyBtn) mytArturReplyBtn.addEventListener("click", replyToArtur);
+  if (mytDialogCloseBtn) mytDialogCloseBtn.addEventListener("click", closeMytDialog);
+
+  const startLogoFloat = {
+    init: false,
+    x: 42,
+    y: 26,
+    vx: 76,
+    vy: 50,
+  };
+
+  const startLogoBounds = {
+    dirty: true,
+    w: 0,
+    h: 0,
+    lw: 320,
+    lh: 60,
+    minX: 16,
+    maxX: 900,
+    minY: 14,
+    maxY: 560,
+    blockers: [],
+  };
+
+  function refreshStartFloatingBounds() {
+    if (!startFloatingLogo || !startOverlay || startOverlay.classList.contains("hidden")) return;
+    const wrapRect = startOverlay.getBoundingClientRect();
+    if (wrapRect.width < 120 || wrapRect.height < 120) return;
+
+    const lw = startFloatingLogo.offsetWidth || 320;
+    const lh = startFloatingLogo.offsetHeight || 60;
+    const minX = 16;
+    const maxX = Math.max(minX, wrapRect.width - lw - 16);
+    const minY = 14;
+    const creditsTop = startCreditsEl
+      ? startCreditsEl.getBoundingClientRect().top - wrapRect.top - 10
+      : wrapRect.height - 68;
+    const maxY = Math.max(minY + 6, creditsTop - lh);
+
+    const blockers = [];
+    if (startCenterCard) {
+      const cr = startCenterCard.getBoundingClientRect();
+      blockers.push({
+        left: cr.left - wrapRect.left - 16,
+        right: cr.right - wrapRect.left + 16,
+        top: cr.top - wrapRect.top - 14,
+        bottom: cr.bottom - wrapRect.top + 14,
+      });
+    }
+    if (startMusicBtn) {
+      const mr = startMusicBtn.getBoundingClientRect();
+      blockers.push({
+        left: mr.left - wrapRect.left - 10,
+        right: mr.right - wrapRect.left + 10,
+        top: mr.top - wrapRect.top - 8,
+        bottom: mr.bottom - wrapRect.top + 10,
+      });
+    }
+
+    startLogoBounds.w = wrapRect.width;
+    startLogoBounds.h = wrapRect.height;
+    startLogoBounds.lw = lw;
+    startLogoBounds.lh = lh;
+    startLogoBounds.minX = minX;
+    startLogoBounds.maxX = maxX;
+    startLogoBounds.minY = minY;
+    startLogoBounds.maxY = maxY;
+    startLogoBounds.blockers = blockers;
+    startLogoBounds.dirty = false;
+  }
+
+  window.addEventListener("resize", () => {
+    startLogoBounds.dirty = true;
+  });
+
+  function updateStartFloatingLogo(dt) {
+    if (!startFloatingLogo || !startOverlay || startOverlay.classList.contains("hidden")) return;
+    if (startLogoBounds.dirty) {
+      refreshStartFloatingBounds();
+      if (startLogoBounds.dirty) return;
+    }
+
+    const { lw, lh, minX, maxX, minY, maxY, blockers } = startLogoBounds;
+    if (!startLogoFloat.init) {
+      startLogoFloat.x = Math.max(minX, Math.min(maxX, (startLogoBounds.w - lw) * 0.5));
+      startLogoFloat.y = minY + 8;
+      startLogoFloat.init = true;
+    }
+
+    let x = startLogoFloat.x + startLogoFloat.vx * dt;
+    let y = startLogoFloat.y + startLogoFloat.vy * dt;
+    let vx = startLogoFloat.vx;
+    let vy = startLogoFloat.vy;
+
+    if (x <= minX) {
+      x = minX;
+      vx = Math.abs(vx);
+    } else if (x >= maxX) {
+      x = maxX;
+      vx = -Math.abs(vx);
+    }
+    if (y <= minY) {
+      y = minY;
+      vy = Math.abs(vy);
+    } else if (y >= maxY) {
+      y = maxY;
+      vy = -Math.abs(vy);
+    }
+
+    for (const blk of blockers) {
+      if (x < blk.right && x + lw > blk.left && y < blk.bottom && y + lh > blk.top) {
+        const pushL = (x + lw) - blk.left;
+        const pushR = blk.right - x;
+        const pushT = (y + lh) - blk.top;
+        const pushB = blk.bottom - y;
+        const minPush = Math.min(pushL, pushR, pushT, pushB);
+
+        if (minPush === pushL && blk.left - lw >= minX) {
+          x = blk.left - lw;
+          vx = -Math.abs(vx);
+        } else if (minPush === pushR && blk.right <= maxX) {
+          x = blk.right;
+          vx = Math.abs(vx);
+        } else if (minPush === pushT && blk.top - lh >= minY) {
+          y = blk.top - lh;
+          vy = -Math.abs(vy);
+        } else if (blk.bottom <= maxY) {
+          y = blk.bottom;
+          vy = Math.abs(vy);
+        } else if (blk.left - lw >= minX) {
+          x = blk.left - lw;
+          vx = -Math.abs(vx);
+        } else if (blk.right <= maxX) {
+          x = blk.right;
+          vx = Math.abs(vx);
+        } else {
+          y = Math.max(minY, blk.top - lh);
+          vy = -Math.abs(vy);
+        }
+      }
+    }
+
+    startLogoFloat.x = Math.max(minX, Math.min(maxX, x));
+    startLogoFloat.y = Math.max(minY, Math.min(maxY, y));
+    startLogoFloat.vx = vx;
+    startLogoFloat.vy = vy;
+
+    const tilt = Math.sin(state.time * 1.15) * 2.8;
+    startFloatingLogo.style.transform =
+      `translate3d(${startLogoFloat.x.toFixed(1)}px, ${startLogoFloat.y.toFixed(1)}px, 0) rotate(${tilt.toFixed(2)}deg)`;
+  }
+
   let lastTime = performance.now();
   function frame(now) {
     const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
     lastTime = now;
-    update(dt);
-    render();
+    state.time = (state.time || 0) + dt;
+    updateStartFloatingLogo(dt);
+    const menuCovering =
+      !state.started &&
+      startOverlay &&
+      !startOverlay.classList.contains("hidden") &&
+      !startOverlay.classList.contains("start-leaving");
+    if (!menuCovering) {
+      if (state.casino.open) {
+        updateCasino(dt);
+        drawCasino();
+      } else if (state.range.open) {
+        updateShootingRange(dt);
+        drawShootingRange();
+      } else {
+        update(dt);
+        render();
+      }
+    }
     requestAnimationFrame(frame);
   }
 

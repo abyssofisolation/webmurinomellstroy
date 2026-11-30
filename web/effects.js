@@ -1351,6 +1351,1101 @@
     }
   }
 
+  // ===== MYTISHCHI FRUTIGER AERO & BACKROOMS BACKDROPS =====
+  function drawMirrorTiledHorizon(ctx, img, camX, canvasW, horizonH, srcHRatio = 0.66) {
+    if (!img || !img.complete || img.naturalWidth <= 0) return;
+    const sw = img.naturalWidth;
+    const sh = Math.round(img.naturalHeight * srcHRatio);
+    const tileW = Math.round(horizonH * (sw / sh));
+    const startIdx = Math.floor(camX / tileW);
+    const endIdx = Math.ceil((camX + canvasW) / tileW);
+    for (let i = startIdx; i <= endIdx; i++) {
+      const sx = Math.round(i * tileW - camX);
+      ctx.save();
+      if (Math.abs(i) % 2 === 1) {
+        ctx.translate(sx + tileW, 0);
+        ctx.scale(-1, 1);
+        ctx.drawImage(img, 0, 0, sw, sh, 0, 0, tileW + 2, horizonH);
+      } else {
+        ctx.drawImage(img, 0, 0, sw, sh, sx, 0, tileW + 2, horizonH);
+      }
+      ctx.restore();
+    }
+  }
+
+  function drawGlassSign(ctx, x, y, title, sub, borderCol = "#38bdf8") {
+    ctx.save();
+    const w = Math.max(180, title.length * 9 + 34);
+    const h = sub ? 44 : 28;
+    const g = ctx.createLinearGradient(0, y, 0, y + h);
+    g.addColorStop(0, "rgba(255, 255, 255, 0.85)");
+    g.addColorStop(0.5, "rgba(224, 247, 255, 0.72)");
+    g.addColorStop(1, "rgba(186, 230, 253, 0.88)");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.roundRect(x - w / 2, y, w, h, 10);
+    ctx.fill();
+    ctx.strokeStyle = borderCol;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    // Top Frutiger Aero gloss highlight
+    ctx.fillStyle = "rgba(255, 255, 255, 0.55)";
+    ctx.beginPath();
+    ctx.roundRect(x - w / 2 + 4, y + 3, w - 8, h * 0.42, 7);
+    ctx.fill();
+    ctx.fillStyle = "#0369a1";
+    ctx.font = "900 12px Tahoma, Arial, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(title, x, y + 18);
+    if (sub) {
+      ctx.fillStyle = "#047857";
+      ctx.font = "bold 10px Tahoma, Arial, sans-serif";
+      ctx.fillText(sub, x, y + 34);
+    }
+    ctx.restore();
+  }
+
+  function drawPoolChromeLadder(ctx, sx, topY) {
+    ctx.save();
+    ctx.strokeStyle = "#cbd5e1";
+    ctx.lineWidth = 4.5;
+    ctx.lineCap = "round";
+    for (const dx of [-11, 11]) {
+      ctx.beginPath();
+      ctx.moveTo(sx + dx, topY + 28);
+      ctx.lineTo(sx + dx, topY - 12);
+      ctx.quadraticCurveTo(sx + dx, topY - 28, sx + dx - 8, topY - 26);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = "#f8fafc";
+    ctx.lineWidth = 2;
+    for (const dy of [4, 16]) {
+      ctx.beginPath();
+      ctx.moveTo(sx - 10, topY + dy);
+      ctx.lineTo(sx + 10, topY + dy);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawWrapTiledHorizon(ctx, img, scrollX, canvasW, horizonH, srcHRatio = 0.90) {
+    if (!img || !img.complete || img.naturalWidth <= 0) return;
+    const sw = img.naturalWidth;
+    const sh = Math.round(img.naturalHeight * srcHRatio);
+    const tileW = Math.round(horizonH * (sw / sh));
+    const ox = -((scrollX % tileW + tileW) % tileW);
+    for (let sx = ox; sx < canvasW; sx += tileW) {
+      ctx.drawImage(img, 0, 0, sw, sh, Math.round(sx), 0, tileW + 2, horizonH);
+    }
+  }
+
+  function getHimGradCanalY(wx) {
+    return 486 + Math.sin(wx * 0.0046) * 32 + Math.cos(wx * 0.0020) * 12;
+  }
+
+  function drawWholeMeadowGrass(ctx, camX, canvasW, canvasH, zone, sprites) {
+    const isHimGrad = zone && zone.id === "him_grad";
+    const grImg =
+      isHimGrad && sprites.himGradGrass && sprites.himGradGrass.complete && sprites.himGradGrass.naturalWidth > 0
+        ? sprites.himGradGrass
+        : sprites.mytRealGrass;
+    if (grImg && grImg.complete && grImg.naturalWidth > 0) {
+      const gw = grImg.naturalWidth;
+      const gh = grImg.naturalHeight;
+      if (gw >= canvasW) {
+        const srcX = Math.max(0, Math.min(gw - canvasW, Math.round(camX)));
+        ctx.drawImage(grImg, srcX, 0, canvasW, gh, 0, 338, canvasW, canvasH - 338);
+      } else {
+        ctx.drawImage(grImg, 0, 338, canvasW, canvasH - 338);
+      }
+    } else {
+      ctx.fillStyle = isHimGrad ? "#6cb721" : "#56a422";
+      ctx.fillRect(0, 338, canvasW, canvasH - 338);
+    }
+  }
+
+  function drawAeroLounger(ctx, sx, y, colorScheme = "blue", flip = false) {
+    ctx.save();
+    ctx.translate(sx, y);
+    if (flip) ctx.scale(-1, 1);
+    ctx.fillStyle = "rgba(18, 52, 16, 0.30)";
+    ctx.beginPath();
+    ctx.ellipse(0, 4, 34, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    const cMain = colorScheme === "lime" ? "#84cc16" : "#38bdf8";
+    const cLight = colorScheme === "lime" ? "#d9f99d" : "#bae6fd";
+    const cDark = colorScheme === "lime" ? "#4d7c0f" : "#0284c7";
+    ctx.strokeStyle = cDark;
+    ctx.lineWidth = 5;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    ctx.moveTo(-26, -2);
+    ctx.lineTo(14, -4);
+    ctx.lineTo(28, -22);
+    ctx.stroke();
+    ctx.strokeStyle = cMain;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(-26, -3);
+    ctx.lineTo(14, -5);
+    ctx.lineTo(27, -21);
+    ctx.stroke();
+    ctx.strokeStyle = cLight;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-24, -4);
+    ctx.lineTo(12, -6);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawChemDispenserBottle(ctx, sx, y, colA, colB, h = 92) {
+    ctx.save();
+    ctx.fillStyle = "rgba(18, 52, 16, 0.30)";
+    ctx.beginPath();
+    ctx.ellipse(sx, y + 3, h * 0.28, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    const w = Math.round(h * 0.44);
+    const g = ctx.createLinearGradient(sx - w / 2, y - h, sx + w / 2, y);
+    g.addColorStop(0, colA);
+    g.addColorStop(1, colB);
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.roundRect(sx - w / 2, y - h * 0.78, w, h * 0.78, [w * 0.45, w * 0.45, 8, 8]);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.78)";
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+
+    // Pump neck & nozzle
+    ctx.fillStyle = "#f8fafc";
+    ctx.fillRect(sx - 6, y - h * 0.90, 12, h * 0.14);
+    ctx.beginPath();
+    ctx.roundRect(sx - 7, y - h * 0.96, 20, 6, 3);
+    ctx.fill();
+
+    // Glossy water droplet badge on front
+    ctx.fillStyle = "rgba(186, 230, 253, 0.88)";
+    ctx.beginPath();
+    ctx.moveTo(sx, y - h * 0.56);
+    ctx.quadraticCurveTo(sx + w * 0.26, y - h * 0.34, sx, y - h * 0.24);
+    ctx.quadraticCurveTo(sx - w * 0.26, y - h * 0.34, sx, y - h * 0.56);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawGlassCapsuleTable(ctx, sx, y) {
+    ctx.save();
+    ctx.fillStyle = "rgba(18, 52, 16, 0.28)";
+    ctx.beginPath();
+    ctx.ellipse(sx, y + 3, 28, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "rgba(56, 189, 248, 0.62)";
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(sx - 24, y - 18, 48, 16, 5);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillRect(sx - 20, y - 4, 4, 6);
+    ctx.fillRect(sx + 16, y - 4, 4, 6);
+    ctx.restore();
+  }
+
+  function drawAeroWashingMachine(ctx, sx, y, t, active) {
+    ctx.save();
+    // Soft shadow
+    ctx.fillStyle = "rgba(15, 42, 18, 0.30)";
+    ctx.beginPath();
+    ctx.ellipse(sx, y + 4, 46, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    const w = 78;
+    const h = 104;
+    const topY = y - h;
+    // Glossy white & aqua Frutiger Aero cabinet
+    const bodyG = ctx.createLinearGradient(sx - w / 2, topY, sx + w / 2, y);
+    bodyG.addColorStop(0, "#ffffff");
+    bodyG.addColorStop(0.55, "#e0f2fe");
+    bodyG.addColorStop(1, "#bae6fd");
+    ctx.fillStyle = bodyG;
+    ctx.beginPath();
+    ctx.roundRect(sx - w / 2, topY, w, h, 11);
+    ctx.fill();
+    ctx.strokeStyle = "#0284c7";
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+
+    // Top control strip & glossy reflection
+    ctx.fillStyle = "rgba(14, 165, 233, 0.18)";
+    ctx.beginPath();
+    ctx.roundRect(sx - w / 2 + 4, topY + 4, w - 8, 22, 7);
+    ctx.fill();
+    ctx.fillStyle = "rgba(255, 255, 255, 0.7)";
+    ctx.fillRect(sx - w / 2 + 6, topY + 5, w - 12, 6);
+
+    // Detergent drawer & digital status LED
+    ctx.fillStyle = "#ffffff";
+    ctx.strokeStyle = "#38bdf8";
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.roundRect(sx - w / 2 + 8, topY + 9, 24, 12, 3);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = active ? "#22c55e" : "#38bdf8";
+    ctx.beginPath();
+    ctx.arc(sx + 16, topY + 15, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#0ea5e9";
+    ctx.beginPath();
+    ctx.arc(sx + 27, topY + 15, 3, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Circular glass porthole drum
+    const cx = sx;
+    const cy = y - 42;
+    const r = 26;
+    ctx.fillStyle = "#e2e8f0";
+    ctx.beginPath();
+    ctx.arc(cx, cy, r + 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#64748b";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.clip();
+    const drumG = ctx.createRadialGradient(cx - 5, cy - 6, 3, cx, cy, r);
+    drumG.addColorStop(0, "#bae6fd");
+    drumG.addColorStop(0.6, "#38bdf8");
+    drumG.addColorStop(1, "#0369a1");
+    ctx.fillStyle = drumG;
+    ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+
+    // Swirling soap foam & spinning drum paddles
+    const spinSpeed = active ? 8.5 : 1.6;
+    const ang = t * spinSpeed;
+    for (let k = 0; k < 6; k++) {
+      const a = ang + (k * Math.PI * 2) / 6;
+      const dist = 10 + Math.sin(t * 3 + k) * 5;
+      const bx = cx + Math.cos(a) * dist;
+      const by = cy + Math.sin(a) * dist;
+      ctx.fillStyle = k % 2 === 0 ? "rgba(255, 255, 255, 0.78)" : "rgba(224, 242, 254, 0.55)";
+      ctx.beginPath();
+      ctx.arc(bx, by, 5 + (k % 3) * 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Gloss glass arc
+    ctx.fillStyle = "rgba(255, 255, 255, 0.35)";
+    ctx.beginPath();
+    ctx.ellipse(cx - 6, cy - 9, 16, 8, -0.35, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.strokeStyle = "#38bdf8";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawLaundryBathtub(ctx, sx, y, tub, sprites, t, idx) {
+    ctx.save();
+    // Shadow
+    ctx.fillStyle = "rgba(15, 42, 18, 0.30)";
+    ctx.beginPath();
+    ctx.ellipse(sx, y + 6, 68, 13, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Chrome faucet & showerhead behind tub rim
+    ctx.strokeStyle = "#cbd5e1";
+    ctx.lineWidth = 5;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(sx - 44, y - 42);
+    ctx.lineTo(sx - 44, y - 64);
+    ctx.quadraticCurveTo(sx - 44, y - 78, sx - 28, y - 72);
+    ctx.stroke();
+    ctx.strokeStyle = "#64748b";
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+
+    // Tub interior water & foam (visible at top rim)
+    ctx.fillStyle = tub.done ? "#6ee7b7" : tub.occupant ? "#7dd3fc" : "#38bdf8";
+    ctx.beginPath();
+    ctx.ellipse(sx, y - 40, 56, 13, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // If a Gryazen is inside washing, draw him bobbing in soap bubbles!
+    if (tub.occupant) {
+      const occ = tub.occupant;
+      const gImg =
+        occ.kind === "big"
+          ? sprites.gryazenBig
+          : (sprites.gryazny && sprites.gryazny[occ.variant % sprites.gryazny.length]);
+      if (gImg && gImg.complete && gImg.naturalWidth > 0) {
+        const gh = occ.kind === "big" ? 78 : 66;
+        const gw = (gImg.naturalWidth / gImg.naturalHeight) * gh;
+        const bob = Math.sin(t * 7 + idx) * 2.5;
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(sx - 56, y - 115, 112, 82);
+        ctx.clip();
+        ctx.drawImage(gImg, sx - gw / 2, y - 34 - gh * 0.72 + bob, gw, gh);
+        ctx.restore();
+      }
+      // Bubbling foam puffs across tub surface
+      for (let b = 0; b < 7; b++) {
+        const bx = sx - 42 + b * 14 + Math.sin(t * 4 + b * 1.3) * 3;
+        const by = y - 41 + Math.cos(t * 5 + b) * 3;
+        ctx.fillStyle = "rgba(255, 255, 255, 0.88)";
+        ctx.beginPath();
+        ctx.arc(bx, by, 7 + (b % 3) * 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Glossy white Frutiger Aero porcelain tub shell (covers bottom half of occupant!)
+    const tubG = ctx.createLinearGradient(sx, y - 44, sx, y + 4);
+    tubG.addColorStop(0, "#ffffff");
+    tubG.addColorStop(0.45, "#e0f2fe");
+    tubG.addColorStop(1, "#bae6fd");
+    ctx.fillStyle = tubG;
+    ctx.beginPath();
+    ctx.moveTo(sx - 60, y - 40);
+    ctx.lineTo(sx + 60, y - 40);
+    ctx.quadraticCurveTo(sx + 56, y + 2, sx + 32, y + 2);
+    ctx.lineTo(sx - 32, y + 2);
+    ctx.quadraticCurveTo(sx - 56, y + 2, sx - 60, y - 40);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = "#0284c7";
+    ctx.lineWidth = 2.2;
+    ctx.stroke();
+
+    // Upper rim highlight
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(sx - 58, y - 38);
+    ctx.lineTo(sx + 58, y - 38);
+    ctx.stroke();
+
+    // Status pill / timer bar above tub
+    if (tub.occupant) {
+      if (tub.done) {
+        drawGlassSign(ctx, sx, y - 122, `✨ ОТМЫТ! +${tub.occupant.reward} $F (E)`, null, "#10b981");
+      } else {
+        const rem = Math.max(0, tub.timer);
+        const prog = Math.max(0, Math.min(1, 1 - rem / (tub.dur || 15)));
+        ctx.fillStyle = "rgba(255, 255, 255, 0.94)";
+        ctx.beginPath();
+        ctx.roundRect(sx - 54, y - 124, 108, 28, 8);
+        ctx.fill();
+        ctx.strokeStyle = "#0284c7";
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+        ctx.fillStyle = "#e0f2fe";
+        ctx.fillRect(sx - 46, y - 106, 92, 6);
+        ctx.fillStyle = "#10b981";
+        ctx.fillRect(sx - 46, y - 106, 92 * prog, 6);
+        ctx.fillStyle = "#0369a1";
+        ctx.font = "900 10px Tahoma, Arial";
+        ctx.textAlign = "center";
+        ctx.fillText(`🫧 МОЙКА: ${rem.toFixed(1)}с`, sx, y - 111);
+      }
+    } else {
+      drawGlassSign(ctx, sx, y - 82, `🛁 ВАННА №${idx + 1} (E)`, null, "#38bdf8");
+    }
+    ctx.restore();
+  }
+
+  function drawPoolAeroBar(ctx, camX, canvasW, sprites, t) {
+    const bx = 2160 - camX;
+    if (bx < -320 || bx > canvasW + 320) return;
+    const groundY = 440; // Sits naturally on green meadow right behind pool rim (437)
+    ctx.save();
+
+    if (sprites.aeroBar && sprites.aeroBar.complete && sprites.aeroBar.naturalWidth > 0) {
+      const drawW = 470;
+      const drawH = (sprites.aeroBar.naturalHeight / sprites.aeroBar.naturalWidth) * drawW;
+      const leftX = bx - drawW / 2;
+      const topY = groundY - drawH;
+      const scale = drawW / 860;
+
+      // Soft ambient meadow shadow beneath bar base
+      const shG = ctx.createRadialGradient(bx, groundY - 1, 20, bx, groundY - 1, drawW * 0.48);
+      shG.addColorStop(0, "rgba(12, 36, 12, 0.42)");
+      shG.addColorStop(0.7, "rgba(12, 36, 12, 0.18)");
+      shG.addColorStop(1, "rgba(12, 36, 12, 0)");
+      ctx.fillStyle = shG;
+      ctx.beginPath();
+      ctx.ellipse(bx, groundY, drawW * 0.48, 13, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 1. Rear & canopy layer of redesigned Frutiger Aero bar pavilion
+      ctx.drawImage(sprites.aeroBar, leftX, topY, drawW, drawH);
+
+      // 2. Bartender standing behind the illuminated front glass counter
+      if (sprites.barBarmen && sprites.barBarmen.complete && sprites.barBarmen.naturalWidth > 0) {
+        const bmH = 160 * scale;
+        const bmW = (sprites.barBarmen.naturalWidth / sprites.barBarmen.naturalHeight) * bmH;
+        const bob = Math.sin(t * 2.8) * 2.2;
+        ctx.drawImage(
+          sprites.barBarmen,
+          bx - bmW / 2,
+          topY + 356 * scale - bmH + bob,
+          bmW,
+          bmH
+        );
+      }
+
+      // 3. Front glossy glass tabletop & glowing acrylic counter overlapping bartender bottom
+      if (sprites.aeroBarFront && sprites.aeroBarFront.complete && sprites.aeroBarFront.naturalWidth > 0) {
+        ctx.drawImage(sprites.aeroBarFront, leftX, topY, drawW, drawH);
+      }
+
+      // Subtle living cyan LED sheen sweeping across acrylic front panel
+      const sheenX = leftX + drawW * 0.15 + ((Math.sin(t * 1.4) + 1) * 0.5) * drawW * 0.55;
+      const sheenG = ctx.createRadialGradient(sheenX, groundY - 28 * scale, 4, sheenX, groundY - 28 * scale, 65 * scale);
+      sheenG.addColorStop(0, "rgba(125, 211, 252, 0.24)");
+      sheenG.addColorStop(1, "rgba(56, 189, 248, 0)");
+      ctx.fillStyle = sheenG;
+      ctx.fillRect(leftX + 55 * scale, groundY - 68 * scale, drawW - 110 * scale, 56 * scale);
+
+      drawGlassSign(ctx, bx, topY - 22, "🍹 АЭРО-БАР «МЫТИЩИ» (E)", "Коктейли • Хилы • Свежесть", "#0ea5e9");
+      ctx.restore();
+      return;
+    }
+
+    // Fallback while sprite finishes loading
+    const baseY = 444;
+    ctx.fillStyle = "rgba(18, 52, 16, 0.28)";
+    ctx.beginPath();
+    ctx.ellipse(bx, baseY + 4, 155, 16, 0, 0, Math.PI * 2);
+    ctx.fill();
+    drawGlassSign(ctx, bx, baseY - 220, "🍹 АЭРО-БАР «МЫТИЩИ» (E)", "Коктейли • Хилы • Свежесть", "#0ea5e9");
+    ctx.restore();
+  }
+
+  function drawLaundryStation(ctx, camX, baseY, tubs, sprites, t) {
+    const stnLeftWorld = 2810;
+    const stnW = 900;
+    const sx = stnLeftWorld - camX;
+    if (sx > 1400 || sx + stnW < -140) return;
+
+    const stnImg = sprites.laundryStation;
+    if (!stnImg || !stnImg.complete || stnImg.naturalWidth <= 0) {
+      if (tubs) {
+        tubs.forEach((tb, idx) => drawLaundryBathtub(ctx, tb.x - camX, tb.y, tb, sprites, t, idx));
+      }
+      return;
+    }
+
+    const stnH = (stnImg.naturalHeight / stnImg.naturalWidth) * stnW;
+    const topY = baseY - stnH;
+    const s = stnW / 1040;
+
+    ctx.save();
+    // Contact shadow & glossy tile floor reflection directly below station plinth
+    const shG = ctx.createLinearGradient(0, baseY - 4, 0, baseY + 22);
+    shG.addColorStop(0, "rgba(15, 42, 68, 0.36)");
+    shG.addColorStop(0.45, "rgba(14, 165, 233, 0.16)");
+    shG.addColorStop(1, "rgba(14, 165, 233, 0)");
+    ctx.fillStyle = shG;
+    ctx.beginPath();
+    ctx.roundRect(sx + 18 * s, baseY - 3, stnW - 36 * s, 22, 10);
+    ctx.fill();
+
+    // Base realistic 3D Frutiger Aero station sprite
+    ctx.drawImage(stnImg, sx, topY, stnW, stnH);
+
+    // Animate 3 glass washing bathtubs & render washing Gryazny inside water!
+    const tubOrigXs = [141, 332, 521];
+    const anyWashing = tubs && tubs.some((tb) => tb.washing && !tb.done);
+
+    if (tubs) {
+      for (let idx = 0; idx < tubs.length; idx++) {
+        const tub = tubs[idx];
+        const origX = tubOrigXs[idx] !== undefined ? tubOrigXs[idx] : 141 + idx * 190;
+        const bx = sx + origX * s;
+        const bowlW = 126 * s;
+        const waterTopY = topY + 240 * s;
+        const bowlBotY = topY + 294 * s;
+
+        if (tub.occupant) {
+          const occ = tub.occupant;
+          const gImg =
+            occ.kind === "big"
+              ? sprites.gryazenBig
+              : (sprites.gryazny && sprites.gryazny[occ.variant % sprites.gryazny.length]);
+
+          ctx.save();
+          // Clip strictly inside the transparent U-shaped glass basin
+          ctx.beginPath();
+          ctx.roundRect(
+            bx - bowlW / 2,
+            topY + 206 * s,
+            bowlW,
+            bowlBotY - (topY + 206 * s),
+            [4, 4, 24 * s, 24 * s]
+          );
+          ctx.clip();
+
+          if (gImg && gImg.complete && gImg.naturalWidth > 0) {
+            const gh = (occ.kind === "big" ? 86 : 74) * s;
+            const gw = (gImg.naturalWidth / gImg.naturalHeight) * gh;
+            const bob = Math.sin(t * 7.2 + idx * 1.4) * 2.6;
+            const tilt = Math.sin(t * 4.5 + idx) * 0.045;
+            ctx.save();
+            ctx.translate(bx, bowlBotY - gh * 0.36 + bob);
+            ctx.rotate(tilt);
+            ctx.drawImage(gImg, -gw / 2, -gh * 0.65, gw, gh);
+            ctx.restore();
+          }
+
+          // Translucent front aqua water glaze over submerged Gryazen inside glass tub
+          const waterG = ctx.createLinearGradient(0, waterTopY, 0, bowlBotY);
+          waterG.addColorStop(0, "rgba(56, 189, 248, 0.24)");
+          waterG.addColorStop(1, "rgba(14, 165, 233, 0.42)");
+          ctx.fillStyle = waterG;
+          ctx.fillRect(bx - bowlW / 2, waterTopY, bowlW, bowlBotY - waterTopY);
+
+          // Bubbling foam line across water surface
+          for (let b = 0; b < 8; b++) {
+            const fx = bx - bowlW * 0.42 + b * (bowlW * 0.12) + Math.sin(t * 4.4 + b * 1.2) * 2.5;
+            const fy = waterTopY + Math.cos(t * 5.2 + b) * 2.2;
+            ctx.fillStyle = "rgba(255, 255, 255, 0.90)";
+            ctx.beginPath();
+            ctx.arc(fx, fy, (5.5 + (b % 3) * 1.8) * s, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Front glass sheen reflection
+          ctx.fillStyle = "rgba(255, 255, 255, 0.20)";
+          ctx.beginPath();
+          ctx.moveTo(bx - bowlW * 0.42, topY + 214 * s);
+          ctx.lineTo(bx - bowlW * 0.12, topY + 214 * s);
+          ctx.lineTo(bx - bowlW * 0.32, bowlBotY);
+          ctx.lineTo(bx - bowlW * 0.46, bowlBotY);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+
+          // Timer / Done pill cleanly floating above faucet without blocking dispensers
+          const uiY = topY + 186 * s;
+          if (tub.done) {
+            drawGlassSign(ctx, bx, uiY, `✨ ОТМЫТ! +${occ.reward} $F (E)`, null, "#10b981");
+          } else {
+            const rem = Math.max(0, tub.timer);
+            const prog = Math.max(0, Math.min(1, 1 - rem / (tub.dur || 15)));
+            ctx.save();
+            ctx.fillStyle = "rgba(255, 255, 255, 0.94)";
+            ctx.beginPath();
+            ctx.roundRect(bx - 52, uiY - 14, 104, 28, 8);
+            ctx.fill();
+            ctx.strokeStyle = "#0284c7";
+            ctx.lineWidth = 1.8;
+            ctx.stroke();
+            ctx.fillStyle = "#e0f2fe";
+            ctx.fillRect(bx - 44, uiY + 4, 88, 5);
+            ctx.fillStyle = "#10b981";
+            ctx.fillRect(bx - 44, uiY + 4, 88 * prog, 5);
+            ctx.fillStyle = "#0369a1";
+            ctx.font = "900 10px Tahoma, Arial";
+            ctx.textAlign = "center";
+            ctx.fillText(`🫧 МОЙКА: ${rem.toFixed(1)}с`, bx, uiY - 1);
+            ctx.restore();
+          }
+        } else {
+          // Gentle water sparkle inside idle tub + compact glass badge
+          ctx.fillStyle = "rgba(255, 255, 255, 0.45)";
+          const spX = bx + Math.sin(t * 2.1 + idx * 2) * 26 * s;
+          ctx.beginPath();
+          ctx.ellipse(spX, waterTopY + 3 * s, 9 * s, 2.2 * s, 0, 0, Math.PI * 2);
+          ctx.fill();
+          drawGlassSign(ctx, bx, topY + 206 * s, `🛁 ВАННА №${idx + 1} (E)`, null, "#38bdf8");
+        }
+      }
+    }
+
+    // Animate 2 spinning Frutiger Aero washing machine drums & LED controls inside the station doors!
+    const drumSpecs = [
+      { cx: 740, cy: 323, rx: 43, ry: 45, ledX: 786 },
+      { cx: 908, cy: 325, rx: 40, ry: 44, ledX: 954 },
+    ];
+    for (let dIdx = 0; dIdx < drumSpecs.length; dIdx++) {
+      const dr = drumSpecs[dIdx];
+      const dcx = sx + dr.cx * s;
+      const dcy = topY + dr.cy * s;
+      const drx = dr.rx * s;
+      const dry = dr.ry * s;
+      const spinSpeed = anyWashing ? 9.6 : 2.8;
+      const angle = t * spinSpeed + dIdx * 1.3;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(dcx, dcy, drx, dry, 0, 0, Math.PI * 2);
+      ctx.clip();
+
+      // Tinted spinning water wash inside chrome drum (semi-transparent so real metal drum depth shows through!)
+      const washG = ctx.createRadialGradient(dcx, dcy, drx * 0.1, dcx, dcy, drx);
+      washG.addColorStop(0, "rgba(186, 230, 253, 0.22)");
+      washG.addColorStop(0.75, anyWashing ? "rgba(14, 165, 233, 0.42)" : "rgba(56, 189, 248, 0.26)");
+      washG.addColorStop(1, "rgba(2, 132, 199, 0.36)");
+      ctx.fillStyle = washG;
+      ctx.fillRect(dcx - drx - 2, dcy - dry - 2, drx * 2 + 4, dry * 2 + 4);
+
+      // Rotating 3 drum agitator paddles & swirling foam trail
+      for (let arm = 0; arm < 3; arm++) {
+        const a = angle + (arm * Math.PI * 2) / 3;
+        const cosA = Math.cos(a);
+        const sinA = Math.sin(a);
+        const lx = dcx + cosA * drx * 0.78;
+        const ly = dcy + sinA * dry * 0.78;
+
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.68)";
+        ctx.lineWidth = Math.max(2, 3.6 * s);
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(dcx + cosA * drx * 0.14, dcy + sinA * dry * 0.14);
+        ctx.lineTo(lx, ly);
+        ctx.stroke();
+
+        // White suds / soap foam puffs spinning around rim
+        const fx = dcx + Math.cos(a + 0.35) * drx * 0.56;
+        const fy = dcy + Math.sin(a + 0.35) * dry * 0.56;
+        ctx.fillStyle = anyWashing ? "rgba(255, 255, 255, 0.82)" : "rgba(240, 249, 255, 0.54)";
+        ctx.beginPath();
+        ctx.arc(fx, fy, (anyWashing ? 9.5 : 6.5) * s, 0, Math.PI * 2);
+        ctx.fill();
+
+        const fx2 = dcx + Math.cos(a - 0.4) * drx * 0.38;
+        const fy2 = dcy + Math.sin(a - 0.4) * dry * 0.38;
+        ctx.fillStyle = "rgba(224, 242, 254, 0.62)";
+        ctx.beginPath();
+        ctx.arc(fx2, fy2, 5.2 * s, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Stationary convex glass door highlight so glass stays realistic above spin
+      ctx.fillStyle = "rgba(255, 255, 255, 0.28)";
+      ctx.beginPath();
+      ctx.ellipse(dcx - drx * 0.25, dcy - dry * 0.36, drx * 0.58, dry * 0.22, -0.35, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Pulsing LED indicator glow on control panel
+      const pulse = 0.55 + Math.sin(t * (anyWashing ? 8 : 2.5) + dIdx * 1.4) * 0.45;
+      ctx.fillStyle = anyWashing
+        ? `rgba(52, 211, 153, ${0.35 + pulse * 0.55})`
+        : `rgba(56, 189, 248, ${0.28 + pulse * 0.35})`;
+      ctx.beginPath();
+      ctx.arc(sx + dr.ledX * s, topY + 245 * s, 6 * s, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  function drawGranitsaBackdrop(ctx, camX, canvasW, canvasH, zone, sprites, t) {
+    // 1. Sky transitions smoothly from bright Frutiger Aero blue (left) to murky dirty dorm smog (right)
+    const sky = ctx.createLinearGradient(0, 0, 0, 380);
+    sky.addColorStop(0, "#1d5fa3");
+    sky.addColorStop(0.55, "#4c89b5");
+    sky.addColorStop(1, "#a7c3cf");
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, canvasW, 380);
+
+    // Dirty industrial smog veil increasing toward right side of Granitsa
+    const rightFactor = Math.max(0, Math.min(1, (camX + canvasW * 0.5) / zone.width));
+    ctx.fillStyle = `rgba(38, 42, 34, ${0.15 + rightFactor * 0.56})`;
+    ctx.fillRect(0, 0, canvasW, 380);
+
+    // Ground: Frutiger grass on left blending into muddy dirty ground on right
+    const grImg = sprites.himGradGrass && sprites.himGradGrass.complete && sprites.himGradGrass.naturalWidth > 0
+      ? sprites.himGradGrass
+      : sprites.mytRealGrass;
+    if (grImg && grImg.complete && grImg.naturalWidth > 0) {
+      const gw = grImg.naturalWidth;
+      const gh = grImg.naturalHeight;
+      const srcX = Math.max(0, Math.min(Math.max(0, gw - canvasW), Math.round(camX)));
+      ctx.drawImage(grImg, srcX, 0, Math.min(canvasW, gw), gh, 0, 338, canvasW, canvasH - 338);
+    } else {
+      ctx.fillStyle = "#56a422";
+      ctx.fillRect(0, 338, canvasW, canvasH - 338);
+    }
+
+    // Muddy dirt overlay starting after border gate (x = 460..2800)
+    const mudStart = Math.max(0, 380 - camX);
+    if (mudStart < canvasW) {
+      const mudG = ctx.createLinearGradient(360 - camX, 0, 1280 - camX, 0);
+      mudG.addColorStop(0, "rgba(74, 58, 38, 0)");
+      mudG.addColorStop(0.45, "rgba(74, 55, 34, 0.72)");
+      mudG.addColorStop(1, "rgba(56, 42, 27, 0.94)");
+      ctx.fillStyle = mudG;
+      ctx.fillRect(0, 338, canvasW, canvasH - 338);
+    }
+
+    // Mud puddles scattered along the border zone
+    for (const mp of [
+      { x: 760, y: 500, rx: 95, ry: 26 },
+      { x: 1180, y: 590, rx: 120, ry: 32 },
+      { x: 1580, y: 485, rx: 105, ry: 28 },
+      { x: 2040, y: 575, rx: 130, ry: 34 },
+      { x: 2420, y: 505, rx: 95, ry: 24 },
+    ]) {
+      const px = mp.x - camX;
+      if (px < -160 || px > canvasW + 160) continue;
+      const pg = ctx.createRadialGradient(px, mp.y, 10, px, mp.y, mp.rx);
+      pg.addColorStop(0, "rgba(41, 29, 17, 0.88)");
+      pg.addColorStop(0.7, "rgba(68, 49, 29, 0.78)");
+      pg.addColorStop(1, "rgba(68, 49, 29, 0)");
+      ctx.fillStyle = pg;
+      ctx.beginPath();
+      ctx.ellipse(px, mp.y, mp.rx, mp.ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Border chain-link / concrete fence along back edge (x = 460..2750)
+    const segW = 90;
+    for (let wx = 460; wx < zone.width; wx += segW) {
+      const sx = wx - camX;
+      if (sx + segW < -20 || sx > canvasW + 20) continue;
+      ctx.fillStyle = "#3f3a34";
+      ctx.fillRect(sx, 240, segW - 2, 118);
+      ctx.strokeStyle = "#24201b";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(sx, 240, segW - 2, 118);
+      // Mud splatters on border wall
+      ctx.fillStyle = "rgba(48, 35, 22, 0.65)";
+      ctx.fillRect(sx + 10, 326, segW - 22, 28);
+      // Coiled barbed wire
+      ctx.strokeStyle = "#64748b";
+      ctx.lineWidth = 1.4;
+      for (let bx = sx + 8; bx < sx + segW - 6; bx += 16) {
+        ctx.beginPath();
+        ctx.ellipse(bx, 228, 9, 11, 0.25, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+
+    // Striped Border Checkpoint Pillar & Warning Sign at x = 420
+    const postX = 420 - camX;
+    if (postX > -220 && postX < canvasW + 220) {
+      for (let s = 0; s < 6; s++) {
+        ctx.fillStyle = s % 2 === 0 ? "#22c55e" : "#dc2626";
+        ctx.fillRect(postX - 10, 210 + s * 28, 20, 28);
+      }
+      ctx.strokeStyle = "#0f172a";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(postX - 10, 210, 20, 168);
+
+      // Raised striped barrier arm
+      ctx.save();
+      ctx.translate(postX, 275);
+      ctx.rotate(-0.22);
+      ctx.fillStyle = "#f8fafc";
+      ctx.fillRect(0, -6, 128, 12);
+      ctx.fillStyle = "#ef4444";
+      for (let k = 0; k < 4; k++) ctx.fillRect(14 + k * 30, -6, 14, 12);
+      ctx.restore();
+
+      drawGlassSign(ctx, postX + 40, 154, "🚧 ГРАНИЦА • ЗОНА ГРЯЗНЕЙ", "Лови их в Чистолов и неси в Хим град!", "#f59e0b");
+    }
+  }
+
+  function drawHimGradBackdrop(ctx, camX, canvasW, canvasH, zone, sprites, t) {
+    // 1. Sky backdrop + Photo 2 grass drawn first, then blended alpha-feathered Photo 2 horizon over grass for zero seam!
+    const sky = ctx.createLinearGradient(0, 0, 0, 405);
+    sky.addColorStop(0, "#1d70b8");
+    sky.addColorStop(0.55, "#4fa6e8");
+    sky.addColorStop(1, "#cce8fa");
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, canvasW, 405);
+
+    drawWholeMeadowGrass(ctx, camX, canvasW, canvasH, zone, sprites);
+    drawWrapTiledHorizon(ctx, sprites.himGradBg, camX * 0.42, canvasW, 364, 1.0);
+
+    // 3. Decorative Chim Grad loungers & detergent bottles above canal along lawn
+    for (const dec of [
+      { type: "lounger", x: 340, y: 416, c: "lime", flip: false },
+      { type: "bottle", x: 520, y: 422, a: "#38bdf8", b: "#0284c7", h: 78 },
+      { type: "lounger", x: 890, y: 418, c: "blue", flip: true },
+      { type: "bottle", x: 1210, y: 420, a: "#a3e635", b: "#65a30d", h: 86 },
+      { type: "lounger", x: 1510, y: 416, c: "lime", flip: false },
+      { type: "bottle", x: 1850, y: 424, a: "#e0f2fe", b: "#0ea5e9", h: 82 },
+    ]) {
+      const sx = dec.x - camX;
+      if (sx < -90 || sx > canvasW + 90) continue;
+      if (dec.type === "lounger") drawAeroLounger(ctx, sx, dec.y, dec.c, dec.flip);
+      else drawChemDispenserBottle(ctx, sx, dec.y, dec.a, dec.b, dec.h);
+    }
+
+    // 4. Winding white-rimmed Frutiger Aero lazy-river canal across the left-mid grass (world x: 170..1920)
+    const startWx = Math.max(170, Math.floor((camX - 40) / 16) * 16);
+    const endWx = Math.min(1920, Math.ceil((camX + canvasW + 40) / 16) * 16);
+    if (endWx > startWx) {
+      const pts = [];
+      for (let wx = startWx; wx <= endWx; wx += 16) {
+        pts.push({ x: wx - camX, y: getHimGradCanalY(wx) });
+      }
+      ctx.save();
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
+      ctx.strokeStyle = "rgba(18, 52, 16, 0.34)";
+      ctx.lineWidth = 104;
+      ctx.beginPath();
+      pts.forEach((pt, idx) => (idx === 0 ? ctx.moveTo(pt.x, pt.y + 7) : ctx.lineTo(pt.x, pt.y + 7)));
+      ctx.stroke();
+
+      ctx.strokeStyle = "#e2e8f0";
+      ctx.lineWidth = 98;
+      ctx.beginPath();
+      pts.forEach((pt, idx) => (idx === 0 ? ctx.moveTo(pt.x, pt.y + 3) : ctx.lineTo(pt.x, pt.y + 3)));
+      ctx.stroke();
+
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 94;
+      ctx.beginPath();
+      pts.forEach((pt, idx) => (idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y)));
+      ctx.stroke();
+
+      ctx.beginPath();
+      for (let i = 0; i < pts.length; i++) {
+        const px = pts[i].x;
+        const py = pts[i].y - 38;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      for (let i = pts.length - 1; i >= 0; i--) {
+        ctx.lineTo(pts[i].x, pts[i].y + 38);
+      }
+      ctx.closePath();
+      ctx.clip();
+
+      const waterImg = sprites.mytPoolWater;
+      if (waterImg && waterImg.complete && waterImg.naturalWidth > 0) {
+        const tileW = 620;
+        const tileH = 165;
+        const drift = Math.sin(t * 0.65) * 14 + t * 18;
+        const wxBase = camX - drift;
+        const startTile = Math.floor(wxBase / tileW) * tileW;
+        for (let wx = startTile; wx < wxBase + canvasW + tileW; wx += tileW) {
+          ctx.drawImage(waterImg, wx - wxBase, 395, tileW + 2, tileH);
+        }
+      } else {
+        ctx.fillStyle = "#38bdf8";
+        ctx.fillRect(0, 400, canvasW, 170);
+      }
+
+      ctx.strokeStyle = "rgba(3, 105, 161, 0.25)";
+      ctx.lineWidth = 9;
+      ctx.beginPath();
+      pts.forEach((pt, idx) => (idx === 0 ? ctx.moveTo(pt.x, pt.y - 36) : ctx.lineTo(pt.x, pt.y - 36)));
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 5. Blue glass capsule tables & foreground loungers cleanly below canal (y ~ 605..640)
+    for (const fg of [
+      { type: "table", x: 420, y: 618 },
+      { type: "lounger", x: 740, y: 635, c: "lime", flip: false },
+      { type: "table", x: 1440, y: 605 },
+      { type: "lounger", x: 1820, y: 638, c: "blue", flip: true },
+    ]) {
+      const sx = fg.x - camX;
+      if (sx < -90 || sx > canvasW + 90) continue;
+      if (fg.type === "table") drawGlassCapsuleTable(ctx, sx, fg.y);
+      else drawAeroLounger(ctx, sx, fg.y, fg.c, fg.flip);
+    }
+
+    // 6. Frutiger Aero Laundry Base ("Прачечная Мойдодыра") tiled terrace on sunlit meadow x: 2560..3760!
+    const lLeft = 2560 - camX;
+    const lRight = 3760 - camX;
+    if (lRight > -80 && lLeft < canvasW + 80) {
+      const lw = 1200;
+      ctx.save();
+      // Glossy aqua tile terrace on meadow
+      ctx.fillStyle = "rgba(18, 52, 16, 0.24)";
+      ctx.beginPath();
+      ctx.roundRect(lLeft - 6, 434, lw + 12, 134, 22);
+      ctx.fill();
+
+      const platG = ctx.createLinearGradient(0, 428, 0, 562);
+      platG.addColorStop(0, "rgba(255, 255, 255, 0.96)");
+      platG.addColorStop(0.42, "rgba(224, 242, 254, 0.93)");
+      platG.addColorStop(1, "rgba(186, 230, 253, 0.96)");
+      ctx.fillStyle = platG;
+      ctx.beginPath();
+      ctx.roundRect(lLeft, 428, lw, 134, 20);
+      ctx.fill();
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      // Subtle glossy tile grid lines & specular glare across floor
+      ctx.strokeStyle = "rgba(14, 165, 233, 0.16)";
+      ctx.lineWidth = 1.5;
+      for (let tx = 2620; tx < 3720; tx += 80) {
+        const sx = tx - camX;
+        if (sx < 0 || sx > canvasW) continue;
+        ctx.beginPath();
+        ctx.moveTo(sx, 430);
+        ctx.lineTo(sx, 560);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.55)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(lLeft + 16, 488);
+      ctx.lineTo(lLeft + lw - 16, 488);
+      ctx.stroke();
+
+      drawGlassSign(
+        ctx,
+        lLeft + lw / 2,
+        62,
+        "🫧 ПРАЧЕЧНАЯ МОЙДОДЫРА • БАЗА ОТЛОВА ГРЯЗНЕЙ",
+        "3 ванны (15с мойка) • 2 стиральные машины • +20 $F обычный • +40 $F большой",
+        "#0284c7"
+      );
+      ctx.restore();
+    }
+
+    // 7. Decorative border warning signpost near right exit to Granitsa (x = 4145)
+    const signX = 4145 - camX;
+    if (signX > -180 && signX < canvasW + 180) {
+      ctx.save();
+      ctx.fillStyle = "#64748b";
+      ctx.fillRect(signX - 4, 340, 8, 92);
+      drawGlassSign(ctx, signX, 298, "🚧 ПОСТ «ГРАНИЦА» →", "Поговори с Мытей!", "#f59e0b");
+      ctx.restore();
+    }
+  }
+
+  function drawMytishchiAeroBackdrop(ctx, camX, canvasW, canvasH, zone, sprites, t) {
+    // 1. Frutiger Aero Photo 1 sky + continuous Photo 1 lawn grass + alpha-feathered Photo 1 horizon over grass (zero seam!)
+    const sky = ctx.createLinearGradient(0, 0, 0, 405);
+    sky.addColorStop(0, "#0b60c2");
+    sky.addColorStop(0.55, "#3b9de8");
+    sky.addColorStop(1, "#bae6fd");
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, canvasW, 405);
+
+    // Continuous manicured velvet lawn grass (3800x385, zero semi-transparent grass overlay!)
+    drawWholeMeadowGrass(ctx, camX, canvasW, canvasH, zone, sprites);
+    drawWrapTiledHorizon(ctx, sprites.mytRealBg, camX * 0.40, canvasW, 360, 1.0);
+
+    // 3. Realistic swimming pool with 4th-photo crystalline turquoise caustic water + metal frame!
+    const pL = Math.max(-20, 210 - camX);
+    const pR = Math.min(canvasW + 20, 2750 - camX);
+    if (pR > pL) {
+      const pw = pR - pL;
+      ctx.save();
+      // Grass shadow around outer wall of pool
+      ctx.fillStyle = "rgba(18, 45, 16, 0.36)";
+      ctx.fillRect(pL - 10, 444, pw + 20, 128);
+
+      // Corrugated steel outer skirt at front edge (reference 3 frame!)
+      const skirtG = ctx.createLinearGradient(0, 545, 0, 566);
+      skirtG.addColorStop(0, "#e2e8f0");
+      skirtG.addColorStop(0.5, "#cbd5e1");
+      skirtG.addColorStop(1, "#94a3b8");
+      ctx.fillStyle = skirtG;
+      ctx.fillRect(pL - 8, 544, pw + 16, 20);
+      ctx.strokeStyle = "rgba(71, 85, 105, 0.32)";
+      ctx.lineWidth = 1.5;
+      for (let rx = Math.floor((camX + pL) / 14) * 14; rx < camX + pR; rx += 14) {
+        const sx = rx - camX;
+        ctx.beginPath();
+        ctx.moveTo(sx, 546);
+        ctx.lineTo(sx, 563);
+        ctx.stroke();
+      }
+
+      // Crisp metal top rim around water
+      const rimG = ctx.createLinearGradient(0, 437, 0, 550);
+      rimG.addColorStop(0, "#f8fafc");
+      rimG.addColorStop(0.5, "#e2e8f0");
+      rimG.addColorStop(1, "#f1f5f9");
+      ctx.fillStyle = rimG;
+      ctx.fillRect(pL - 8, 437, pw + 16, 114);
+      ctx.strokeStyle = "#64748b";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(pL - 8, 437, pw + 16, 114);
+
+      // Clipped water basin filled with seamless photo texture from 4th uploaded image!
+      ctx.beginPath();
+      ctx.rect(pL, 446, pw, 99);
+      ctx.clip();
+
+      const waterImg = sprites.mytPoolWater;
+      if (waterImg && waterImg.complete && waterImg.naturalWidth > 0) {
+        const tileW = 660;
+        const tileH = 128;
+        const drift = Math.sin(t * 0.65) * 14 + t * 14;
+        const wxBase = camX - drift;
+        const startTile = Math.floor(wxBase / tileW) * tileW;
+        for (let wx = startTile; wx < wxBase + canvasW + tileW; wx += tileW) {
+          const sx = wx - wxBase;
+          const bobY = Math.sin(t * 1.8 + wx * 0.01) * 2.5;
+          ctx.drawImage(waterImg, sx, 434 + bobY, tileW + 2, tileH);
+        }
+      } else {
+        ctx.fillStyle = "#0ea5e9";
+        ctx.fillRect(pL, 446, pw, 99);
+      }
+
+      // Inner top rim water shadow + bright sunlight shimmer strip
+      ctx.fillStyle = "rgba(3, 55, 110, 0.30)";
+      ctx.fillRect(pL, 446, pw, 8);
+      ctx.fillStyle = "rgba(255, 255, 255, 0.25)";
+      ctx.fillRect(pL, 539, pw, 4);
+      ctx.restore();
+
+      // Chrome pool ladders along the rim (just like reference 3!)
+      for (const lxWorld of [465, 1180, 1900, 2520]) {
+        const lxs = lxWorld - camX;
+        if (lxs > -40 && lxs < canvasW + 40) {
+          drawPoolChromeLadder(ctx, lxs, 445);
+        }
+      }
+    }
+
+    // 5. Realistic concrete porch & doorway to Dormitory ("ОБЩАГА") at x=3420
+    const dx = 3420 - camX;
+    if (dx > -130 && dx < canvasW + 130) {
+      ctx.save();
+      ctx.fillStyle = "#94a3b8";
+      ctx.fillRect(dx - 44, 326, 88, 102);
+      ctx.strokeStyle = "#475569";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(dx - 44, 326, 88, 102);
+      ctx.fillStyle = "#334155";
+      ctx.fillRect(dx - 30, 338, 60, 88);
+      ctx.fillStyle = "#f8fafc";
+      ctx.fillRect(dx - 38, 304, 76, 20);
+      ctx.strokeRect(dx - 38, 304, 76, 20);
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "900 10px Tahoma, Arial";
+      ctx.textAlign = "center";
+      ctx.fillText("ОБЩАГА (E)", dx, 318);
+      ctx.restore();
+    }
+
+    // 6. Frutiger Aero Aqua Bar next to the pool at x=2160
+    drawPoolAeroBar(ctx, camX, canvasW, sprites, t);
+  }
+
   window.MurinoEffects = {
     FLAVOR_META,
     getFlavorMeta,
@@ -1374,5 +2469,12 @@
     drawArmyBaseBackdrop,
     drawDormInteriorBackdrop,
     drawArmyBarracksBackdrop,
+    drawMytishchiAeroBackdrop,
+    drawHimGradBackdrop,
+    drawGranitsaBackdrop,
+    drawAeroWashingMachine,
+    drawLaundryBathtub,
+    drawLaundryStation,
+    getHimGradCanalY,
   };
 })();

@@ -594,6 +594,137 @@
     } catch (_) {}
   }
 
+  function playRangeAkShot(ctx, sfxVol) {
+    if (!ctx || sfxVol <= 0.001) return;
+    // Crisp bolt snap + punchy indoor rifle crack + concrete range reverb + brass clink
+    playOsc(ctx, sfxVol * 0.62, { type: "triangle", f0: 175, f1: 42, dur: 0.075, peak: 0.24 });
+    playNoiseBurst(ctx, sfxVol * 0.95, { dur: 0.13, filterType: "lowpass", freq: 2400, freqEnd: 520, peak: 0.36 });
+    playNoiseBurst(ctx, sfxVol * 0.45, { dur: 0.24, delay: 0.032, filterType: "bandpass", freq: 780, freqEnd: 340, q: 1.1, peak: 0.14 });
+    playOsc(ctx, sfxVol * 0.35, { type: "sine", f0: 3350, f1: 2850, dur: 0.055, delay: 0.16, peak: 0.045 });
+  }
+
+  function playRangeTargetHit(ctx, sfxVol, zoneKind = "body") {
+    if (!ctx || sfxVol <= 0.001) return;
+    if (zoneKind === "bullseye" || zoneKind === "head") {
+      playOsc(ctx, sfxVol * 0.72, { type: "triangle", f0: 1180, f1: 520, dur: 0.09, peak: 0.18 });
+      playNoiseBurst(ctx, sfxVol * 0.65, { dur: 0.06, filterType: "bandpass", freq: 2100, q: 1.5, peak: 0.18 });
+    } else {
+      playOsc(ctx, sfxVol * 0.65, { type: "sine", f0: 290, f1: 115, dur: 0.09, peak: 0.22 });
+      playNoiseBurst(ctx, sfxVol * 0.55, { dur: 0.07, filterType: "lowpass", freq: 1150, peak: 0.18 });
+    }
+    // Rail clank as target folds back
+    playOsc(ctx, sfxVol * 0.42, { type: "square", f0: 460, f1: 220, dur: 0.11, delay: 0.04, peak: 0.07 });
+  }
+
+  function playRangeMiss(ctx, sfxVol) {
+    if (!ctx || sfxVol <= 0.001) return;
+    playOsc(ctx, sfxVol * 0.55, { type: "sawtooth", f0: 190, f1: 148, dur: 0.15, peak: 0.13 });
+  }
+
+  function playRangeFail(ctx, sfxVol) {
+    if (!ctx || sfxVol <= 0.001) return;
+    playOsc(ctx, sfxVol * 0.65, { type: "sawtooth", f0: 245, f1: 155, dur: 0.18, peak: 0.16 });
+    playOsc(ctx, sfxVol * 0.65, { type: "sawtooth", f0: 185, f1: 105, dur: 0.34, delay: 0.18, peak: 0.18 });
+  }
+
+  function playRangeReload(ctx, sfxVol) {
+    if (!ctx || sfxVol <= 0.001) return;
+    playNoiseBurst(ctx, sfxVol * 0.5, { dur: 0.04, filterType: "bandpass", freq: 1600, q: 2.0, peak: 0.12 });
+    playOsc(ctx, sfxVol * 0.5, { type: "square", f0: 620, f1: 420, dur: 0.045, delay: 0.26, peak: 0.09 });
+    playNoiseBurst(ctx, sfxVol * 0.6, { dur: 0.06, delay: 0.52, filterType: "bandpass", freq: 2200, q: 2.4, peak: 0.16 });
+    playOsc(ctx, sfxVol * 0.55, { type: "triangle", f0: 880, f1: 310, dur: 0.06, delay: 0.55, peak: 0.12 });
+  }
+
+  function playSlotLeverPull(ctx, sfxVol) {
+    if (!ctx || sfxVol <= 0.001) return;
+    // Heavy iron lever clunk + geared ratchet clicks + spring snap
+    playOsc(ctx, sfxVol * 0.85, { type: "triangle", f0: 210, f1: 72, dur: 0.12, peak: 0.24 });
+    playNoiseBurst(ctx, sfxVol * 0.65, { dur: 0.07, filterType: "bandpass", freq: 950, q: 1.8, peak: 0.16 });
+    for (let i = 0; i < 4; i++) {
+      playOsc(ctx, sfxVol * 0.55, { type: "square", f0: 520 + i * 90, f1: 340, dur: 0.025, delay: 0.05 + i * 0.036, peak: 0.09 });
+    }
+    playOsc(ctx, sfxVol * 0.7, { type: "sine", f0: 140, f1: 320, dur: 0.09, delay: 0.21, peak: 0.16 });
+  }
+
+  function playSlotReelTick(ctx, sfxVol, pitchMult = 1) {
+    if (!ctx || sfxVol <= 0.001) return;
+    playOsc(ctx, sfxVol * 0.42, { type: "triangle", f0: 640 * pitchMult, f1: 280 * pitchMult, dur: 0.022, peak: 0.075 });
+  }
+
+  function playSlotReelStop(ctx, sfxVol, reelIdx = 0, nearSeven = false) {
+    if (!ctx || sfxVol <= 0.001) return;
+    const base = 150 + reelIdx * 24;
+    playOsc(ctx, sfxVol * 0.8, { type: "triangle", f0: base, f1: 58, dur: 0.11, peak: 0.25 });
+    playNoiseBurst(ctx, sfxVol * 0.5, { dur: 0.045, filterType: "lowpass", freq: 1100, peak: 0.14 });
+    playOsc(ctx, sfxVol * 0.55, { type: "sine", f0: 720 + reelIdx * 140, f1: 720 + reelIdx * 140, dur: 0.08, delay: 0.01, peak: 0.11 });
+    if (nearSeven) {
+      playOsc(ctx, sfxVol * 0.7, { type: "sine", f0: 1046, f1: 1396, dur: 0.26, delay: 0.04, peak: 0.16 });
+    }
+  }
+
+  function playSlotWin(ctx, sfxVol, tier = 1) {
+    if (!ctx || sfxVol <= 0.001) return;
+    const notes = tier >= 3
+      ? [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98]
+      : tier === 2
+        ? [493.88, 622.25, 739.99, 987.77, 1244.5]
+        : [440, 554.37, 659.25, 880];
+    notes.forEach((f, idx) => {
+      playOsc(ctx, sfxVol * 0.72, { type: "triangle", f0: f, f1: f * 1.01, dur: 0.22, delay: idx * 0.065, peak: 0.16 });
+    });
+    for (let c = 0; c < 4 + tier * 2; c++) {
+      playOsc(ctx, sfxVol * 0.45, { type: "sine", f0: 2100 + (c % 3) * 320, f1: 1850, dur: 0.06, delay: 0.18 + c * 0.055, peak: 0.08 });
+    }
+  }
+
+  function playSlotFogPenalty(ctx, sfxVol) {
+    if (!ctx || sfxVol <= 0.001) return;
+    playOsc(ctx, sfxVol * 0.8, { type: "sawtooth", f0: 195, f1: 72, dur: 0.34, peak: 0.19 });
+    playOsc(ctx, sfxVol * 0.75, { type: "sawtooth", f0: 142, f1: 54, dur: 0.44, delay: 0.14, peak: 0.2 });
+    playNoiseBurst(ctx, sfxVol * 0.45, { dur: 0.25, filterType: "lowpass", freq: 520, peak: 0.14 });
+  }
+
+  function playSlotJackpotAlarm(ctx, sfxVol) {
+    if (!ctx || sfxVol <= 0.001) return;
+    const fanfare = [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98, 2093];
+    fanfare.forEach((f, i) => {
+      playOsc(ctx, Math.min(1.0, sfxVol * 0.9), { type: "sawtooth", f0: f, f1: f * 1.02, dur: 0.36, delay: i * 0.07, peak: 0.18 });
+      playOsc(ctx, Math.min(1.0, sfxVol * 0.75), { type: "square", f0: f * 0.5, f1: f * 0.5, dur: 0.32, delay: i * 0.07, peak: 0.13 });
+    });
+    for (let k = 0; k < 8; k++) {
+      playOsc(ctx, Math.min(1.0, sfxVol * 0.8), { type: "sine", f0: k % 2 === 0 ? 1180 : 1580, f1: k % 2 === 0 ? 1580 : 1180, dur: 0.16, delay: 0.4 + k * 0.18, peak: 0.14 });
+    }
+  }
+
+  // ===== MYTISHCHI BGM (replaced by real MP3 playback in game.js) =====
+  function stopMytishchiMusic() {}
+
+  function updateMytishchiMusic() {}
+
+  function playArturHi(ctx, sfxVol) {
+    if (!ctx || sfxVol <= 0.001) return;
+    playOsc(ctx, sfxVol * 0.65, { type: "sine", f0: 587, f1: 880, dur: 0.14, peak: 0.15 });
+    playOsc(ctx, sfxVol * 0.55, { type: "triangle", f0: 880, f1: 1175, dur: 0.18, delay: 0.09, peak: 0.14 });
+  }
+
+  function playArturVoid(ctx, sfxVol) {
+    if (!ctx || sfxVol <= 0.001) return;
+    playOsc(ctx, sfxVol * 0.9, { type: "sawtooth", f0: 320, f1: 42, dur: 0.65, peak: 0.25 });
+    playNoiseBurst(ctx, sfxVol * 0.85, { dur: 0.5, filterType: "lowpass", freq: 1400, freqEnd: 120, peak: 0.3 });
+  }
+
+  function playBubblePop(ctx, sfxVol) {
+    if (!ctx || sfxVol <= 0.001) return;
+    playOsc(ctx, sfxVol * 0.55, { type: "sine", f0: 520, f1: 1280, dur: 0.075, peak: 0.14 });
+  }
+
+  function playMytSplash(ctx, sfxVol) {
+    if (!ctx || sfxVol <= 0.001) return;
+    playNoiseBurst(ctx, sfxVol * 0.55, { dur: 0.18, filterType: "bandpass", freq: 950, q: 1.2, peak: 0.16 });
+    playOsc(ctx, sfxVol * 0.55, { type: "sine", f0: 523.25, f1: 783.99, dur: 0.14, delay: 0.04, peak: 0.12 });
+    playOsc(ctx, sfxVol * 0.55, { type: "sine", f0: 1046.5, f1: 1318.5, dur: 0.16, delay: 0.11, peak: 0.11 });
+  }
+
   window.MurinoAudio = {
     playMeleeHit,
     playBulletHit,
@@ -616,5 +747,22 @@
     stopStreetAmbience,
     updateShopAmbience,
     stopShopAmbience,
+    playRangeAkShot,
+    playRangeTargetHit,
+    playRangeMiss,
+    playRangeFail,
+    playRangeReload,
+    playSlotLeverPull,
+    playSlotReelTick,
+    playSlotReelStop,
+    playSlotWin,
+    playSlotFogPenalty,
+    playSlotJackpotAlarm,
+    updateMytishchiMusic,
+    stopMytishchiMusic,
+    playArturHi,
+    playArturVoid,
+    playBubblePop,
+    playMytSplash,
   };
 })();
