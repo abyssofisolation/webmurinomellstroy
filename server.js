@@ -130,6 +130,8 @@ const wss = new WebSocketServer({ server, maxPayload: 4096 });
 let nextId = 1;
 const players = new Map(); // id -> { ws, data, meta }
 const loginAttempts = new Map(); // key (ip or nick_lower) -> { count, blockedUntil }
+const apanelAttempts = new Map(); // key (ip or accId) -> { count, blockedUntil }
+const APANEL_IDLE_MS = 10 * 60 * 1000; // 10 минут простоя
 
 const COLORS = [
   "#38bdf8",
@@ -295,6 +297,12 @@ function findOnlineByNick(nick) {
     }
   }
   return null;
+}
+
+function canActOnTarget(actorRole, targetNick) {
+  const acc = db.getAccountByNick(targetNick);
+  if (!acc) return true; // если аккаунта нет, можно (например, бан по нику)
+  return (ROLE_LEVEL[actorRole] || 0) > (ROLE_LEVEL[acc.role] || 0);
 }
 
 function executeModCommand(actorNick, actorRole, rawText) {
@@ -737,22 +745,42 @@ wss.on("connection", (ws, req) => {
 
       if (msg.type === "apanel_auth") {
         if (!hasRole(entry.meta.role, "moderator")) return;
+        const ipKey = `ip:${entry.meta.ip}`;
+        const accKey = `acc:${entry.meta.accountId}`;
+        const nowTs = Date.now();
+        for (const k of [ipKey, accKey]) {
+          const rec = apanelAttempts.get(k);
+          if (rec && rec.blockedUntil && rec.blockedUntil > nowTs) {
+            const sec = Math.ceil((rec.blockedUntil - nowTs) / 1000);
+            sendTo(ws, { type: "apanel_err", error: `Заблокировано. Повторите через ${sec} сек.` });
+            return;
+          }
+        }
         if (db.verifyAdminPassword(entry.meta.accountId, msg.password)) {
+          apanelAttempts.delete(ipKey);
+          apanelAttempts.delete(accKey);
           entry.meta.apanelAuthed = true;
-          entry.meta.apanelFails = 0;
+          entry.meta.apanelLastAt = nowTs;
           const online = [];
           for (const [pid, e] of players.entries()) {
             if (e.meta.authenticated) online.push({ id: pid, nick: e.data.name, role: e.meta.role, zoneId: e.data.zoneId });
           }
           sendTo(ws, { type: "apanel_ok", online });
         } else {
-          entry.meta.apanelFails = (entry.meta.apanelFails || 0) + 1;
-          if (entry.meta.apanelFails >= 3) {
+          let maxFails = 0;
+          for (const k of [ipKey, accKey]) {
+            const rec = apanelAttempts.get(k) || { count: 0, blockedUntil: 0 };
+            rec.count += 1;
+            if (rec.count >= 3) rec.blockedUntil = nowTs + LOGIN_BLOCK_MS;
+            apanelAttempts.set(k, rec);
+            if (rec.count > maxFails) maxFails = rec.count;
+          }
+          if (maxFails >= 3) {
             db.addAuditLog(entry.data.name, "apanel_fail", null, "3 неверных пароля");
             sendTo(ws, { type: "kicked", reason: "3 неверных пароля от /apanel" });
             ws.close(4003, "Apanel auth failed");
           } else {
-            sendTo(ws, { type: "apanel_err", error: `Неверный админ-пароль (${entry.meta.apanelFails}/3)` });
+            sendTo(ws, { type: "apanel_err", error: `Неверный админ-пароль (${maxFails}/3)` });
           }
         }
         return;
@@ -760,6 +788,12 @@ wss.on("connection", (ws, req) => {
 
       if (msg.type === "apanel_cmd") {
         if (!entry.meta.apanelAuthed || !hasRole(entry.meta.role, "moderator")) return;
+        if (Date.now() - (entry.meta.apanelLastAt || 0) > APANEL_IDLE_MS) {
+          entry.meta.apanelAuthed = false;
+          sendTo(ws, { type: "apanel_err", error: "Сессия /apanel истекла по таймауту. Войдите снова." });
+          return;
+        }
+        entry.meta.apanelLastAt = Date.now();
         const cmdText = String(msg.command || "").trim();
         if (!cmdText.startsWith("/")) return;
         const res = executeModCommand(entry.data.name, entry.meta.role, cmdText);

@@ -118,8 +118,7 @@ function createAccount(nick, password, ip, role = "player") {
 
   const hash = bcrypt.hashSync(password, BCRYPT_ROUNDS);
   const now = Date.now();
-  const ownerNick = (process.env.OWNER_NICK || "").trim().toLowerCase();
-  const finalRole = ownerNick && nv.nick.toLowerCase() === ownerNick ? "owner" : role;
+  const finalRole = role;
 
   const info = db
     .prepare(
@@ -310,6 +309,11 @@ function setAdminPassword(accountId, password) {
   const pass = String(password || "");
   if (pass.length < 4 || pass.length > 64) {
     return { ok: false, error: "Админ-пароль должен быть от 4 до 64 символов." };
+  }
+  const acc = getAccountById(accountId);
+  if (!acc) return { ok: false, error: "Аккаунт не найден." };
+  if (bcrypt.compareSync(pass, acc.password_hash)) {
+    return { ok: false, error: "Админ-пароль не должен совпадать с паролем аккаунта." };
   }
   const hash = bcrypt.hashSync(pass, BCRYPT_ROUNDS);
   db.prepare("UPDATE accounts SET admin_password_hash = ? WHERE id = ?").run(hash, accountId);
