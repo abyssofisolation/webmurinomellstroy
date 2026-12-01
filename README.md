@@ -18,7 +18,7 @@ npm start
 Основные параметры в `.env` (см. `.env.example`):
 - `PORT=8766` — порт HTTP и WebSocket сервера.
 - `HOST=0.0.0.0` — хост прослушивания.
-- `OWNER_NICK=` — ник первого владельца (`owner`), который получит права при регистрации.
+- `ROOT_NICK=` — опционально (назначение роли `root` выполняется командой `npm run make-root <ник>`).
 - `ALLOW_SESSION_TOKEN=true` — разрешить автологин по токену в `localStorage`.
 - `SINGLE_SESSION_MODE=kick` — поведение при повторном входе (`kick` или `reject`).
 - `BAD_WORDS=` — список запрещённых слов через запятую.
@@ -39,17 +39,17 @@ npm start
 
 Пароли хранятся в SQLite (`game.db`) только в виде хеша (`bcryptjs`) и никогда не попадают в общий чат или логи.
 
-## 4. Админ-панель и RCON (`/admin`)
+## 4. Админ-панель и RCON (`/admin` и `/apanel`)
 
-1. Укажите свой ник в `OWNER_NICK=` в `.env` и зарегистрируйтесь в игре.
-2. Откройте `http://localhost:8766/admin` и войдите под своим ником и паролем.
+1. Зарегистрируйтесь в игре, затем выдайте себе права в консоли сервера: `npm run make-root <ник>`.
+2. Задайте админ-пароль в игре: `/setapanel <пароль>` и откройте `/apanel` (или `http://localhost:8766/admin`).
 3. В панели доступны: **RCON-консоль**, список онлайн-игроков, активные баны/муты и журнал действий.
 
 ## 5. Команды по ролям
 
-- **moderator**: `/players`, `/say <текст>`, `/kick <ник> [причина]`, `/warn <ник> <причина>`, `/mute <ник> <минуты> [причина]`, `/unmute <ник>`, `/tempban <ник> <минуты> [причина]`
-- **admin**: все команды moderator + `/ban <ник> [причина]`, `/unban <ник_или_ip>`, `/resetpassword <ник>`
-- **owner**: все команды admin + `/setrole <ник> <player|moderator|admin|owner>`
+- **moderator**: `/players`, `/say <текст>`, `/kick <ник> [причина]`, `/warn <ник> <причина>`, `/mute <ник> <минуты> [причина]`, `/unmute <ник>`, `/tempban <ник> <минуты> [причина]`, `/tp <ник>`, `/tphere <ник>`, `/spectate <ник>`, `/reports`, `/bans`, `/audit`
+- **admin**: все команды moderator + `/ban <ник> [причина]`, `/unban <ник_или_ip>`, `/resetpassword <ник>`, `/give <ник> <pm|ak|hammer|ammo|hp> [кол-во]`, `/announce <текст>`
+- **root**: все команды admin + `/setrole <ник> <player|moderator|admin|root>`
 
 ## 6. Сценарии проверки
 

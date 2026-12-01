@@ -5,7 +5,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "make-owner": "node scripts/make-owner.js"
+    "make-root": "node scripts/make-root.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

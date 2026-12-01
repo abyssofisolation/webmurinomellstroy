@@ -50,7 +50,7 @@ const app = express();
 app.use(express.json({ limit: "16kb" }));
 app.use(express.static(WEB_DIR, { maxAge: "1h" }));
 
-const ROLE_LEVEL = { player: 0, moderator: 1, admin: 2, owner: 3 };
+const ROLE_LEVEL = { player: 0, moderator: 1, admin: 2, root: 3 };
 function hasRole(role, minRole) {
   return (ROLE_LEVEL[role] || 0) >= (ROLE_LEVEL[minRole] || 0);
 }
@@ -411,11 +411,11 @@ function executeModCommand(actorNick, actorRole, rawText) {
   }
 
   if (cmd === "/setrole") {
-    if (!hasRole(actorRole, "owner")) return { ok: false, message: "Только owner может менять роли." };
+    if (!hasRole(actorRole, "root")) return { ok: false, message: "Только root может менять роли." };
     const nick = parts[1];
     const role = parts[2];
-    if (!nick || !["player", "moderator", "admin", "owner"].includes(role)) {
-      return { ok: false, message: "Использование: /setrole <ник> <player|moderator|admin|owner>" };
+    if (!nick || !["player", "moderator", "admin", "root"].includes(role)) {
+      return { ok: false, message: "Использование: /setrole <ник> <player|moderator|admin|root>" };
     }
     const res = db.setRole(nick, role, actorNick);
     if (!res.ok) return { ok: false, message: res.error };

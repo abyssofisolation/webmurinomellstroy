@@ -66,6 +66,9 @@ try {
   db.exec("ALTER TABLE accounts ADD COLUMN admin_password_hash TEXT");
 } catch (_) {}
 
+// Миграция роли owner -> root (безопасна при повторном запуске)
+db.exec("UPDATE accounts SET role = 'root' WHERE role = 'owner'");
+
 /**
  * Проверка допустимости ника: 3-16 символов, буквы (лат/кир), цифры, _, -
  */
