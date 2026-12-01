@@ -3,10 +3,37 @@
 require("dotenv").config();
 
 const http = require("http");
+const fs = require("fs");
 const path = require("path");
 const express = require("express");
 const { WebSocketServer, WebSocket } = require("ws");
 const db = require("./db");
+
+const LOGS_DIR = path.join(__dirname, "logs");
+if (!fs.existsSync(LOGS_DIR)) fs.mkdirSync(LOGS_DIR, { recursive: true });
+
+function logToFile(line) {
+  try {
+    const day = new Date().toISOString().slice(0, 10);
+    const file = path.join(LOGS_DIR, `server-${day}.log`);
+    fs.appendFile(file, `[${new Date().toISOString()}] ${line}\n`, () => {});
+  } catch (_) {}
+}
+
+const BAD_WORDS = (process.env.BAD_WORDS || "")
+  .split(",")
+  .map((w) => w.trim().toLowerCase())
+  .filter(Boolean);
+
+function filterBadWords(text) {
+  if (BAD_WORDS.length === 0) return text;
+  let out = text;
+  for (const w of BAD_WORDS) {
+    const re = new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi");
+    out = out.replace(re, "***");
+  }
+  return out;
+}
 
 const PORT = Number(process.env.PORT) || 8766;
 const HOST = process.env.HOST || "0.0.0.0";
@@ -621,6 +648,32 @@ wss.on("connection", (ws, req) => {
             return;
           }
 
+          if (cmd === "/msg") {
+            if (!entry.meta.authenticated) {
+              sendSystem(ws, "Сначала войдите: /login <пароль>", "#fb7185");
+              return;
+            }
+            const mute = db.getActiveMute(entry.data.name);
+            if (mute) {
+              sendSystem(ws, `Вы в муте. Причина: ${mute.reason}`, "#fb7185");
+              return;
+            }
+            const targetNick = parts[1];
+            const msgText = filterBadWords(parts.slice(2).join(" ").trim().slice(0, 90));
+            if (!targetNick || !msgText) {
+              sendSystem(ws, "Использование: /msg <ник> <сообщение>", "#fbbf24");
+              return;
+            }
+            const target = findOnlineByNick(targetNick);
+            if (!target) {
+              sendSystem(ws, "Игрок не найден онлайн.", "#fb7185");
+              return;
+            }
+            sendSystem(target.entry.ws, `[ЛС от ${entry.data.name}] ${msgText}`, "#c084fc");
+            sendSystem(ws, `[ЛС для ${target.entry.data.name}] ${msgText}`, "#c084fc");
+            return;
+          }
+
           if (entry.meta.authenticated) {
             const modRes = executeModCommand(entry.data.name, entry.meta.role, rawText);
             sendSystem(ws, modRes.message, modRes.ok ? "#a3e635" : "#fb7185");
@@ -649,7 +702,7 @@ wss.on("connection", (ws, req) => {
           fromId: id,
           name: entry.data.name,
           color: entry.data.color,
-          text: rawText.slice(0, 90),
+          text: filterBadWords(rawText.slice(0, 90)),
         });
         return;
       }
