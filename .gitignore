@@ -2,3 +2,10 @@ node_modules/
 android/
 *.apk
 .DS_Store
+.env
+*.db
+*.db-wal
+*.db-shm
+logs/
+*.keystore
+*.jks

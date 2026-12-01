@@ -5169,12 +5169,13 @@
 
   function resolveWsUrl() {
     const manual = serverUrlInput ? serverUrlInput.value.trim() : "";
-    if (manual) {
-      if (manual.startsWith("ws://") || manual.startsWith("wss://")) return manual;
-      if (manual.startsWith("https://")) return "wss://" + manual.slice(8).replace(/\/+$/, "");
-      if (manual.startsWith("http://")) return "ws://" + manual.slice(7).replace(/\/+$/, "");
-      const proto = manual.startsWith("127.") || manual.startsWith("192.168.") || manual.startsWith("localhost") ? "ws://" : "wss://";
-      return proto + manual.replace(/\/+$/, "");
+    const configured = manual || (window.GAME_CONFIG && window.GAME_CONFIG.SERVER_URL ? String(window.GAME_CONFIG.SERVER_URL).trim() : "");
+    if (configured) {
+      if (configured.startsWith("ws://") || configured.startsWith("wss://")) return configured;
+      if (configured.startsWith("https://")) return "wss://" + configured.slice(8).replace(/\/+$/, "");
+      if (configured.startsWith("http://")) return "ws://" + configured.slice(7).replace(/\/+$/, "");
+      const proto = configured.startsWith("127.") || configured.startsWith("192.168.") || configured.startsWith("localhost") ? "ws://" : "wss://";
+      return proto + configured.replace(/\/+$/, "");
     }
     if (location.protocol === "https:") return `wss://${location.host}`;
     if (location.protocol === "http:") return `ws://${location.host}`;
@@ -5218,6 +5219,11 @@
       coop.ws = ws;
       ws.onopen = () => {
         coop.connected = true;
+        coop._reconnectAttempts = 0;
+        if (coop._reconnectTimer) {
+          clearTimeout(coop._reconnectTimer);
+          coop._reconnectTimer = null;
+        }
         coopSend({ type: "hello", name: nick });
         updateCoopHUD();
       };
@@ -5282,6 +5288,15 @@
         coop.connected = false;
         coop.remotes.clear();
         updateCoopHUD();
+        if (!coop._reconnectTimer) {
+          const attempt = (coop._reconnectAttempts || 0) + 1;
+          coop._reconnectAttempts = attempt;
+          const delay = Math.min(10000, 1000 * Math.pow(2, attempt - 1));
+          coop._reconnectTimer = setTimeout(() => {
+            coop._reconnectTimer = null;
+            connectCoop();
+          }, delay);
+        }
       };
       ws.onerror = () => {
         coop.connected = false;
