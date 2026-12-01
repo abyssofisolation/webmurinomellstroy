@@ -5161,6 +5161,84 @@
     });
   }
 
+  function renderApanelPlayers(online) {
+    const listEl = document.getElementById("apanel-players");
+    if (!listEl) return;
+    listEl.innerHTML = "";
+    for (const p of online) {
+      const row = document.createElement("div");
+      row.style.cssText = "display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid #334155;gap:8px;";
+      const info = document.createElement("span");
+      info.textContent = `${p.nick} [${p.role}] (${p.zoneId})`;
+      const btns = document.createElement("div");
+      btns.style.cssText = "display:flex;gap:4px;";
+      for (const [label, cmd] of [
+        ["Кик", `/kick ${p.nick} Нарушение`],
+        ["Мут 5м", `/mute ${p.nick} 5 Флуд`],
+        ["Бан", `/ban ${p.nick} Бан`],
+      ]) {
+        const b = document.createElement("button");
+        b.textContent = label;
+        b.style.cssText = "padding:4px 8px;border:none;border-radius:4px;background:#334155;color:#fff;cursor:pointer;font-size:12px;";
+        b.onclick = () => coopSend({ type: "apanel_cmd", command: cmd });
+        btns.appendChild(b);
+      }
+      row.appendChild(info);
+      row.appendChild(btns);
+      listEl.appendChild(row);
+    }
+  }
+
+  function openApanelModal(authed, online) {
+    let modal = document.getElementById("apanel-modal");
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.id = "apanel-modal";
+      modal.style.cssText = "position:fixed;inset:0;background:rgba(2,6,23,0.82);z-index:9999;display:flex;align-items:center;justify-content:center;font-family:system-ui,sans-serif;color:#f8fafc;";
+      document.body.appendChild(modal);
+    }
+    if (!authed) {
+      modal.innerHTML = `
+        <div style="background:#1e293b;border:1px solid #334155;border-radius:10px;padding:20px;width:320px;">
+          <h3 style="margin:0 0 12px;">🛡️ Вход в /apanel</h3>
+          <input id="apanel-pass" type="password" placeholder="Админ-пароль" style="width:100%;padding:8px;border-radius:6px;border:1px solid #334155;background:#0f172a;color:#fff;margin-bottom:8px;box-sizing:border-box;" />
+          <div id="apanel-err" style="color:#fb7185;font-size:13px;min-height:18px;margin-bottom:8px;"></div>
+          <div style="display:flex;gap:8px;justify-content:flex-end;">
+            <button id="apanel-close" style="padding:8px 12px;border:none;border-radius:6px;background:#334155;color:#fff;cursor:pointer;">Закрыть</button>
+            <button id="apanel-login" style="padding:8px 12px;border:none;border-radius:6px;background:#38bdf8;color:#0f172a;font-weight:700;cursor:pointer;">Войти</button>
+          </div>
+        </div>`;
+      document.getElementById("apanel-close").onclick = () => modal.remove();
+      document.getElementById("apanel-login").onclick = () => {
+        const pw = document.getElementById("apanel-pass").value;
+        coopSend({ type: "apanel_auth", password: pw });
+      };
+    } else {
+      modal.innerHTML = `
+        <div style="background:#1e293b;border:1px solid #334155;border-radius:10px;padding:20px;width:520px;max-width:95vw;max-height:85vh;overflow:auto;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+            <h3 style="margin:0;">🛡️ Панель администратора (/apanel)</h3>
+            <button id="apanel-close" style="padding:6px 10px;border:none;border-radius:6px;background:#fb7185;color:#0f172a;font-weight:700;cursor:pointer;">✕</button>
+          </div>
+          <div style="display:flex;gap:6px;margin-bottom:8px;">
+            <input id="apanel-cmd-inp" placeholder="/say Привет! или /kick Ник" style="flex:1;padding:8px;border-radius:6px;border:1px solid #334155;background:#0f172a;color:#fff;" />
+            <button id="apanel-cmd-send" style="padding:8px 12px;border:none;border-radius:6px;background:#a3e635;color:#0f172a;font-weight:700;cursor:pointer;">OK</button>
+          </div>
+          <div id="apanel-out" style="font-family:monospace;font-size:12px;color:#a3e635;min-height:18px;margin-bottom:10px;"></div>
+          <div id="apanel-players"></div>
+        </div>`;
+      document.getElementById("apanel-close").onclick = () => modal.remove();
+      document.getElementById("apanel-cmd-send").onclick = () => {
+        const inp = document.getElementById("apanel-cmd-inp");
+        if (inp.value.trim()) {
+          coopSend({ type: "apanel_cmd", command: inp.value.trim() });
+          inp.value = "";
+        }
+      };
+      renderApanelPlayers(online);
+    }
+  }
+
   function coopSend(obj) {
     if (coop.ws && coop.ws.readyState === WebSocket.OPEN) {
       try { coop.ws.send(JSON.stringify(obj)); } catch (_) {}
@@ -5258,6 +5336,17 @@
           coop.authenticated = false;
           try { localStorage.removeItem("murino_session_token"); } catch (_) {}
           appendChatLine("СИСТЕМА", "#fbbf24", "Вы вышли из аккаунта.");
+        } else if (msg.type === "apanel_prompt") {
+          openApanelModal(false, []);
+        } else if (msg.type === "apanel_ok") {
+          openApanelModal(true, msg.online || []);
+        } else if (msg.type === "apanel_err") {
+          const errEl = document.getElementById("apanel-err");
+          if (errEl) errEl.textContent = msg.error || "Ошибка";
+        } else if (msg.type === "apanel_result") {
+          const outEl = document.getElementById("apanel-out");
+          if (outEl) outEl.textContent = msg.message || "OK";
+          if (msg.online) renderApanelPlayers(msg.online);
         } else if (msg.type === "player_join" && msg.player && msg.player.id !== coop.id) {
           coop.remotes.set(msg.player.id, msg.player);
           updateCoopHUD();

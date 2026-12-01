@@ -674,6 +674,31 @@ wss.on("connection", (ws, req) => {
             return;
           }
 
+          if (cmd === "/setapanel") {
+            if (!entry.meta.authenticated || !hasRole(entry.meta.role, "moderator")) {
+              sendSystem(ws, "Недостаточно прав.", "#fb7185");
+              return;
+            }
+            const pass = parts[1];
+            const res = db.setAdminPassword(entry.meta.accountId, pass);
+            sendSystem(ws, res.ok ? "Админ-пароль установлен! Введите /apanel" : res.error, res.ok ? "#a3e635" : "#fb7185");
+            return;
+          }
+
+          if (cmd === "/apanel") {
+            if (!entry.meta.authenticated || !hasRole(entry.meta.role, "moderator")) {
+              sendSystem(ws, "Недостаточно прав.", "#fb7185");
+              return;
+            }
+            const acc = db.getAccountById(entry.meta.accountId);
+            if (!acc || !acc.admin_password_hash) {
+              sendSystem(ws, "Сначала задайте админ-пароль: /setapanel <пароль>", "#fbbf24");
+              return;
+            }
+            sendTo(ws, { type: "apanel_prompt" });
+            return;
+          }
+
           if (entry.meta.authenticated) {
             const modRes = executeModCommand(entry.data.name, entry.meta.role, rawText);
             sendSystem(ws, modRes.message, modRes.ok ? "#a3e635" : "#fb7185");
@@ -709,6 +734,42 @@ wss.on("connection", (ws, req) => {
 
       // 3. Все игровые события от неавторизованного игрока игнорируются
       if (!entry.meta.authenticated) return;
+
+      if (msg.type === "apanel_auth") {
+        if (!hasRole(entry.meta.role, "moderator")) return;
+        if (db.verifyAdminPassword(entry.meta.accountId, msg.password)) {
+          entry.meta.apanelAuthed = true;
+          entry.meta.apanelFails = 0;
+          const online = [];
+          for (const [pid, e] of players.entries()) {
+            if (e.meta.authenticated) online.push({ id: pid, nick: e.data.name, role: e.meta.role, zoneId: e.data.zoneId });
+          }
+          sendTo(ws, { type: "apanel_ok", online });
+        } else {
+          entry.meta.apanelFails = (entry.meta.apanelFails || 0) + 1;
+          if (entry.meta.apanelFails >= 3) {
+            db.addAuditLog(entry.data.name, "apanel_fail", null, "3 неверных пароля");
+            sendTo(ws, { type: "kicked", reason: "3 неверных пароля от /apanel" });
+            ws.close(4003, "Apanel auth failed");
+          } else {
+            sendTo(ws, { type: "apanel_err", error: `Неверный админ-пароль (${entry.meta.apanelFails}/3)` });
+          }
+        }
+        return;
+      }
+
+      if (msg.type === "apanel_cmd") {
+        if (!entry.meta.apanelAuthed || !hasRole(entry.meta.role, "moderator")) return;
+        const cmdText = String(msg.command || "").trim();
+        if (!cmdText.startsWith("/")) return;
+        const res = executeModCommand(entry.data.name, entry.meta.role, cmdText);
+        const online = [];
+        for (const [pid, e] of players.entries()) {
+          if (e.meta.authenticated) online.push({ id: pid, nick: e.data.name, role: e.meta.role, zoneId: e.data.zoneId });
+        }
+        sendTo(ws, { type: "apanel_result", message: res.message, ok: res.ok, online });
+        return;
+      }
 
       if (msg.type === "state") {
         const d = entry.data;

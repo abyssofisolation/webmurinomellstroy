@@ -62,6 +62,10 @@ db.exec(`
   );
 `);
 
+try {
+  db.exec("ALTER TABLE accounts ADD COLUMN admin_password_hash TEXT");
+} catch (_) {}
+
 /**
  * Проверка допустимости ника: 3-16 символов, буквы (лат/кир), цифры, _, -
  */
@@ -302,6 +306,22 @@ function listAccounts(limit = 100) {
     .all(limit);
 }
 
+function setAdminPassword(accountId, password) {
+  const pass = String(password || "");
+  if (pass.length < 4 || pass.length > 64) {
+    return { ok: false, error: "Админ-пароль должен быть от 4 до 64 символов." };
+  }
+  const hash = bcrypt.hashSync(pass, BCRYPT_ROUNDS);
+  db.prepare("UPDATE accounts SET admin_password_hash = ? WHERE id = ?").run(hash, accountId);
+  return { ok: true };
+}
+
+function verifyAdminPassword(accountId, password) {
+  const acc = getAccountById(accountId);
+  if (!acc || !acc.admin_password_hash) return false;
+  return bcrypt.compareSync(String(password || ""), acc.admin_password_hash);
+}
+
 module.exports = {
   db,
   validateNick,
@@ -328,4 +348,6 @@ module.exports = {
   listActiveMutes,
   setRole,
   listAccounts,
+  setAdminPassword,
+  verifyAdminPassword,
 };
