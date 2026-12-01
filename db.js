@@ -154,8 +154,15 @@ function changePassword(accountId, oldPassword, newPassword) {
   if (!pv.ok) return { ok: false, error: pv.error };
 
   const newHash = bcrypt.hashSync(newPassword, BCRYPT_ROUNDS);
-  db.prepare("UPDATE accounts SET password_hash = ?, must_change_password = 0 WHERE id = ?").run(newHash, acc.id);
+  db.prepare("UPDATE accounts SET password_hash = ?, must_change_password = 0, session_token_hash = NULL, session_expires_at = NULL WHERE id = ?").run(
+    newHash,
+    acc.id
+  );
   return { ok: true };
+}
+
+function invalidateSessionToken(accountId) {
+  db.prepare("UPDATE accounts SET session_token_hash = NULL, session_expires_at = NULL WHERE id = ?").run(accountId);
 }
 
 function resetPassword(accountId, tempPassword) {
@@ -354,4 +361,5 @@ module.exports = {
   listAccounts,
   setAdminPassword,
   verifyAdminPassword,
+  invalidateSessionToken,
 };

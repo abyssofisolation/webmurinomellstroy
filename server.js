@@ -71,10 +71,13 @@ app.get("/admin", (_req, res) => {
 });
 
 app.post("/api/admin/login", (req, res) => {
-  const { nick, password } = req.body || {};
+  const { nick, password, adminPassword } = req.body || {};
   const result = db.verifyLogin(nick, password, getClientIp(req));
   if (!result.ok || !hasRole(result.account.role, "moderator")) {
     return res.status(403).json({ error: "Неверные данные или недостаточно прав" });
+  }
+  if (result.account.admin_password_hash && !db.verifyAdminPassword(result.account.id, adminPassword)) {
+    return res.status(403).json({ error: "Неверный админ-пароль" });
   }
   const token = db.createSessionToken(result.account.id);
   res.json({ token, nick: result.account.nick, role: result.account.role });
@@ -676,12 +679,15 @@ wss.on("connection", (ws, req) => {
               sendSystem(ws, res.error, "#fb7185");
               return;
             }
+            entry.meta.apanelAuthed = false;
             sendSystem(ws, "Пароль успешно изменён.", "#a3e635");
             return;
           }
 
           if (cmd === "/logout") {
             if (!entry.meta.authenticated) return;
+            entry.meta.apanelAuthed = false;
+            db.invalidateSessionToken(entry.meta.accountId);
             db.savePlayerStats(entry.meta.accountId, {
               zoneId: entry.data.zoneId,
               x: Math.round(entry.data.x),

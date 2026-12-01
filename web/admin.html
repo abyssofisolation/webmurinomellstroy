@@ -80,7 +80,8 @@
       <h2>Вход (moderator / admin / owner)</h2>
       <div class="row">
         <input id="adm-nick" placeholder="Ник" />
-        <input id="adm-pass" type="password" placeholder="Пароль" />
+        <input id="adm-pass" type="password" placeholder="Пароль аккаунта" />
+        <input id="adm-apass" type="password" placeholder="Админ-пароль (если задан)" />
         <button id="adm-login-btn">Войти</button>
       </div>
       <div id="adm-login-err" style="color: var(--danger); margin-top: 8px;"></div>
@@ -181,10 +182,11 @@
       loginErr.textContent = "";
       const nick = document.getElementById("adm-nick").value.trim();
       const password = document.getElementById("adm-pass").value;
+      const adminPassword = document.getElementById("adm-apass").value;
       const res = await fetch("/api/admin/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ nick, password }),
+        body: JSON.stringify({ nick, password, adminPassword }),
       });
       const data = await res.json();
       if (!res.ok) {
