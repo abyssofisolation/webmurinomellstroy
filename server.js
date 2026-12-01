@@ -312,9 +312,18 @@ function canActOnTarget(actorRole, targetNick) {
   return (ROLE_LEVEL[actorRole] || 0) > (ROLE_LEVEL[acc.role] || 0);
 }
 
+const TARGET_CMDS = new Set([
+  "/kick", "/warn", "/mute", "/unmute", "/ban", "/tempban", "/unban",
+  "/setrole", "/resetpassword", "/give", "/tp", "/tphere", "/spectate",
+]);
+
 function executeModCommand(actorNick, actorRole, rawText) {
   const parts = rawText.trim().split(/\s+/);
   const cmd = parts[0].toLowerCase();
+
+  if (TARGET_CMDS.has(cmd) && parts[1] && !canActOnTarget(actorRole, parts[1])) {
+    return { ok: false, message: "Недостаточно прав (цель равна или выше по роли)." };
+  }
 
   if (cmd === "/players") {
     if (!hasRole(actorRole, "moderator")) return { ok: false, message: "Недостаточно прав." };
