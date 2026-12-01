@@ -5167,19 +5167,24 @@
     listEl.innerHTML = "";
     for (const p of online) {
       const row = document.createElement("div");
-      row.style.cssText = "display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid #334155;gap:8px;";
+      row.style.cssText = "display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid #334155;gap:8px;flex-wrap:wrap;";
       const info = document.createElement("span");
       info.textContent = `${p.nick} [${p.role}] (${p.zoneId})`;
       const btns = document.createElement("div");
-      btns.style.cssText = "display:flex;gap:4px;";
+      btns.style.cssText = "display:flex;gap:4px;flex-wrap:wrap;";
       for (const [label, cmd] of [
         ["Кик", `/kick ${p.nick} Нарушение`],
         ["Мут 5м", `/mute ${p.nick} 5 Флуд`],
         ["Бан", `/ban ${p.nick} Бан`],
+        ["Тп к", `/tp ${p.nick}`],
+        ["Тп сюда", `/tphere ${p.nick}`],
+        ["Спект", `/spectate ${p.nick}`],
+        ["+HP", `/give ${p.nick} hp 100`],
+        ["+AK", `/give ${p.nick} ak 1`],
       ]) {
         const b = document.createElement("button");
         b.textContent = label;
-        b.style.cssText = "padding:4px 8px;border:none;border-radius:4px;background:#334155;color:#fff;cursor:pointer;font-size:12px;";
+        b.style.cssText = "padding:4px 7px;border:none;border-radius:4px;background:#334155;color:#fff;cursor:pointer;font-size:11px;";
         b.onclick = () => coopSend({ type: "apanel_cmd", command: cmd });
         btns.appendChild(b);
       }
