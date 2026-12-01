@@ -884,6 +884,8 @@ wss.on("connection", (ws, req) => {
         entry.meta.lastHitAt = now;
         const allowedTargets = new Set(["guy", "dog", "babka"]);
         if (!allowedTargets.has(msg.targetType)) return;
+        const WEAPON_MAX_DMG = { pm: 45, ak: 80, hammer: 65 };
+        const maxDmg = WEAPON_MAX_DMG[entry.data.weapon] || 25;
         broadcastZoneAuthed(
           entry.data.zoneId,
           {
@@ -894,7 +896,7 @@ wss.on("connection", (ws, req) => {
             targetId: typeof msg.targetId === "number" || typeof msg.targetId === "string" ? msg.targetId : undefined,
             benchId: typeof msg.benchId === "number" || typeof msg.benchId === "string" ? msg.benchId : undefined,
             occIdx: Number.isInteger(msg.occIdx) ? msg.occIdx : undefined,
-            dmg: clamp(Number(msg.dmg) || 0, 0, 150),
+            dmg: clamp(Number(msg.dmg) || 0, 0, maxDmg),
             knockX: clamp(Number(msg.knockX) || 1, -5, 5),
             knockY: clamp(Number(msg.knockY) || 0, -5, 5),
           },
