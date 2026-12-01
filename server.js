@@ -818,7 +818,7 @@ wss.on("connection", (ws, req) => {
             targetId: typeof msg.targetId === "number" || typeof msg.targetId === "string" ? msg.targetId : undefined,
             benchId: typeof msg.benchId === "number" || typeof msg.benchId === "string" ? msg.benchId : undefined,
             occIdx: Number.isInteger(msg.occIdx) ? msg.occIdx : undefined,
-            dmg: clamp(Number(msg.dmg) || 0, 0, 50),
+            dmg: clamp(Number(msg.dmg) || 0, 0, 150),
             knockX: clamp(Number(msg.knockX) || 1, -5, 5),
             knockY: clamp(Number(msg.knockY) || 0, -5, 5),
           },
@@ -898,18 +898,20 @@ const heartbeatInterval = setInterval(() => {
   }
 }, 30000);
 
-// Рассылка состояния мира (20 Hz) только авторизованным игрокам
+// Рассылка состояния мира (20 Hz) только авторизованным игрокам в той же зоне
 setInterval(() => {
-  const list = [];
+  const byZone = new Map();
   for (const entry of players.values()) {
-    if (entry.meta.authenticated) list.push(entry.data);
+    if (!entry.meta.authenticated) continue;
+    const z = entry.data.zoneId;
+    if (!byZone.has(z)) byZone.set(z, []);
+    byZone.get(z).push(entry.data);
   }
-  if (list.length <= 1) return;
-  const msg = JSON.stringify({ type: "world", players: list });
   for (const entry of players.values()) {
-    if (entry.meta.authenticated && entry.ws.readyState === WebSocket.OPEN) {
-      entry.ws.send(msg);
-    }
+    if (!entry.meta.authenticated || entry.ws.readyState !== WebSocket.OPEN) continue;
+    const list = byZone.get(entry.data.zoneId) || [];
+    if (list.length <= 1) continue;
+    entry.ws.send(JSON.stringify({ type: "world", players: list }));
   }
 }, 50);
 
