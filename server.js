@@ -6,18 +6,31 @@ const http = require("http");
 const path = require("path");
 const express = require("express");
 const { WebSocketServer, WebSocket } = require("ws");
+const db = require("./db");
 
 const PORT = Number(process.env.PORT) || 8766;
 const HOST = process.env.HOST || "0.0.0.0";
 const WEB_DIR = path.join(__dirname, "web");
 
+const ALLOW_SESSION_TOKEN = process.env.ALLOW_SESSION_TOKEN !== "false";
+const SINGLE_SESSION_MODE = process.env.SINGLE_SESSION_MODE === "reject" ? "reject" : "kick";
+const AUTH_TIMEOUT_MS = (Number(process.env.AUTH_TIMEOUT_SEC) || 60) * 1000;
+const MAX_LOGIN_ATTEMPTS = Number(process.env.MAX_LOGIN_ATTEMPTS) || 5;
+const LOGIN_BLOCK_MS = (Number(process.env.LOGIN_BLOCK_SEC) || 120) * 1000;
+const MAX_ACCOUNTS_PER_IP = Number(process.env.MAX_ACCOUNTS_PER_IP) || 3;
+
 const app = express();
 app.use(express.static(WEB_DIR, { maxAge: "1h" }));
 
 app.get("/health", (_req, res) => {
+  let authedCount = 0;
+  for (const entry of players.values()) {
+    if (entry.meta.authenticated) authedCount++;
+  }
   res.json({
     ok: true,
-    players: players.size,
+    players: authedCount,
+    connections: players.size,
     uptime: Math.floor(process.uptime()),
   });
 });
@@ -27,6 +40,7 @@ const wss = new WebSocketServer({ server, maxPayload: 4096 });
 
 let nextId = 1;
 const players = new Map(); // id -> { ws, data, meta }
+const loginAttempts = new Map(); // key (ip or nick_lower) -> { count, blockedUntil }
 
 const COLORS = [
   "#38bdf8",
@@ -38,46 +52,155 @@ const COLORS = [
   "#fb7185",
 ];
 
-// Разрешены буквы (лат/кир), цифры, пробел, _, -
-function sanitizeName(raw) {
-  const s = String(raw || "КЕНТ")
-    .replace(/[^\p{L}\p{N}_\- ]/gu, "")
-    .trim()
-    .slice(0, 16);
-  return s.length > 0 ? s : "КЕНТ";
-}
-
 function clamp(val, min, max) {
   return Math.min(max, Math.max(min, val));
 }
 
-function broadcast(payload, excludeId = null) {
+function getClientIp(req) {
+  const fwd = req.headers["x-forwarded-for"];
+  if (typeof fwd === "string" && fwd.length > 0) {
+    return fwd.split(",")[0].trim();
+  }
+  return req.socket.remoteAddress || "unknown";
+}
+
+function sendTo(ws, payload) {
+  if (ws && ws.readyState === WebSocket.OPEN) {
+    ws.send(JSON.stringify(payload));
+  }
+}
+
+function sendSystem(ws, text, color = "#fbbf24") {
+  sendTo(ws, { type: "system_msg", text, color });
+}
+
+function broadcastAuthed(payload, excludeId = null) {
   const msg = JSON.stringify(payload);
   for (const [id, entry] of players.entries()) {
-    if (id === excludeId) continue;
+    if (id === excludeId || !entry.meta.authenticated) continue;
     if (entry.ws.readyState === WebSocket.OPEN) {
       entry.ws.send(msg);
     }
   }
 }
 
-function broadcastZone(zoneId, payload, excludeId = null) {
+function broadcastZoneAuthed(zoneId, payload, excludeId = null) {
   const msg = JSON.stringify(payload);
   for (const [id, entry] of players.entries()) {
-    if (id === excludeId) continue;
+    if (id === excludeId || !entry.meta.authenticated) continue;
     if (entry.data.zoneId === zoneId && entry.ws.readyState === WebSocket.OPEN) {
       entry.ws.send(msg);
     }
   }
 }
 
-wss.on("connection", (ws) => {
+function checkBruteforce(key) {
+  const rec = loginAttempts.get(key);
+  if (!rec) return { blocked: false };
+  if (rec.blockedUntil && rec.blockedUntil > Date.now()) {
+    const sec = Math.ceil((rec.blockedUntil - Date.now()) / 1000);
+    return { blocked: true, sec };
+  }
+  if (rec.blockedUntil && rec.blockedUntil <= Date.now()) {
+    loginAttempts.delete(key);
+  }
+  return { blocked: false };
+}
+
+function recordFailedLogin(key) {
+  const rec = loginAttempts.get(key) || { count: 0, blockedUntil: 0 };
+  rec.count += 1;
+  if (rec.count >= MAX_LOGIN_ATTEMPTS) {
+    rec.blockedUntil = Date.now() + LOGIN_BLOCK_MS;
+  }
+  loginAttempts.set(key, rec);
+  return rec.count;
+}
+
+function clearLoginAttempts(key) {
+  loginAttempts.delete(key);
+}
+
+function findOnlineByAccountId(accountId, excludeId = null) {
+  for (const [pid, entry] of players.entries()) {
+    if (pid !== excludeId && entry.meta.authenticated && entry.meta.accountId === accountId) {
+      return { pid, entry };
+    }
+  }
+  return null;
+}
+
+function completeAuth(id, entry, account, issueToken = true) {
+  const existing = findOnlineByAccountId(account.id, id);
+  if (existing) {
+    if (SINGLE_SESSION_MODE === "reject") {
+      sendSystem(entry.ws, "Этот аккаунт уже в игре. Повторный вход отклонён.", "#fb7185");
+      entry.ws.close(4002, "Already logged in");
+      return false;
+    } else {
+      sendTo(existing.entry.ws, { type: "kicked", reason: "Вход с другого устройства" });
+      existing.entry.ws.close(4002, "Logged in elsewhere");
+      players.delete(existing.pid);
+      broadcastAuthed({ type: "player_leave", id: existing.pid });
+    }
+  }
+
+  entry.meta.authenticated = true;
+  entry.meta.accountId = account.id;
+  entry.meta.role = account.role || "player";
+  if (entry.meta.authTimer) {
+    clearTimeout(entry.meta.authTimer);
+    entry.meta.authTimer = null;
+  }
+
+  entry.data.name = account.nick;
+  entry.data.role = entry.meta.role;
+
+  // Восстановление сохранённой позиции, если есть
+  try {
+    const stats = JSON.parse(account.stats_json || "{}");
+    if (typeof stats.zoneId === "string") entry.data.zoneId = stats.zoneId;
+    if (Number.isFinite(stats.x)) entry.data.x = stats.x;
+    if (Number.isFinite(stats.y)) entry.data.y = stats.y;
+  } catch (_) {}
+
+  const snapshot = [];
+  for (const [pid, other] of players.entries()) {
+    if (pid !== id && other.meta.authenticated) {
+      snapshot.push(other.data);
+    }
+  }
+
+  const token = issueToken && ALLOW_SESSION_TOKEN ? db.createSessionToken(account.id) : null;
+  sendTo(entry.ws, {
+    type: "auth_ok",
+    id,
+    nick: account.nick,
+    role: entry.meta.role,
+    token,
+    mustChangePassword: Boolean(account.must_change_password),
+    players: snapshot,
+  });
+
+  if (account.must_change_password) {
+    sendSystem(entry.ws, "ВНИМАНИЕ: Ваш пароль был сброшен. Смените его: /changepassword <старый> <новый>", "#fbbf24");
+  }
+
+  broadcastAuthed({ type: "player_join", player: entry.data }, id);
+  console.log(`[AUTH] Игрок ${account.nick} (${entry.meta.role}) вошёл с IP ${entry.meta.ip}`);
+  return true;
+}
+
+wss.on("connection", (ws, req) => {
   const id = String(nextId++);
+  const ip = getClientIp(req);
   const color = COLORS[(Number(id) - 1) % COLORS.length];
+
   const initial = {
     id,
-    name: `КЕНТ #${id}`,
+    name: `Гость #${id}`,
     color,
+    role: "player",
     zoneId: "yard1",
     x: 200,
     y: 520,
@@ -93,7 +216,13 @@ wss.on("connection", (ws) => {
   };
 
   const meta = {
+    ip,
     isAlive: true,
+    authenticated: false,
+    accountId: null,
+    role: "player",
+    pendingNick: null,
+    authTimer: null,
     msgCount: 0,
     msgWindowStart: Date.now(),
     chatTimes: [],
@@ -101,25 +230,27 @@ wss.on("connection", (ws) => {
     lastHitAt: 0,
   };
 
+  // Тайм-аут на авторизацию
+  meta.authTimer = setTimeout(() => {
+    const e = players.get(id);
+    if (e && !e.meta.authenticated) {
+      sendTo(ws, { type: "kicked", reason: "Время на авторизацию истекло" });
+      ws.close(4001, "Auth timeout");
+    }
+  }, AUTH_TIMEOUT_MS);
+
   ws.on("pong", () => {
     meta.isAlive = true;
   });
 
   players.set(id, { ws, data: initial, meta });
-
-  const snapshot = [];
-  for (const [pid, entry] of players.entries()) {
-    if (pid !== id) snapshot.push(entry.data);
-  }
-  ws.send(JSON.stringify({ type: "welcome", id, color, players: snapshot }));
-  broadcast({ type: "player_join", player: initial }, id);
+  sendTo(ws, { type: "welcome", id, color, authenticated: false });
 
   ws.on("message", (raw) => {
     try {
       const entry = players.get(id);
       if (!entry) return;
 
-      // Базовый rate-limit: не более 45 сообщений в секунду
       const now = Date.now();
       if (now - entry.meta.msgWindowStart > 1000) {
         entry.meta.msgWindowStart = now;
@@ -136,16 +267,189 @@ wss.on("connection", (ws) => {
       }
       if (!msg || typeof msg !== "object" || typeof msg.type !== "string") return;
 
+      // 1. Приветствие / выбор ника / автологин по токену
       if (msg.type === "hello") {
-        entry.data.name = sanitizeName(msg.name);
-        broadcast({ type: "player_meta", id, name: entry.data.name, color: entry.data.color }, id);
-      } else if (msg.type === "state") {
+        if (entry.meta.authenticated) return;
+
+        // Попытка автологина по токену
+        if (ALLOW_SESSION_TOKEN && typeof msg.token === "string" && msg.token.length > 0) {
+          const acc = db.verifySessionToken(msg.token, entry.meta.ip);
+          if (acc) {
+            completeAuth(id, entry, acc, false);
+            return;
+          }
+        }
+
+        const nv = db.validateNick(msg.name);
+        if (!nv.ok) {
+          sendSystem(ws, `${nv.error} Укажите корректный ник и переподключитесь.`, "#fb7185");
+          return;
+        }
+        entry.meta.pendingNick = nv.nick;
+        entry.data.name = nv.nick;
+
+        const existing = db.getAccountByNick(nv.nick);
+        if (existing) {
+          sendSystem(ws, `Ник "${nv.nick}" зарегистрирован. Войдите в чате: /login <пароль>`, "#38bdf8");
+        } else {
+          sendSystem(ws, `Добро пожаловать, ${nv.nick}! Зарегистрируйтесь в чате: /register <пароль> <пароль>`, "#a3e635");
+        }
+        return;
+      }
+
+      // 2. Обработка чата и команд (перехват /login, /register, /changepassword ДО всего остального)
+      if (msg.type === "chat") {
+        entry.meta.chatTimes = entry.meta.chatTimes.filter((t) => now - t < 3000);
+        if (entry.meta.chatTimes.length >= 5) return;
+        entry.meta.chatTimes.push(now);
+
+        const rawText = String(msg.text || "").trim().slice(0, 128);
+        if (!rawText) return;
+
+        if (rawText.startsWith("/")) {
+          const parts = rawText.split(/\s+/);
+          const cmd = parts[0].toLowerCase();
+
+          if (cmd === "/help") {
+            sendSystem(ws, "Команды: /register <пароль> <повтор>, /login <пароль>, /changepassword <старый> <новый>, /logout", "#38bdf8");
+            return;
+          }
+
+          if (cmd === "/register") {
+            if (entry.meta.authenticated) {
+              sendSystem(ws, "Вы уже авторизованы.", "#fbbf24");
+              return;
+            }
+            const nick = entry.meta.pendingNick;
+            if (!nick) {
+              sendSystem(ws, "Сначала укажите ник.", "#fb7185");
+              return;
+            }
+            const pass1 = parts[1];
+            const pass2 = parts[2];
+            if (!pass1 || !pass2) {
+              sendSystem(ws, "Использование: /register <пароль> <повтор_пароля>", "#fbbf24");
+              return;
+            }
+            if (pass1 !== pass2) {
+              sendSystem(ws, "Пароли не совпадают.", "#fb7185");
+              return;
+            }
+            if (db.countAccountsByIp(entry.meta.ip) >= MAX_ACCOUNTS_PER_IP) {
+              sendSystem(ws, "Превышен лимит регистраций с вашего IP.", "#fb7185");
+              return;
+            }
+            const res = db.createAccount(nick, pass1, entry.meta.ip);
+            if (!res.ok) {
+              sendSystem(ws, res.error, "#fb7185");
+              return;
+            }
+            sendSystem(ws, "Регистрация успешна! Добро пожаловать в Мурино.", "#a3e635");
+            completeAuth(id, entry, res.account, true);
+            return;
+          }
+
+          if (cmd === "/login") {
+            if (entry.meta.authenticated) {
+              sendSystem(ws, "Вы уже авторизованы.", "#fbbf24");
+              return;
+            }
+            const nick = entry.meta.pendingNick;
+            const pass = parts[1];
+            if (!nick || !pass) {
+              sendSystem(ws, "Использование: /login <пароль>", "#fbbf24");
+              return;
+            }
+            const bfIp = checkBruteforce(`ip:${entry.meta.ip}`);
+            const bfNick = checkBruteforce(`nick:${nick.toLowerCase()}`);
+            if (bfIp.blocked || bfNick.blocked) {
+              const sec = Math.max(bfIp.sec || 0, bfNick.sec || 0);
+              sendSystem(ws, `Слишком много неудачных попыток. Повторите через ${sec} сек.`, "#fb7185");
+              return;
+            }
+
+            const res = db.verifyLogin(nick, pass, entry.meta.ip);
+            if (!res.ok) {
+              const c1 = recordFailedLogin(`ip:${entry.meta.ip}`);
+              recordFailedLogin(`nick:${nick.toLowerCase()}`);
+              console.log(`[AUTH] Ошибка входа для ${nick} с IP ${entry.meta.ip} (попытка ${c1}/${MAX_LOGIN_ATTEMPTS})`);
+              if (c1 >= MAX_LOGIN_ATTEMPTS) {
+                sendSystem(ws, "Превышено число попыток входа. Вы отключены.", "#fb7185");
+                ws.close(4003, "Too many login attempts");
+              } else {
+                sendSystem(ws, `${res.error} Осталось попыток: ${MAX_LOGIN_ATTEMPTS - c1}`, "#fb7185");
+              }
+              return;
+            }
+
+            clearLoginAttempts(`ip:${entry.meta.ip}`);
+            clearLoginAttempts(`nick:${nick.toLowerCase()}`);
+            sendSystem(ws, "Вход выполнен успешно!", "#a3e635");
+            completeAuth(id, entry, res.account, true);
+            return;
+          }
+
+          if (cmd === "/changepassword") {
+            if (!entry.meta.authenticated) {
+              sendSystem(ws, "Сначала войдите: /login <пароль>", "#fb7185");
+              return;
+            }
+            const oldPass = parts[1];
+            const newPass = parts[2];
+            if (!oldPass || !newPass) {
+              sendSystem(ws, "Использование: /changepassword <старый> <новый>", "#fbbf24");
+              return;
+            }
+            const res = db.changePassword(entry.meta.accountId, oldPass, newPass);
+            if (!res.ok) {
+              sendSystem(ws, res.error, "#fb7185");
+              return;
+            }
+            sendSystem(ws, "Пароль успешно изменён.", "#a3e635");
+            return;
+          }
+
+          if (cmd === "/logout") {
+            if (!entry.meta.authenticated) return;
+            db.savePlayerStats(entry.meta.accountId, {
+              zoneId: entry.data.zoneId,
+              x: Math.round(entry.data.x),
+              y: Math.round(entry.data.y),
+            });
+            sendTo(ws, { type: "logged_out" });
+            ws.close(4000, "Logged out");
+            return;
+          }
+
+          sendSystem(ws, "Неизвестная команда. Введите /help", "#fb7185");
+          return;
+        }
+
+        // Обычный чат доступен только авторизованным
+        if (!entry.meta.authenticated) {
+          sendSystem(ws, "Сначала войдите (/login) или зарегистрируйтесь (/register).", "#fb7185");
+          return;
+        }
+
+        broadcastAuthed({
+          type: "chat",
+          fromId: id,
+          name: entry.data.name,
+          color: entry.data.color,
+          text: rawText.slice(0, 90),
+        });
+        return;
+      }
+
+      // 3. Все игровые события от неавторизованного игрока игнорируются
+      if (!entry.meta.authenticated) return;
+
+      if (msg.type === "state") {
         const d = entry.data;
         const zoneChanged = typeof msg.zoneId === "string" && msg.zoneId.slice(0, 32) !== d.zoneId;
         if (typeof msg.zoneId === "string") {
           d.zoneId = msg.zoneId.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 32) || d.zoneId;
         }
-        // Ограничение координат и скорости (anti-teleport, кроме перехода между зонами)
         if (Number.isFinite(msg.x) && Number.isFinite(msg.y)) {
           const nx = clamp(msg.x, -500, 5000);
           const ny = clamp(msg.y, -500, 3000);
@@ -156,7 +460,7 @@ wss.on("connection", (ws) => {
             const dx = nx - d.x;
             const dy = ny - d.y;
             const dist = Math.hypot(dx, dy);
-            const maxStep = 120; // макс смещение за один пакет
+            const maxStep = 120;
             if (dist <= maxStep) {
               d.x = nx;
               d.y = ny;
@@ -177,7 +481,7 @@ wss.on("connection", (ws) => {
         entry.meta.lastHitAt = now;
         const allowedTargets = new Set(["guy", "dog", "babka"]);
         if (!allowedTargets.has(msg.targetType)) return;
-        broadcastZone(
+        broadcastZoneAuthed(
           entry.data.zoneId,
           {
             type: "enemy_hit",
@@ -196,7 +500,7 @@ wss.on("connection", (ws) => {
       } else if (msg.type === "bullet") {
         if (now - entry.meta.lastBulletAt < 70) return;
         entry.meta.lastBulletAt = now;
-        broadcastZone(
+        broadcastZoneAuthed(
           entry.data.zoneId,
           {
             type: "bullet",
@@ -210,7 +514,7 @@ wss.on("connection", (ws) => {
           id
         );
       } else if (msg.type === "summon_bratva") {
-        broadcastZone(
+        broadcastZoneAuthed(
           entry.data.zoneId,
           {
             type: "summon_bratva",
@@ -221,21 +525,6 @@ wss.on("connection", (ws) => {
           },
           id
         );
-      } else if (msg.type === "chat") {
-        // Антиспам чата: макс 5 сообщений за 3 секунды
-        entry.meta.chatTimes = entry.meta.chatTimes.filter((t) => now - t < 3000);
-        if (entry.meta.chatTimes.length >= 5) return;
-        entry.meta.chatTimes.push(now);
-
-        const text = String(msg.text || "").trim().slice(0, 90);
-        if (!text) return;
-        broadcast({
-          type: "chat",
-          fromId: id,
-          name: entry.data.name,
-          color: entry.data.color,
-          text,
-        });
       }
     } catch (err) {
       console.error("Ошибка обработки WS-сообщения:", err.message);
@@ -243,11 +532,24 @@ wss.on("connection", (ws) => {
   });
 
   ws.on("close", () => {
-    players.delete(id);
-    broadcast({ type: "player_leave", id });
+    const entry = players.get(id);
+    if (entry) {
+      if (entry.meta.authTimer) clearTimeout(entry.meta.authTimer);
+      if (entry.meta.authenticated && entry.meta.accountId) {
+        db.savePlayerStats(entry.meta.accountId, {
+          zoneId: entry.data.zoneId,
+          x: Math.round(entry.data.x),
+          y: Math.round(entry.data.y),
+        });
+        broadcastAuthed({ type: "player_leave", id });
+      }
+      players.delete(id);
+    }
   });
 
   ws.on("error", () => {
+    const entry = players.get(id);
+    if (entry && entry.meta.authTimer) clearTimeout(entry.meta.authTimer);
     players.delete(id);
   });
 });
@@ -257,8 +559,9 @@ const heartbeatInterval = setInterval(() => {
   for (const [id, entry] of players.entries()) {
     if (!entry.meta.isAlive) {
       entry.ws.terminate();
+      if (entry.meta.authTimer) clearTimeout(entry.meta.authTimer);
+      if (entry.meta.authenticated) broadcastAuthed({ type: "player_leave", id });
       players.delete(id);
-      broadcast({ type: "player_leave", id });
       continue;
     }
     entry.meta.isAlive = false;
@@ -268,16 +571,16 @@ const heartbeatInterval = setInterval(() => {
   }
 }, 30000);
 
-// Рассылка состояния мира (20 Hz)
+// Рассылка состояния мира (20 Hz) только авторизованным игрокам
 setInterval(() => {
-  if (players.size <= 1) return;
   const list = [];
   for (const entry of players.values()) {
-    list.push(entry.data);
+    if (entry.meta.authenticated) list.push(entry.data);
   }
+  if (list.length <= 1) return;
   const msg = JSON.stringify({ type: "world", players: list });
   for (const entry of players.values()) {
-    if (entry.ws.readyState === WebSocket.OPEN) {
+    if (entry.meta.authenticated && entry.ws.readyState === WebSocket.OPEN) {
       entry.ws.send(msg);
     }
   }

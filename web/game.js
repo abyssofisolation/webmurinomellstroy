@@ -5219,12 +5219,15 @@
       coop.ws = ws;
       ws.onopen = () => {
         coop.connected = true;
+        coop.authenticated = false;
         coop._reconnectAttempts = 0;
         if (coop._reconnectTimer) {
           clearTimeout(coop._reconnectTimer);
           coop._reconnectTimer = null;
         }
-        coopSend({ type: "hello", name: nick });
+        let savedToken = null;
+        try { savedToken = localStorage.getItem("murino_session_token"); } catch (_) {}
+        coopSend({ type: "hello", name: nick, token: savedToken });
         updateCoopHUD();
       };
       ws.onmessage = (ev) => {
@@ -5232,11 +5235,29 @@
         try { msg = JSON.parse(ev.data); } catch (_) { return; }
         if (msg.type === "welcome") {
           coop.id = msg.id;
+          coop.authenticated = Boolean(msg.authenticated);
+          coop.remotes.clear();
+          updateCoopHUD();
+        } else if (msg.type === "auth_ok") {
+          coop.id = msg.id || coop.id;
+          coop.authenticated = true;
+          if (msg.token) {
+            try { localStorage.setItem("murino_session_token", msg.token); } catch (_) {}
+          }
           coop.remotes.clear();
           for (const rp of msg.players || []) {
             if (rp.id !== coop.id) coop.remotes.set(rp.id, rp);
           }
           updateCoopHUD();
+        } else if (msg.type === "system_msg") {
+          appendChatLine("СИСТЕМА", msg.color || "#fbbf24", msg.text || "");
+        } else if (msg.type === "kicked") {
+          coop.authenticated = false;
+          appendChatLine("СИСТЕМА", "#fb7185", `Отключён: ${msg.reason || "без причины"}`);
+        } else if (msg.type === "logged_out") {
+          coop.authenticated = false;
+          try { localStorage.removeItem("murino_session_token"); } catch (_) {}
+          appendChatLine("СИСТЕМА", "#fbbf24", "Вы вышли из аккаунта.");
         } else if (msg.type === "player_join" && msg.player && msg.player.id !== coop.id) {
           coop.remotes.set(msg.player.id, msg.player);
           updateCoopHUD();
