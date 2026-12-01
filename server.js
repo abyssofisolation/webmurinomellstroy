@@ -931,6 +931,10 @@ wss.on("connection", (ws, req) => {
         d.isMoving = Boolean(msg.isMoving);
         if (Number.isFinite(msg.attackTimer)) d.attackTimer = clamp(msg.attackTimer, 0, 10);
         d.weapon = msg.weapon === "pm" || msg.weapon === "ak" || msg.weapon === "hammer" ? msg.weapon : null;
+        if (Number.isFinite(msg.hp)) {
+          const nextHp = clamp(msg.hp, 0, d.maxHp);
+          if (nextHp <= d.hp + 5) d.hp = nextHp;
+        }
       } else if (msg.type === "enemy_hit") {
         if (now - entry.meta.lastHitAt < 60) return;
         entry.meta.lastHitAt = now;
