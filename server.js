@@ -430,8 +430,18 @@ function executeModCommand(actorNick, actorRole, rawText) {
     if (!hasRole(actorRole, "admin")) return { ok: false, message: "Недостаточно прав." };
     const target = findOnlineByNick(parts[1]);
     const item = parts[2];
-    const value = Number(parts[3]) || 100;
     if (!target || !item) return { ok: false, message: "Использование: /give <ник> <pm|ak|hammer|ammo|hp> [кол-во]" };
+    if (!["pm", "ak", "hammer", "ammo", "hp"].includes(item)) {
+      return { ok: false, message: "Допустимые предметы: pm, ak, hammer, ammo, hp." };
+    }
+    let value = 1;
+    if (item === "ammo" || item === "hp") {
+      const rawVal = Number(parts[3]);
+      if (!Number.isFinite(rawVal) || rawVal <= 0) {
+        return { ok: false, message: "Количество должно быть положительным числом." };
+      }
+      value = item === "ammo" ? Math.min(999, Math.floor(rawVal)) : Math.min(100, Math.floor(rawVal));
+    }
     sendTo(target.entry.ws, { type: "admin_give", item, value });
     db.addAuditLog(actorNick, "give", target.entry.data.name, `${item}:${value}`);
     return { ok: true, message: `Выдано ${item} (${value}) игроку ${target.entry.data.name}.` };
@@ -442,6 +452,7 @@ function executeModCommand(actorNick, actorRole, rawText) {
     const actor = findOnlineByNick(actorNick);
     const target = findOnlineByNick(parts[1]);
     if (!actor || !target) return { ok: false, message: "Игрок не найден онлайн." };
+    if (actor.pid === target.pid) return { ok: false, message: "Нельзя телепортироваться к самому себе." };
     if (cmd === "/tp") {
       sendTo(actor.entry.ws, { type: "admin_tp", zoneId: target.entry.data.zoneId, x: target.entry.data.x, y: target.entry.data.y });
       db.addAuditLog(actorNick, "tp", target.entry.data.name, null);
