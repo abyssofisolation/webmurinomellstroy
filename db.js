@@ -32,6 +32,34 @@ db.exec(`
 
   CREATE INDEX IF NOT EXISTS idx_accounts_nick_lower ON accounts(nick_lower);
   CREATE INDEX IF NOT EXISTS idx_accounts_session_hash ON accounts(session_token_hash);
+
+  CREATE TABLE IF NOT EXISTS bans (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nick_lower TEXT,
+    ip TEXT,
+    reason TEXT NOT NULL DEFAULT 'Нарушение правил',
+    banned_by TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    expires_at INTEGER
+  );
+
+  CREATE TABLE IF NOT EXISTS mutes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nick_lower TEXT NOT NULL UNIQUE,
+    reason TEXT NOT NULL DEFAULT 'Флуд/оскорбления',
+    muted_by TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    expires_at INTEGER
+  );
+
+  CREATE TABLE IF NOT EXISTS audit_logs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    actor_nick TEXT NOT NULL,
+    action TEXT NOT NULL,
+    target TEXT,
+    reason TEXT,
+    created_at INTEGER NOT NULL
+  );
 `);
 
 /**
@@ -175,6 +203,105 @@ function countAccountsByIp(ip) {
   return row ? row.cnt : 0;
 }
 
+function addAuditLog(actorNick, action, target = null, reason = null) {
+  db.prepare("INSERT INTO audit_logs (actor_nick, action, target, reason, created_at) VALUES (?, ?, ?, ?, ?)").run(
+    actorNick,
+    action,
+    target,
+    reason,
+    Date.now()
+  );
+}
+
+function getRecentAuditLogs(limit = 50) {
+  return db.prepare("SELECT * FROM audit_logs ORDER BY id DESC LIMIT ?").all(limit);
+}
+
+function banUser({ nick, ip, reason, bannedBy, durationSec = null }) {
+  const now = Date.now();
+  const expiresAt = durationSec ? now + durationSec * 1000 : null;
+  const nickLower = nick ? String(nick).trim().toLowerCase() : null;
+  db.prepare("INSERT INTO bans (nick_lower, ip, reason, banned_by, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)").run(
+    nickLower,
+    ip || null,
+    reason || "Нарушение правил",
+    bannedBy,
+    now,
+    expiresAt
+  );
+  addAuditLog(bannedBy, durationSec ? `tempban(${durationSec}s)` : "ban", nick || ip, reason);
+}
+
+function unbanUser(nickOrIp, actorNick) {
+  const val = String(nickOrIp || "").trim().toLowerCase();
+  const info = db.prepare("DELETE FROM bans WHERE nick_lower = ? OR ip = ?").run(val, nickOrIp);
+  if (info.changes > 0) addAuditLog(actorNick, "unban", nickOrIp, null);
+  return info.changes > 0;
+}
+
+function getActiveBan(nick, ip) {
+  const now = Date.now();
+  const nickLower = nick ? String(nick).trim().toLowerCase() : "";
+  const row = db
+    .prepare(
+      `SELECT * FROM bans
+       WHERE (nick_lower = ? OR (ip IS NOT NULL AND ip = ?))
+         AND (expires_at IS NULL OR expires_at > ?)
+       ORDER BY id DESC LIMIT 1`
+    )
+    .get(nickLower, ip || "", now);
+  return row || null;
+}
+
+function listActiveBans() {
+  const now = Date.now();
+  return db.prepare("SELECT * FROM bans WHERE expires_at IS NULL OR expires_at > ? ORDER BY id DESC").all(now);
+}
+
+function muteUser({ nick, reason, mutedBy, durationSec = 300 }) {
+  const now = Date.now();
+  const expiresAt = now + durationSec * 1000;
+  const nickLower = String(nick).trim().toLowerCase();
+  db.prepare(
+    `INSERT INTO mutes (nick_lower, reason, muted_by, created_at, expires_at)
+     VALUES (?, ?, ?, ?, ?)
+     ON CONFLICT(nick_lower) DO UPDATE SET reason=excluded.reason, muted_by=excluded.muted_by, created_at=excluded.created_at, expires_at=excluded.expires_at`
+  ).run(nickLower, reason || "Мут", mutedBy, now, expiresAt);
+  addAuditLog(mutedBy, `mute(${durationSec}s)`, nick, reason);
+}
+
+function unmuteUser(nick, actorNick) {
+  const nickLower = String(nick || "").trim().toLowerCase();
+  const info = db.prepare("DELETE FROM mutes WHERE nick_lower = ?").run(nickLower);
+  if (info.changes > 0) addAuditLog(actorNick, "unmute", nick, null);
+  return info.changes > 0;
+}
+
+function getActiveMute(nick) {
+  const now = Date.now();
+  const nickLower = String(nick || "").trim().toLowerCase();
+  const row = db.prepare("SELECT * FROM mutes WHERE nick_lower = ? AND expires_at > ?").get(nickLower, now);
+  return row || null;
+}
+
+function listActiveMutes() {
+  return db.prepare("SELECT * FROM mutes WHERE expires_at > ? ORDER BY id DESC").all(Date.now());
+}
+
+function setRole(nick, role, actorNick) {
+  const acc = getAccountByNick(nick);
+  if (!acc) return { ok: false, error: "Аккаунт не найден." };
+  db.prepare("UPDATE accounts SET role = ? WHERE id = ?").run(role, acc.id);
+  addAuditLog(actorNick, "setrole", acc.nick, role);
+  return { ok: true, account: getAccountById(acc.id) };
+}
+
+function listAccounts(limit = 100) {
+  return db
+    .prepare("SELECT id, nick, role, created_at, last_login_at, last_ip, must_change_password FROM accounts ORDER BY id DESC LIMIT ?")
+    .all(limit);
+}
+
 module.exports = {
   db,
   validateNick,
@@ -189,4 +316,16 @@ module.exports = {
   verifySessionToken,
   savePlayerStats,
   countAccountsByIp,
+  addAuditLog,
+  getRecentAuditLogs,
+  banUser,
+  unbanUser,
+  getActiveBan,
+  listActiveBans,
+  muteUser,
+  unmuteUser,
+  getActiveMute,
+  listActiveMutes,
+  setRole,
+  listAccounts,
 };

@@ -20,7 +20,69 @@ const LOGIN_BLOCK_MS = (Number(process.env.LOGIN_BLOCK_SEC) || 120) * 1000;
 const MAX_ACCOUNTS_PER_IP = Number(process.env.MAX_ACCOUNTS_PER_IP) || 3;
 
 const app = express();
+app.use(express.json({ limit: "16kb" }));
 app.use(express.static(WEB_DIR, { maxAge: "1h" }));
+
+const ROLE_LEVEL = { player: 0, moderator: 1, admin: 2, owner: 3 };
+function hasRole(role, minRole) {
+  return (ROLE_LEVEL[role] || 0) >= (ROLE_LEVEL[minRole] || 0);
+}
+
+function authAdminMiddleware(req, res, next) {
+  const auth = req.headers.authorization || "";
+  const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
+  const acc = db.verifySessionToken(token, getClientIp(req));
+  if (!acc || !hasRole(acc.role, "moderator")) {
+    return res.status(401).json({ error: "Доступ запрещён" });
+  }
+  req.admin = acc;
+  next();
+}
+
+app.get("/admin", (_req, res) => {
+  res.sendFile(path.join(WEB_DIR, "admin.html"));
+});
+
+app.post("/api/admin/login", (req, res) => {
+  const { nick, password } = req.body || {};
+  const result = db.verifyLogin(nick, password, getClientIp(req));
+  if (!result.ok || !hasRole(result.account.role, "moderator")) {
+    return res.status(403).json({ error: "Неверные данные или недостаточно прав" });
+  }
+  const token = db.createSessionToken(result.account.id);
+  res.json({ token, nick: result.account.nick, role: result.account.role });
+});
+
+app.get("/api/admin/state", authAdminMiddleware, (req, res) => {
+  const online = [];
+  for (const [id, entry] of players.entries()) {
+    if (entry.meta.authenticated) {
+      online.push({
+        id,
+        nick: entry.data.name,
+        role: entry.meta.role,
+        ip: entry.meta.ip,
+        zoneId: entry.data.zoneId,
+      });
+    }
+  }
+  res.json({
+    me: { nick: req.admin.nick, role: req.admin.role },
+    online,
+    bans: db.listActiveBans(),
+    mutes: db.listActiveMutes(),
+    audit: db.getRecentAuditLogs(50),
+  });
+});
+
+app.post("/api/admin/rcon", authAdminMiddleware, (req, res) => {
+  const cmdText = String((req.body && req.body.command) || "").trim();
+  if (!cmdText.startsWith("/")) {
+    return res.status(400).json({ error: "Команда должна начинаться с /" });
+  }
+  const result = executeModCommand(req.admin.nick, req.admin.role, cmdText);
+  res.json({ output: result.message });
+});
 
 app.get("/health", (_req, res) => {
   let authedCount = 0;
@@ -186,9 +248,147 @@ function completeAuth(id, entry, account, issueToken = true) {
     sendSystem(entry.ws, "ВНИМАНИЕ: Ваш пароль был сброшен. Смените его: /changepassword <старый> <новый>", "#fbbf24");
   }
 
+  const ban = db.getActiveBan(account.nick, entry.meta.ip);
+  if (ban) {
+    sendTo(entry.ws, { type: "kicked", reason: `Вы забанены: ${ban.reason}` });
+    entry.ws.close(4003, "Banned");
+    return false;
+  }
+
   broadcastAuthed({ type: "player_join", player: entry.data }, id);
   console.log(`[AUTH] Игрок ${account.nick} (${entry.meta.role}) вошёл с IP ${entry.meta.ip}`);
   return true;
+}
+
+function findOnlineByNick(nick) {
+  const lower = String(nick || "").trim().toLowerCase();
+  for (const [pid, entry] of players.entries()) {
+    if (entry.meta.authenticated && entry.data.name.toLowerCase() === lower) {
+      return { pid, entry };
+    }
+  }
+  return null;
+}
+
+function executeModCommand(actorNick, actorRole, rawText) {
+  const parts = rawText.trim().split(/\s+/);
+  const cmd = parts[0].toLowerCase();
+
+  if (cmd === "/players") {
+    if (!hasRole(actorRole, "moderator")) return { ok: false, message: "Недостаточно прав." };
+    const list = [];
+    for (const [pid, e] of players.entries()) {
+      if (e.meta.authenticated) list.push(`${e.data.name}[#${pid}, ${e.meta.role}, ${e.meta.ip}]`);
+    }
+    return { ok: true, message: `Онлайн (${list.length}): ${list.join(", ") || "пусто"}` };
+  }
+
+  if (cmd === "/say") {
+    if (!hasRole(actorRole, "moderator")) return { ok: false, message: "Недостаточно прав." };
+    const text = parts.slice(1).join(" ").trim();
+    if (!text) return { ok: false, message: "Использование: /say <текст>" };
+    broadcastAuthed({ type: "system_msg", text: `[ОБЪЯВЛЕНИЕ] ${text}`, color: "#fbbf24" });
+    db.addAuditLog(actorNick, "say", null, text);
+    return { ok: true, message: "Объявление отправлено." };
+  }
+
+  if (cmd === "/kick") {
+    if (!hasRole(actorRole, "moderator")) return { ok: false, message: "Недостаточно прав." };
+    const target = findOnlineByNick(parts[1]);
+    if (!target) return { ok: false, message: "Игрок не найден онлайн." };
+    const reason = parts.slice(2).join(" ") || "Кикнут модератором";
+    sendTo(target.entry.ws, { type: "kicked", reason });
+    target.entry.ws.close(4004, reason);
+    db.addAuditLog(actorNick, "kick", target.entry.data.name, reason);
+    return { ok: true, message: `Игрок ${target.entry.data.name} кикнут.` };
+  }
+
+  if (cmd === "/warn") {
+    if (!hasRole(actorRole, "moderator")) return { ok: false, message: "Недостаточно прав." };
+    const target = findOnlineByNick(parts[1]);
+    if (!target) return { ok: false, message: "Игрок не найден онлайн." };
+    const reason = parts.slice(2).join(" ") || "Предупреждение";
+    sendSystem(target.entry.ws, `ПРЕДУПРЕЖДЕНИЕ от ${actorNick}: ${reason}`, "#fb7185");
+    db.addAuditLog(actorNick, "warn", target.entry.data.name, reason);
+    return { ok: true, message: `Предупреждение отправлено ${target.entry.data.name}.` };
+  }
+
+  if (cmd === "/mute") {
+    if (!hasRole(actorRole, "moderator")) return { ok: false, message: "Недостаточно прав." };
+    const nick = parts[1];
+    const mins = Math.max(1, Number(parts[2]) || 5);
+    const reason = parts.slice(3).join(" ") || "Мут";
+    if (!nick) return { ok: false, message: "Использование: /mute <ник> <минуты> [причина]" };
+    db.muteUser({ nick, reason, mutedBy: actorNick, durationSec: mins * 60 });
+    const online = findOnlineByNick(nick);
+    if (online) sendSystem(online.entry.ws, `Вы замучены на ${mins} мин. Причина: ${reason}`, "#fb7185");
+    return { ok: true, message: `Игрок ${nick} замучен на ${mins} мин.` };
+  }
+
+  if (cmd === "/unmute") {
+    if (!hasRole(actorRole, "moderator")) return { ok: false, message: "Недостаточно прав." };
+    const nick = parts[1];
+    if (!nick) return { ok: false, message: "Использование: /unmute <ник>" };
+    const ok = db.unmuteUser(nick, actorNick);
+    return { ok, message: ok ? `Мут снят с ${nick}.` : "Активный мут не найден." };
+  }
+
+  if (cmd === "/ban" || cmd === "/tempban") {
+    const isTemp = cmd === "/tempban";
+    if (!hasRole(actorRole, isTemp ? "moderator" : "admin")) return { ok: false, message: "Недостаточно прав." };
+    const nick = parts[1];
+    if (!nick) return { ok: false, message: isTemp ? "Использование: /tempban <ник> <минуты> [причина]" : "Использование: /ban <ник> [причина]" };
+    const mins = isTemp ? Math.max(1, Number(parts[2]) || 60) : null;
+    const reason = (isTemp ? parts.slice(3) : parts.slice(2)).join(" ") || "Нарушение правил";
+    const acc = db.getAccountByNick(nick);
+    const online = findOnlineByNick(nick);
+    const ip = (online && online.entry.meta.ip) || (acc && acc.last_ip) || null;
+    db.banUser({ nick, ip, reason, bannedBy: actorNick, durationSec: mins ? mins * 60 : null });
+    if (online) {
+      sendTo(online.entry.ws, { type: "kicked", reason: `Вы забанены: ${reason}` });
+      online.entry.ws.close(4003, "Banned");
+    }
+    return { ok: true, message: `Игрок ${nick} забанен${mins ? ` на ${mins} мин` : " навсегда"}.` };
+  }
+
+  if (cmd === "/unban") {
+    if (!hasRole(actorRole, "admin")) return { ok: false, message: "Недостаточно прав." };
+    const target = parts[1];
+    if (!target) return { ok: false, message: "Использование: /unban <ник_или_ip>" };
+    const ok = db.unbanUser(target, actorNick);
+    return { ok, message: ok ? `Бан снят с ${target}.` : "Бан не найден." };
+  }
+
+  if (cmd === "/setrole") {
+    if (!hasRole(actorRole, "owner")) return { ok: false, message: "Только owner может менять роли." };
+    const nick = parts[1];
+    const role = parts[2];
+    if (!nick || !["player", "moderator", "admin", "owner"].includes(role)) {
+      return { ok: false, message: "Использование: /setrole <ник> <player|moderator|admin|owner>" };
+    }
+    const res = db.setRole(nick, role, actorNick);
+    if (!res.ok) return { ok: false, message: res.error };
+    const online = findOnlineByNick(nick);
+    if (online) {
+      online.entry.meta.role = role;
+      online.entry.data.role = role;
+      sendSystem(online.entry.ws, `Ваша роль изменена на ${role}.`, "#38bdf8");
+    }
+    return { ok: true, message: `Роль ${nick} изменена на ${role}.` };
+  }
+
+  if (cmd === "/resetpassword") {
+    if (!hasRole(actorRole, "admin")) return { ok: false, message: "Недостаточно прав." };
+    const nick = parts[1];
+    const acc = db.getAccountByNick(nick);
+    if (!acc) return { ok: false, message: "Аккаунт не найден." };
+    const tempPass = Math.random().toString(36).slice(2, 10);
+    db.resetPassword(acc.id, tempPass);
+    db.addAuditLog(actorNick, "resetpassword", acc.nick, null);
+    return { ok: true, message: `Временный пароль для ${acc.nick}: ${tempPass}` };
+  }
+
+  return { ok: false, message: "Неизвестная команда. Введите /help" };
 }
 
 wss.on("connection", (ws, req) => {
@@ -421,6 +621,12 @@ wss.on("connection", (ws, req) => {
             return;
           }
 
+          if (entry.meta.authenticated) {
+            const modRes = executeModCommand(entry.data.name, entry.meta.role, rawText);
+            sendSystem(ws, modRes.message, modRes.ok ? "#a3e635" : "#fb7185");
+            return;
+          }
+
           sendSystem(ws, "Неизвестная команда. Введите /help", "#fb7185");
           return;
         }
@@ -428,6 +634,13 @@ wss.on("connection", (ws, req) => {
         // Обычный чат доступен только авторизованным
         if (!entry.meta.authenticated) {
           sendSystem(ws, "Сначала войдите (/login) или зарегистрируйтесь (/register).", "#fb7185");
+          return;
+        }
+
+        const mute = db.getActiveMute(entry.data.name);
+        if (mute) {
+          const leftMin = Math.ceil((mute.expires_at - Date.now()) / 60000);
+          sendSystem(ws, `Вы в муте ещё ${leftMin} мин. Причина: ${mute.reason}`, "#fb7185");
           return;
         }
 
