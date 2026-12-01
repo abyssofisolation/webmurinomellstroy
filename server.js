@@ -940,8 +940,11 @@ wss.on("connection", (ws, req) => {
         entry.meta.lastHitAt = now;
         const allowedTargets = new Set(["guy", "dog", "babka"]);
         if (!allowedTargets.has(msg.targetType)) return;
-        const WEAPON_MAX_DMG = { pm: 45, ak: 80, hammer: 65 };
-        const maxDmg = WEAPON_MAX_DMG[entry.data.weapon] || 25;
+        const BASE_DMG = { pm: 14, ak: 24, hammer: 22, fists: 10 };
+        const MAX_TIER_DMG_MUL = 1.25;
+        const MAX_CRIT_MUL = 2.0;
+        const baseDmg = BASE_DMG[entry.data.weapon] || BASE_DMG.fists;
+        const maxDmg = Math.ceil(baseDmg * MAX_TIER_DMG_MUL * MAX_CRIT_MUL);
         broadcastZoneAuthed(
           entry.data.zoneId,
           {
