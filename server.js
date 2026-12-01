@@ -135,6 +135,7 @@ const players = new Map(); // id -> { ws, data, meta }
 const loginAttempts = new Map(); // key (ip or nick_lower) -> { count, blockedUntil }
 const apanelAttempts = new Map(); // key (ip or accId) -> { count, blockedUntil }
 const APANEL_IDLE_MS = 10 * 60 * 1000; // 10 минут простоя
+const reports = []; // { id, fromNick, text, createdAt }
 
 const COLORS = [
   "#38bdf8",
@@ -471,6 +472,34 @@ function executeModCommand(actorNick, actorRole, rawText) {
     broadcastAuthed({ type: "admin_announce", text });
     db.addAuditLog(actorNick, "announce", null, text);
     return { ok: true, message: "Объявление на весь экран отправлено." };
+  }
+
+  if (cmd === "/reports") {
+    if (!hasRole(actorRole, "moderator")) return { ok: false, message: "Недостаточно прав." };
+    const list = reports.slice(-10).map((r) => `[${r.fromNick}]: ${r.text}`);
+    return { ok: true, message: `Репорты (${reports.length}): ${list.join(" | ") || "пусто"}` };
+  }
+
+  if (cmd === "/bans") {
+    if (!hasRole(actorRole, "moderator")) return { ok: false, message: "Недостаточно прав." };
+    const list = db.listActiveBans().slice(0, 10).map((b) => `${b.nick_lower || b.ip} (${b.reason})`);
+    return { ok: true, message: `Активные баны: ${list.join(", ") || "нет"}` };
+  }
+
+  if (cmd === "/audit") {
+    if (!hasRole(actorRole, "moderator")) return { ok: false, message: "Недостаточно прав." };
+    const list = db.getRecentAuditLogs(10).map((a) => `${a.actor_nick} -> ${a.action} ${a.target || ""}`);
+    return { ok: true, message: `Аудит: ${list.join(" | ") || "пусто"}` };
+  }
+
+  if (cmd === "/spectate") {
+    if (!hasRole(actorRole, "moderator")) return { ok: false, message: "Недостаточно прав." };
+    const actor = findOnlineByNick(actorNick);
+    const target = findOnlineByNick(parts[1]);
+    if (!actor || !target) return { ok: false, message: "Игрок не найден онлайн." };
+    sendTo(actor.entry.ws, { type: "admin_tp", zoneId: target.entry.data.zoneId, x: target.entry.data.x, y: target.entry.data.y });
+    db.addAuditLog(actorNick, "spectate", target.entry.data.name, null);
+    return { ok: true, message: `Наблюдение за ${target.entry.data.name} (зона ${target.entry.data.zoneId}).` };
   }
 
   return { ok: false, message: "Неизвестная команда. Введите /help" };
