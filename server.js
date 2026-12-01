@@ -423,6 +423,42 @@ function executeModCommand(actorNick, actorRole, rawText) {
     return { ok: true, message: `Временный пароль для ${acc.nick}: ${tempPass}` };
   }
 
+  if (cmd === "/give") {
+    if (!hasRole(actorRole, "admin")) return { ok: false, message: "Недостаточно прав." };
+    const target = findOnlineByNick(parts[1]);
+    const item = parts[2];
+    const value = Number(parts[3]) || 100;
+    if (!target || !item) return { ok: false, message: "Использование: /give <ник> <pm|ak|hammer|ammo|hp> [кол-во]" };
+    sendTo(target.entry.ws, { type: "admin_give", item, value });
+    db.addAuditLog(actorNick, "give", target.entry.data.name, `${item}:${value}`);
+    return { ok: true, message: `Выдано ${item} (${value}) игроку ${target.entry.data.name}.` };
+  }
+
+  if (cmd === "/tp" || cmd === "/tphere") {
+    if (!hasRole(actorRole, "moderator")) return { ok: false, message: "Недостаточно прав." };
+    const actor = findOnlineByNick(actorNick);
+    const target = findOnlineByNick(parts[1]);
+    if (!actor || !target) return { ok: false, message: "Игрок не найден онлайн." };
+    if (cmd === "/tp") {
+      sendTo(actor.entry.ws, { type: "admin_tp", zoneId: target.entry.data.zoneId, x: target.entry.data.x, y: target.entry.data.y });
+      db.addAuditLog(actorNick, "tp", target.entry.data.name, null);
+      return { ok: true, message: `Телепорт к ${target.entry.data.name}.` };
+    } else {
+      sendTo(target.entry.ws, { type: "admin_tp", zoneId: actor.entry.data.zoneId, x: actor.entry.data.x, y: actor.entry.data.y });
+      db.addAuditLog(actorNick, "tphere", target.entry.data.name, null);
+      return { ok: true, message: `${target.entry.data.name} телепортирован к вам.` };
+    }
+  }
+
+  if (cmd === "/announce") {
+    if (!hasRole(actorRole, "admin")) return { ok: false, message: "Недостаточно прав." };
+    const text = parts.slice(1).join(" ").trim();
+    if (!text) return { ok: false, message: "Использование: /announce <текст>" };
+    broadcastAuthed({ type: "admin_announce", text });
+    db.addAuditLog(actorNick, "announce", null, text);
+    return { ok: true, message: "Объявление на весь экран отправлено." };
+  }
+
   return { ok: false, message: "Неизвестная команда. Введите /help" };
 }
 

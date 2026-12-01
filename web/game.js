@@ -5347,6 +5347,17 @@
           const outEl = document.getElementById("apanel-out");
           if (outEl) outEl.textContent = msg.message || "OK";
           if (msg.online) renderApanelPlayers(msg.online);
+        } else if (msg.type === "admin_give") {
+          if (msg.item === "hp" && state.player) state.player.hp = Math.min(state.player.maxHp || 100, (state.player.hp || 0) + (Number(msg.value) || 50));
+          else if (msg.item === "ammo" && state.player) state.player.ammo = (state.player.ammo || 0) + (Number(msg.value) || 30);
+          else if ((msg.item === "pm" || msg.item === "ak" || msg.item === "hammer") && state.player) state.player.weapon = msg.item;
+          appendChatLine("СИСТЕМА", "#a3e635", `Администратор выдал вам: ${msg.item}`);
+        } else if (msg.type === "admin_tp" && state.player) {
+          if (msg.zoneId) state.zoneId = msg.zoneId;
+          if (Number.isFinite(msg.x)) state.player.x = msg.x;
+          if (Number.isFinite(msg.y)) state.player.y = msg.y;
+        } else if (msg.type === "admin_announce") {
+          appendChatLine("ОБЪЯВЛЕНИЕ", "#fbbf24", msg.text || "");
         } else if (msg.type === "player_join" && msg.player && msg.player.id !== coop.id) {
           coop.remotes.set(msg.player.id, msg.player);
           updateCoopHUD();
