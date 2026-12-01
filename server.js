@@ -455,6 +455,9 @@ function executeModCommand(actorNick, actorRole, rawText) {
       }
       value = item === "ammo" ? Math.min(999, Math.floor(rawVal)) : Math.min(100, Math.floor(rawVal));
     }
+    if (item === "hp") {
+      target.entry.data.hp = Math.min(target.entry.data.maxHp, target.entry.data.hp + value);
+    }
     sendTo(target.entry.ws, { type: "admin_give", item, value });
     db.addAuditLog(actorNick, "give", target.entry.data.name, `${item}:${value}`);
     return { ok: true, message: `Выдано ${item} (${value}) игроку ${target.entry.data.name}.` };
@@ -932,8 +935,10 @@ wss.on("connection", (ws, req) => {
         if (Number.isFinite(msg.attackTimer)) d.attackTimer = clamp(msg.attackTimer, 0, 10);
         d.weapon = msg.weapon === "pm" || msg.weapon === "ak" || msg.weapon === "hammer" ? msg.weapon : null;
         if (Number.isFinite(msg.hp)) {
+          const dtSec = Math.max(0.05, (now - (entry.meta.lastHpAt || now)) / 1000);
+          entry.meta.lastHpAt = now;
           const nextHp = clamp(msg.hp, 0, d.maxHp);
-          if (nextHp <= d.hp + 5) d.hp = nextHp;
+          if (nextHp <= d.hp + dtSec * 10) d.hp = nextHp;
         }
       } else if (msg.type === "enemy_hit") {
         if (now - entry.meta.lastHitAt < 60) return;
@@ -942,7 +947,7 @@ wss.on("connection", (ws, req) => {
         if (!allowedTargets.has(msg.targetType)) return;
         const BASE_DMG = { pm: 14, ak: 24, hammer: 22, fists: 10 };
         const MAX_TIER_DMG_MUL = 1.25;
-        const MAX_CRIT_MUL = 2.0;
+        const MAX_CRIT_MUL = 1.6;
         const baseDmg = BASE_DMG[entry.data.weapon] || BASE_DMG.fists;
         const maxDmg = Math.ceil(baseDmg * MAX_TIER_DMG_MUL * MAX_CRIT_MUL);
         broadcastZoneAuthed(
