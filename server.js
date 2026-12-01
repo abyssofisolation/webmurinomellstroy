@@ -76,7 +76,10 @@ app.post("/api/admin/login", (req, res) => {
   if (!result.ok || !hasRole(result.account.role, "moderator")) {
     return res.status(403).json({ error: "Неверные данные или недостаточно прав" });
   }
-  if (result.account.admin_password_hash && !db.verifyAdminPassword(result.account.id, adminPassword)) {
+  if (!result.account.admin_password_hash) {
+    return res.status(403).json({ error: "Сначала задайте админ-пароль в игре: /setapanel <пароль>" });
+  }
+  if (!db.verifyAdminPassword(result.account.id, adminPassword)) {
     return res.status(403).json({ error: "Неверный админ-пароль" });
   }
   const token = db.createSessionToken(result.account.id);
