@@ -519,6 +519,17 @@ function executeModCommand(actorNick, actorRole, rawText) {
     return { ok: true, message: `Наблюдение за ${target.entry.data.name} (зона ${target.entry.data.zoneId}).` };
   }
 
+  if (cmd === "/spawn_enemy" || cmd === "/clear_enemies") {
+    if (!hasRole(actorRole, "admin")) return { ok: false, message: "Недостаточно прав." };
+    const actor = findOnlineByNick(actorNick);
+    if (!actor) return { ok: false, message: "Вы должны быть в игре." };
+    const action = cmd === "/spawn_enemy" ? "spawn" : "clear";
+    const enemyType = parts[1] || "guy";
+    broadcastZoneAuthed(actor.entry.data.zoneId, { type: "admin_world_cmd", action, enemyType });
+    db.addAuditLog(actorNick, cmd.slice(1), actor.entry.data.zoneId, enemyType);
+    return { ok: true, message: action === "spawn" ? `Заспавнен враг (${enemyType}) в зоне ${actor.entry.data.zoneId}.` : `Враги в зоне ${actor.entry.data.zoneId} очищены.` };
+  }
+
   return { ok: false, message: "Неизвестная команда. Введите /help" };
 }
 
@@ -788,6 +799,27 @@ wss.on("connection", (ws, req) => {
             return;
           }
 
+          if (cmd === "/report") {
+            if (!entry.meta.authenticated) {
+              sendSystem(ws, "Сначала войдите: /login <пароль>", "#fb7185");
+              return;
+            }
+            const text = parts.slice(1).join(" ").trim().slice(0, 120);
+            if (!text) {
+              sendSystem(ws, "Использование: /report <текст жалобы>", "#fbbf24");
+              return;
+            }
+            reports.push({ id: reports.length + 1, fromNick: entry.data.name, text, createdAt: Date.now() });
+            if (reports.length > 50) reports.shift();
+            for (const [, e] of players.entries()) {
+              if (e.meta.authenticated && hasRole(e.meta.role, "moderator")) {
+                sendSystem(e.ws, `[РЕПОРТ от ${entry.data.name}]: ${text}`, "#fbbf24");
+              }
+            }
+            sendSystem(ws, "Репорт отправлен администрации.", "#a3e635");
+            return;
+          }
+
           if (cmd === "/setapanel") {
             if (!entry.meta.authenticated || !hasRole(entry.meta.role, "moderator")) {
               sendSystem(ws, "Недостаточно прав.", "#fb7185");
@@ -871,7 +903,13 @@ wss.on("connection", (ws, req) => {
           for (const [pid, e] of players.entries()) {
             if (e.meta.authenticated) online.push({ id: pid, nick: e.data.name, role: e.meta.role, zoneId: e.data.zoneId });
           }
-          sendTo(ws, { type: "apanel_ok", online });
+          sendTo(ws, {
+            type: "apanel_ok",
+            online,
+            reports: reports.slice(-20),
+            bans: db.listActiveBans(),
+            audit: db.getRecentAuditLogs(20),
+          });
         } else {
           let maxFails = 0;
           for (const k of [ipKey, accKey]) {
@@ -907,7 +945,15 @@ wss.on("connection", (ws, req) => {
         for (const [pid, e] of players.entries()) {
           if (e.meta.authenticated) online.push({ id: pid, nick: e.data.name, role: e.meta.role, zoneId: e.data.zoneId });
         }
-        sendTo(ws, { type: "apanel_result", message: res.message, ok: res.ok, online });
+        sendTo(ws, {
+          type: "apanel_result",
+          message: res.message,
+          ok: res.ok,
+          online,
+          reports: reports.slice(-20),
+          bans: db.listActiveBans(),
+          audit: db.getRecentAuditLogs(20),
+        });
         return;
       }
 

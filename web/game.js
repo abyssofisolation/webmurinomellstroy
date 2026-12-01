@@ -5194,7 +5194,8 @@
     }
   }
 
-  function openApanelModal(authed, online) {
+  function openApanelModal(authed, dataOrOnline) {
+    const data = Array.isArray(dataOrOnline) ? { online: dataOrOnline } : (dataOrOnline || {});
     let modal = document.getElementById("apanel-modal");
     if (!modal) {
       modal = document.createElement("div");
@@ -5215,32 +5216,52 @@
         </div>`;
       document.getElementById("apanel-close").onclick = () => modal.remove();
       document.getElementById("apanel-login").onclick = () => {
-        const pw = document.getElementById("apanel-pass").value;
-        coopSend({ type: "apanel_auth", password: pw });
+        coopSend({ type: "apanel_auth", password: document.getElementById("apanel-pass").value });
       };
     } else {
       modal.innerHTML = `
-        <div style="background:#1e293b;border:1px solid #334155;border-radius:10px;padding:20px;width:520px;max-width:95vw;max-height:85vh;overflow:auto;">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <div style="background:#1e293b;border:1px solid #334155;border-radius:10px;padding:18px;width:620px;max-width:95vw;max-height:85vh;overflow:auto;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
             <h3 style="margin:0;">🛡️ Панель администратора (/apanel)</h3>
             <button id="apanel-close" style="padding:6px 10px;border:none;border-radius:6px;background:#fb7185;color:#0f172a;font-weight:700;cursor:pointer;">✕</button>
+          </div>
+          <div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;">
+            <button class="ap-tab" data-tab="players" style="padding:5px 10px;border:none;border-radius:5px;background:#38bdf8;color:#0f172a;font-weight:700;cursor:pointer;">Игроки</button>
+            <button class="ap-tab" data-tab="reports" style="padding:5px 10px;border:none;border-radius:5px;background:#334155;color:#fff;cursor:pointer;">Репорты</button>
+            <button class="ap-tab" data-tab="bans" style="padding:5px 10px;border:none;border-radius:5px;background:#334155;color:#fff;cursor:pointer;">Баны</button>
+            <button class="ap-tab" data-tab="audit" style="padding:5px 10px;border:none;border-radius:5px;background:#334155;color:#fff;cursor:pointer;">Аудит</button>
+            <button class="ap-tab" data-tab="world" style="padding:5px 10px;border:none;border-radius:5px;background:#334155;color:#fff;cursor:pointer;">Мир</button>
           </div>
           <div style="display:flex;gap:6px;margin-bottom:8px;">
             <input id="apanel-cmd-inp" placeholder="/say Привет! или /kick Ник" style="flex:1;padding:8px;border-radius:6px;border:1px solid #334155;background:#0f172a;color:#fff;" />
             <button id="apanel-cmd-send" style="padding:8px 12px;border:none;border-radius:6px;background:#a3e635;color:#0f172a;font-weight:700;cursor:pointer;">OK</button>
           </div>
           <div id="apanel-out" style="font-family:monospace;font-size:12px;color:#a3e635;min-height:18px;margin-bottom:10px;"></div>
-          <div id="apanel-players"></div>
+          <div id="apanel-players" class="ap-pane"></div>
+          <div id="apanel-reports" class="ap-pane" style="display:none;"></div>
+          <div id="apanel-bans" class="ap-pane" style="display:none;"></div>
+          <div id="apanel-audit" class="ap-pane" style="display:none;"></div>
+          <div id="apanel-world" class="ap-pane" style="display:none;">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+              <button id="ap-spawn-guy" style="padding:6px 10px;border:none;border-radius:6px;background:#38bdf8;color:#0f172a;font-weight:700;cursor:pointer;">Заспавнить врага</button>
+              <button id="ap-clear-enemies" style="padding:6px 10px;border:none;border-radius:6px;background:#fb7185;color:#0f172a;font-weight:700;cursor:pointer;">Очистить врагов в зоне</button>
+            </div>
+          </div>
         </div>`;
       document.getElementById("apanel-close").onclick = () => modal.remove();
       document.getElementById("apanel-cmd-send").onclick = () => {
         const inp = document.getElementById("apanel-cmd-inp");
-        if (inp.value.trim()) {
-          coopSend({ type: "apanel_cmd", command: inp.value.trim() });
-          inp.value = "";
-        }
+        if (inp.value.trim()) { coopSend({ type: "apanel_cmd", command: inp.value.trim() }); inp.value = ""; }
       };
-      renderApanelPlayers(online);
+      document.getElementById("ap-spawn-guy").onclick = () => coopSend({ type: "apanel_cmd", command: "/spawn_enemy guy" });
+      document.getElementById("ap-clear-enemies").onclick = () => coopSend({ type: "apanel_cmd", command: "/clear_enemies" });
+      modal.querySelectorAll(".ap-tab").forEach((btn) => {
+        btn.onclick = () => {
+          modal.querySelectorAll(".ap-pane").forEach((p) => (p.style.display = "none"));
+          document.getElementById("apanel-" + btn.dataset.tab).style.display = "block";
+        };
+      });
+      renderApanelPlayers(data.online || []);
     }
   }
 
