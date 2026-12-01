@@ -45,6 +45,8 @@ const AUTH_TIMEOUT_MS = (Number(process.env.AUTH_TIMEOUT_SEC) || 60) * 1000;
 const MAX_LOGIN_ATTEMPTS = Number(process.env.MAX_LOGIN_ATTEMPTS) || 5;
 const LOGIN_BLOCK_MS = (Number(process.env.LOGIN_BLOCK_SEC) || 120) * 1000;
 const MAX_ACCOUNTS_PER_IP = Number(process.env.MAX_ACCOUNTS_PER_IP) || 3;
+const REG_COOLDOWN_MS = (Number(process.env.REG_COOLDOWN_SEC) ?? 30) * 1000;
+const lastRegByIp = new Map();
 
 const app = express();
 app.use(express.json({ limit: "16kb" }));
@@ -664,8 +666,14 @@ wss.on("connection", (ws, req) => {
               sendSystem(ws, "Пароли не совпадают.", "#fb7185");
               return;
             }
+            const lastReg = lastRegByIp.get(entry.meta.ip) || 0;
+            if (REG_COOLDOWN_MS > 0 && now - lastReg < REG_COOLDOWN_MS) {
+              const sec = Math.ceil((REG_COOLDOWN_MS - (now - lastReg)) / 1000);
+              sendSystem(ws, `Подождите ${sec} сек. перед следующей регистрацией.`, "#fb7185");
+              return;
+            }
             if (db.countAccountsByIp(entry.meta.ip) >= MAX_ACCOUNTS_PER_IP) {
-              sendSystem(ws, "Превышен лимит регистраций с вашего IP.", "#fb7185");
+              sendSystem(ws, "Превышен лимит регистраций с вашего IP за сутки.", "#fb7185");
               return;
             }
             const res = db.createAccount(nick, pass1, entry.meta.ip);
@@ -673,6 +681,7 @@ wss.on("connection", (ws, req) => {
               sendSystem(ws, res.error, "#fb7185");
               return;
             }
+            lastRegByIp.set(entry.meta.ip, now);
             sendSystem(ws, "Регистрация успешна! Добро пожаловать в Мурино.", "#a3e635");
             completeAuth(id, entry, res.account, true);
             return;

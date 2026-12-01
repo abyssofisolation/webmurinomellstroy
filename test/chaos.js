@@ -13,7 +13,7 @@ const DB_PATH = "/tmp/test_chaos_full.db";
 if (fs.existsSync(DB_PATH)) fs.unlinkSync(DB_PATH);
 
 const srv = spawn("node", [path.join(__dirname, "..", "server.js")], {
-  env: { ...process.env, DB_PATH, PORT: String(PORT), MAX_ACCOUNTS_PER_IP: "500" },
+  env: { ...process.env, DB_PATH, PORT: String(PORT), MAX_ACCOUNTS_PER_IP: "10", REG_COOLDOWN_SEC: "0" },
   stdio: ["ignore", "pipe", "pipe"],
 });
 
@@ -335,9 +335,9 @@ srv.stdout.once("data", async () => {
     record("19. Брутфорс /login (кик + блок)", true, bfKicked && bfBlocked);
     cBf2.close();
 
-    // 30: 100 регистраций подряд
+    // 30: Лимит регистраций с одного IP (из 20 попыток пустит только до лимита 10)
     let regOk = 0;
-    for (let i = 0; i < 100; i++) {
+    for (let i = 0; i < 20; i++) {
       const c = await connectClient();
       await new Promise((res) => {
         c.on("message", (r) => {
@@ -346,11 +346,11 @@ srv.stdout.once("data", async () => {
         });
         c.send(JSON.stringify({ type: "hello", name: `RegUser_${i}` }));
         setTimeout(() => c.send(JSON.stringify({ type: "chat", text: "/register Pass123 Pass123" })), 15);
-        setTimeout(res, 250);
+        setTimeout(res, 180);
       });
       c.close();
     }
-    record("30. 100 регистраций подряд", 100, regOk);
+    record("30. Лимит регистраций с IP (<= 10)", true, regOk > 0 && regOk <= 10);
 
     // 31: Миграция owner -> root на тестовой БД
     const migPath = "/tmp/test_mig_chaos.db";

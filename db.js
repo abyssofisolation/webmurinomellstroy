@@ -210,9 +210,10 @@ function savePlayerStats(accountId, stats) {
   db.prepare("UPDATE accounts SET stats_json = ? WHERE id = ?").run(JSON.stringify(stats || {}), accountId);
 }
 
-function countAccountsByIp(ip) {
+function countAccountsByIp(ip, windowMs = 24 * 60 * 60 * 1000) {
   if (!ip) return 0;
-  const row = db.prepare("SELECT COUNT(*) as cnt FROM accounts WHERE last_ip = ?").get(ip);
+  const since = Date.now() - windowMs;
+  const row = db.prepare("SELECT COUNT(*) as cnt FROM accounts WHERE last_ip = ? AND created_at > ?").get(ip, since);
   return row ? row.cnt : 0;
 }
 
