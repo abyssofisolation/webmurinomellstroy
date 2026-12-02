@@ -5837,11 +5837,13 @@
     state.puddleSlowTimer = 0;
     state.drinkBuffTimer = 0;
     state.nauseaTimer = 0;
-    state.bullets = [];
+    state.bullets = zoneNet.online() ? state.bullets.filter((b) => !b.fromPlayer) : [];
     state.popups = [];
-    state.mangoPuddles = [];
-    state.bossGrenades = [];
-    state.bossLaser = null;
+    if (!zoneNet.online()) {
+      state.mangoPuddles = [];
+      state.bossGrenades = [];
+      state.bossLaser = null;
+    }
     state.myt.arturPending = false;
     state.myt.arturGreeted = false;
     state.myt.arturTimer = 0;
@@ -5851,7 +5853,7 @@
     if (mytArturBar) mytArturBar.classList.add("hidden");
     gameoverOverlay.classList.add("hidden");
     updateHpHUD();
-    spawnZoneDog(state.zoneId);
+    if (!zoneNet.online()) spawnZoneDog(state.zoneId);
     syncMurinoTheme();
     syncQuickHotbarHUD();
     syncChistolovHUD();
