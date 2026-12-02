@@ -13391,7 +13391,16 @@
     const primitiveTest = (obj) => Object.fromEntries(Object.entries(obj || {}).filter(([, v]) => v == null || ["string", "number", "boolean"].includes(typeof v)));
     window.__test = Object.freeze({
       snapshot() {
-        const world = zoneNet.snapshot();
+        const zone = ZONES[state.zoneId];
+        // Observing the client must not allocate IDs or advance enemy lives.
+        const entities = zone.guys.filter((e) => !e.personal).map((e) => ({ ...primitiveTest(e), kind: "guy" }));
+        for (const bench of zone.benches) for (const e of bench.occupants) {
+          entities.push({ ...primitiveTest(e), kind: "babka", ...getBabkaPos(e, bench) });
+        }
+        if (state.dog) entities.push({ ...primitiveTest(state.dog), kind: "dog" });
+        if (state.litBoss) entities.push({ ...primitiveTest(state.litBoss), kind: "boss" });
+        for (const e of state.bratvaSummons) entities.push({ ...primitiveTest(e), kind: "bratva", hp: 1 });
+        const world = { entities };
         return JSON.parse(JSON.stringify({
           self: { ...primitiveTest(state.player), id: coop.id, dead: state.dead },
           players: [...coop.remotes.values()].map(primitiveTest),
