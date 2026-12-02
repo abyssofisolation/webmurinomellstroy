@@ -57,6 +57,14 @@ function postJson(p, body, token) {
 }
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+async function waitFor(predicate, label, timeout = 10000) {
+  const deadline = Date.now() + timeout;
+  while (Date.now() < deadline) {
+    if (predicate()) return;
+    await wait(25);
+  }
+  throw new Error(`Timed out waiting for ${label}`);
+}
 
 srv.stdout.once("data", async () => {
   const memStartMB = Math.round(process.memoryUsage().rss / 1024 / 1024);
@@ -210,7 +218,7 @@ srv.stdout.once("data", async () => {
     c1Dup.send(JSON.stringify({ type: "hello", name: "PlayerA" }));
     await wait(60);
     c1Dup.send(JSON.stringify({ type: "chat", text: "/login SecretPass99" }));
-    await wait(150);
+    await waitFor(() => c1Kicked, "previous session kicked");
     record("18. Повторный вход (кик старой сессии)", true, c1Kicked);
     c1Dup.close();
     c2.close();
@@ -226,7 +234,12 @@ srv.stdout.once("data", async () => {
     modC.send(JSON.stringify({ type: "chat", text: "/register ModPass1 ModPass1" }));
     admC.send(JSON.stringify({ type: "chat", text: "/register AdmPass1 AdmPass1" }));
     rootC.send(JSON.stringify({ type: "chat", text: "/register RootPass1 RootPass1" }));
-    await wait(250);
+    // bcrypt runs synchronously on the server; wait for all three accounts,
+    // rather than guessing how long registration takes under browser load.
+    const registrationDb = new Database(DB_PATH);
+    try {
+      await waitFor(() => registrationDb.prepare("SELECT COUNT(*) AS n FROM accounts WHERE nick_lower IN ('moduser','admuser','rootuser')").get().n === 3, "role test registrations");
+    } finally { registrationDb.close(); }
 
     // Назначаем роли напрямую в тестовой БД
     const testDb = new Database(DB_PATH);
@@ -254,14 +267,14 @@ srv.stdout.once("data", async () => {
     mod2.send(JSON.stringify({ type: "chat", text: "/login ModPass1" }));
     adm2.send(JSON.stringify({ type: "chat", text: "/login AdmPass1" }));
     root2.send(JSON.stringify({ type: "chat", text: "/login RootPass1" }));
-    await wait(200);
+    await waitFor(() => [msgsMod, msgsAdm, msgsRoot].every((messages) => messages.some((m) => m.type === "auth_ok")), "all role logins");
 
     // 20-23: Иерархия ролей (moderator -> admin/root, admin -> root, root -> root)
     mod2.send(JSON.stringify({ type: "chat", text: "/kick AdmUser" }));
     mod2.send(JSON.stringify({ type: "chat", text: "/ban RootUser" }));
     adm2.send(JSON.stringify({ type: "chat", text: "/mute RootUser 5" }));
     root2.send(JSON.stringify({ type: "chat", text: "/kick RootUser" }));
-    await wait(150);
+    await waitFor(() => [msgsMod, msgsAdm, msgsRoot].every((messages) => messages.some((m) => m.text && m.text.includes("Недостаточно прав"))), "hierarchy responses");
     record("20. Иерархия: moderator -> kick admin", true, msgsMod.some((m) => m.text && m.text.includes("Недостаточно прав")));
     record("21. Иерархия: moderator -> ban root", true, msgsMod.some((m) => m.text && m.text.includes("Недостаточно прав")));
     record("22. Иерархия: admin -> mute root", true, msgsAdm.some((m) => m.text && m.text.includes("Недостаточно прав")));
@@ -269,14 +282,14 @@ srv.stdout.once("data", async () => {
 
     // 24: /setrole <ник> owner отклоняется
     root2.send(JSON.stringify({ type: "chat", text: "/setrole ModUser owner" }));
-    await wait(100);
+    await waitFor(() => msgsRoot.some((m) => m.text && m.text.includes("Использование: /setrole")), "invalid role response");
     record("24. /setrole <ник> owner отклонён", true, msgsRoot.some((m) => m.text && m.text.includes("Использование: /setrole")));
 
     // 25-27: /give и /tp с NaN, -5, 1e9, несуществующим ником
     adm2.send(JSON.stringify({ type: "chat", text: "/give ModUser hp NaN" }));
     adm2.send(JSON.stringify({ type: "chat", text: "/give ModUser ammo -5" }));
     adm2.send(JSON.stringify({ type: "chat", text: "/tp NoSuchPlayer99" }));
-    await wait(120);
+    await waitFor(() => msgsAdm.filter((m) => m.text && m.text.includes("положительным числом")).length >= 2 && msgsAdm.some((m) => m.text && m.text.includes("не найден")), "invalid give and tp responses");
     record("25. /give с NaN отклонён", true, msgsAdm.some((m) => m.text && m.text.includes("положительным числом")));
     record("26. /give с -5 отклонён", true, msgsAdm.some((m) => m.text && m.text.includes("положительным числом")));
     record("27. /tp с несуществующим ником отклонён", true, msgsAdm.some((m) => m.text && m.text.includes("не найден")));
@@ -287,7 +300,7 @@ srv.stdout.once("data", async () => {
 
     // 29: Брутфорс /apanel (кик + блок после реконнекта)
     root2.send(JSON.stringify({ type: "chat", text: "/setapanel RootSec99" }));
-    await wait(100);
+    await waitFor(() => msgsRoot.some((m) => m.text && m.text.includes("Админ-пароль установлен")), "admin password setup");
     let rootKicked = false;
     root2.on("close", () => { rootKicked = true; });
     for (let i = 0; i < 3; i++) {
