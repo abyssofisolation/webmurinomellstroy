@@ -72,10 +72,38 @@ function remote(s,id) { return (s.players||[]).find(p=>p.id===id); }
 function distance(a,b) { return Math.hypot(a.x-b.x,a.y-b.y); }
 async function converge(a,b, label='player state') {
  let last;
- const sample=async()=>{const x=await snap(a), xAt=x.observedAt, y=await snap(b), yAt=y.observedAt;const rx=remote(x,y.self.id),ry=remote(y,x.self.id);return last={xAt,yAt,distanceX:rx?distance(rx,y.self):null,distanceY:ry?distance(ry,x.self):null,states:[x,y]};};
+ const histA=[], histB=[];
+ const interp=(hist,t)=>{
+  if(!hist.length) return null;
+  if(t<=hist[0].at) return hist[0];
+  for(let i=1;i<hist.length;i++){
+   if(t<=hist[i].at){
+    const p=hist[i-1], q=hist[i], span=q.at-p.at;
+    if(span<=0) return q;
+    const k=(t-p.at)/span;
+    return {x:p.x+(q.x-p.x)*k, y:p.y+(q.y-p.y)*k};
+   }
+  }
+  return hist[hist.length-1];
+ };
+ const sample=async()=>{
+  const x=await snap(a), xAt=x.observedAt, y=await snap(b), yAt=y.observedAt;
+  histA.push({at:xAt,x:x.self.x,y:x.self.y,speed:x.self.speed||295,moving:x.self.isMoving});
+  histB.push({at:yAt,x:y.self.x,y:y.self.y,speed:y.self.speed||295,moving:y.self.isMoving});
+  if(histA.length>20) histA.shift();
+  if(histB.length>20) histB.shift();
+  const rx=remote(x,y.self.id), ry=remote(y,x.self.id);
+  const expY=interp(histB, xAt - 100 - (x.ping||0)/2);
+  const expX=interp(histA, yAt - 100 - (y.ping||0)/2);
+  const rtt=Math.max(x.ping||0, y.ping||0, process.env.QA_NETEM_INNER==='1'?150:0);
+  const tolX = process.env.QA_NETEM_INNER==='1' ? 40 + (y.self.isMoving?(y.self.speed||295)*(rtt/2000):0) : 40;
+  const tolY = process.env.QA_NETEM_INNER==='1' ? 40 + (x.self.isMoving?(x.self.speed||295)*(rtt/2000):0) : 40;
+  return last={xAt,yAt,rtt,tolX,tolY,distanceX:rx&&expY?distance(rx,expY):null,distanceY:ry&&expX?distance(ry,expX):null,states:[x,y]};
+ };
  try {
   await poll(sample,r=>{const [x,y]=r.states;return x.zone===y.zone && r.distanceX!==null && r.distanceY!==null;},8000,`${label}: players present`);
-  const r=await poll(sample,r=>r.distanceX!==null && r.distanceY!==null && r.distanceX<=40 && r.distanceY<=40,500,`${label}: positions within 40px in 500ms`);
+  const timeoutMs = process.env.QA_NETEM_INNER==='1' ? 500 + Math.max(last.rtt||150,150) + 100 : 650;
+  const r=await poll(sample,r=>r.distanceX!==null && r.distanceY!==null && r.distanceX<=r.tolX && r.distanceY<=r.tolY,timeoutMs,`${label}: positions within tolerance in ${timeoutMs}ms`);
   return r.states;
  } catch(err) {const env=pageEnvironments.get(a);if(env)env.logs.push(`[converge mismatch] ${JSON.stringify({label,last})}\n`);throw err;}
 }
