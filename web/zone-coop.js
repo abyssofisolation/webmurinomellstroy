@@ -56,7 +56,7 @@ window.createZoneCoop = function ({ state, zones, coop, send, getBabkaPos, spawn
   function transmit() {
     if (!online() || !isHost() || !state.started || coop.spectating) return;
     const raw = JSON.stringify(snapshot());
-    const chunks = raw.match(/[\s\S]{1,850}/g) || [];
+    const chunks = raw.match(/[\s\S]{1,1800}/g) || [];
     if (chunks.length > 80) return;
     const seq = ++net.seq;
     chunks.forEach((chunk, index) => send({ type: "zone_frame", epoch: net.epoch, seq, index, total: chunks.length, chunk }));
