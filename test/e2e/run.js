@@ -41,7 +41,7 @@ async function createEnv(id) {
  const proc=spawn(process.execPath,['server.js'],{cwd:root,env:{...process.env,HOST:'127.0.0.1',PORT:String(p),DB_PATH:path.join(dir,'qa.db'),TEST_MODE:'1',MAX_ACCOUNTS_PER_IP:'20',REG_COOLDOWN_SEC:'0'},stdio:['ignore','pipe','pipe']});
  proc.stdout.on('data',d=>logs.push(`[stdout] ${d}`)); proc.stderr.on('data',d=>logs.push(`[stderr] ${d}`));
  const env={id,p,dir,proc,logs,pages:[], contexts:[], errors:[]};
- try { await ready(p,proc); env.browser=await chromium.launch({headless:true}); return env; } catch(e) { await close(env); throw e; }
+ try { await ready(p,proc); env.browser=await chromium.launch({headless:true,args:['--disable-dev-shm-usage']}); return env; } catch(e) { await close(env); throw e; }
 }
 async function close(e) { if(e.browser) await e.browser.close().catch(()=>{}); if(e.proc && e.proc.exitCode===null) { e.proc.kill('SIGTERM'); await Promise.race([new Promise(r=>e.proc.once('exit',r)),wait(3000)]); if(e.proc.exitCode===null) e.proc.kill('SIGKILL'); } fs.rmSync(e.dir,{recursive:true,force:true}); }
 const pageEnvironments = new WeakMap();
