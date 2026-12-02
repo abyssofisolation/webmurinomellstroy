@@ -48,7 +48,16 @@ const MAX_ACCOUNTS_PER_IP = Number(process.env.MAX_ACCOUNTS_PER_IP) || 3;
 const REG_COOLDOWN_MS = (Number(process.env.REG_COOLDOWN_SEC) ?? 30) * 1000;
 const lastRegByIp = new Map();
 
+const qaTick = process.env.TEST_MODE === "1" ? { count: 0, lastMs: 0, maxMs: 0, totalMs: 0 } : null;
 const app = express();
+if (qaTick) {
+  app.get("/__test/metrics", (_req, res) => {
+    res.set("Cache-Control", "no-store").json({ memory: process.memoryUsage(), tick: {
+      count: qaTick.count, lastMs: qaTick.lastMs, maxMs: qaTick.maxMs,
+      meanMs: qaTick.count ? qaTick.totalMs / qaTick.count : 0,
+    } });
+  });
+}
 app.use(express.json({ limit: "16kb" }));
 // The harness is opt-in on the server; URL parameters alone never enable it.
 app.get("/test-mode.js", (_req, res) => {
@@ -1205,6 +1214,7 @@ const heartbeatInterval = setInterval(() => {
 
 // Рассылка состояния мира (20 Hz) только авторизованным игрокам в той же зоне
 setInterval(() => {
+  const qaStart = qaTick ? performance.now() : 0;
   coopWorld.reconcile();
   const byZone = new Map();
   for (const entry of players.values()) {
@@ -1218,6 +1228,12 @@ setInterval(() => {
     const zoneId = coopWorld.viewZone(entry);
     const list = byZone.get(zoneId) || [];
     entry.ws.send(JSON.stringify({ type: "world", zoneId, serverTime: Date.now(), players: list }));
+  }
+  if (qaTick) {
+    qaTick.lastMs = performance.now() - qaStart;
+    qaTick.count++;
+    qaTick.totalMs += qaTick.lastMs;
+    qaTick.maxMs = Math.max(qaTick.maxMs, qaTick.lastMs);
   }
 }, 50);
 
