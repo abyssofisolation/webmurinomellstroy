@@ -348,22 +348,36 @@ srv.stdout.once("data", async () => {
     record("19. Брутфорс /login (кик + блок)", true, bfKicked && bfBlocked);
     cBf2.close();
 
-    // 30: Лимит регистраций с одного IP (из 20 попыток пустит только до лимита 10)
-    let regOk = 0;
-    for (let i = 0; i < 20; i++) {
-      const c = await connectClient();
+    // 30: Лимит регистраций MAX_ACCOUNTS_PER_IP=3 (4-я регистрация отклонена)
+    const regDbPath = "/tmp/test_chaos_reglimit.db";
+    if (fs.existsSync(regDbPath)) fs.unlinkSync(regDbPath);
+    const regSrv = spawn("node", [path.join(__dirname, "..", "server.js")], {
+      env: { ...process.env, DB_PATH: regDbPath, PORT: "8776", MAX_ACCOUNTS_PER_IP: "3", REG_COOLDOWN_SEC: "0" },
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    await new Promise((res) => regSrv.stdout.once("data", res));
+    let regOk = 0, fourthRejected = false;
+    for (let i = 1; i <= 4; i++) {
+      const c = new WebSocket("ws://127.0.0.1:8776");
+      await new Promise((res) => c.once("open", res));
       await new Promise((res) => {
         c.on("message", (r) => {
           const m = JSON.parse(r.toString());
           if (m.type === "auth_ok") { regOk++; res(); }
+          if (i === 4 && m.type === "system_msg" && m.text.includes("Превышен лимит регистраций")) {
+            fourthRejected = true;
+            res();
+          }
         });
-        c.send(JSON.stringify({ type: "hello", name: `RegUser_${i}` }));
-        setTimeout(() => c.send(JSON.stringify({ type: "chat", text: "/register Pass123 Pass123" })), 15);
-        setTimeout(res, 180);
+        c.send(JSON.stringify({ type: "hello", name: `LimUser_${i}` }));
+        setTimeout(() => c.send(JSON.stringify({ type: "chat", text: "/register Pass123 Pass123" })), 20);
+        setTimeout(res, 250);
       });
       c.close();
     }
-    record("30. Лимит регистраций с IP (<= 10)", true, regOk > 0 && regOk <= 10);
+    regSrv.kill();
+    if (fs.existsSync(regDbPath)) fs.unlinkSync(regDbPath);
+    record("30. Лимит регистраций (MAX_ACCOUNTS_PER_IP=3, 4-я отклонена)", true, regOk === 3 && fourthRejected);
 
     // 31: Миграция owner -> root на тестовой БД
     const migPath = "/tmp/test_mig_chaos.db";
