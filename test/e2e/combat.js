@@ -173,11 +173,11 @@ module.exports = async function runCombat(id, e, h) {
     await gotoZone('lit_arena');
     const boss = await poll(pair,ss=>ss.every(s=>s.enemies.some(x=>x.type==='boss' && x.alive)) && ss[0].enemies.find(x=>x.type==='boss').id===ss[1].enemies.find(x=>x.type==='boss').id,12000,'shared boss');
     const hBoss=boss[0].enemies.find(x=>x.type==='boss'), gBoss=boss[1].enemies.find(x=>x.type==='boss');
-    check(hBoss.hp===gBoss.hp && Math.hypot(hBoss.x-gBoss.x,hBoss.y-gBoss.y)<=40,'boss HP or position mismatch');
+    check(hBoss.hp===gBoss.hp && hBoss.stage===gBoss.stage && Math.hypot(hBoss.x-gBoss.x,hBoss.y-gBoss.y)<=40,'boss HP, stage, or position mismatch');
     await host.evaluate(b => {const t=window.__test;t.fixture({self:{x:b.x-75,y:b.y,hp:10000,attackCooldown:0},boss:{stage:'fight',hp:100,koTimer:0,attackCooldown:100}});t.weapon(null);t.aim(b.x,b.y-60);},hBoss);
-    await poll(pair,ss=>ss.every(s=>s.enemies.find(x=>x.type==='boss')?.hp===100),5000,'boss fixture');
+    await poll(pair,ss=>ss.every(s=>s.enemies.find(x=>x.type==='boss')?.hp===100 && s.enemies.find(x=>x.type==='boss')?.stage==='fight'),5000,'boss fixture');
     await host.evaluate(()=>window.__test.shoot());
-    await poll(pair,ss=>ss.every(s=>s.enemies.find(x=>x.type==='boss')?.hp<100) && ss[0].enemies.find(x=>x.type==='boss').hp===ss[1].enemies.find(x=>x.type==='boss').hp,5000,'boss hit visible to both');
+    await poll(pair,ss=>ss.every(s=>s.enemies.find(x=>x.type==='boss')?.hp<100) && ss[0].enemies.find(x=>x.type==='boss').hp===ss[1].enemies.find(x=>x.type==='boss').hp && ss[0].enemies.find(x=>x.type==='boss').stage===ss[1].enemies.find(x=>x.type==='boss').stage,5000,'boss hit visible to both');
     await guest.evaluate(()=>{window.__test.fixture({bratvaUnlocked:true});window.__test.summon();});
     await poll(pair,ss=>{const x=ss[0].enemies.filter(v=>v.type==='bratva'),y=ss[1].enemies.filter(v=>v.type==='bratva');return x.length===3 && y.length===3 && x.every(v=>y.some(w=>w.id===v.id && Math.hypot(v.x-w.x,v.y-w.y)<=40));},8000,'three shared bratva');
     await h.wait(1500);
