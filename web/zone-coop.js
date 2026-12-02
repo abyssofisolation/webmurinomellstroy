@@ -134,6 +134,7 @@ window.createZoneCoop = function ({ state, zones, coop, send, getBabkaPos, spawn
       if (msg.zoneId !== state.zoneId) return true;
       if (net.zoneId === msg.zoneId && msg.epoch < net.epoch) return true;
       const changed = net.zoneId !== msg.zoneId || net.epoch !== msg.epoch;
+      if (!changed) return true; // Duplicate notices must not rewind a running host.
       net.zoneId = msg.zoneId; net.hostId = msg.hostId; net.epoch = msg.epoch; net.seq = 0;
       if (msg.snapshot) { net.latest = msg.snapshot; apply(msg.snapshot, isHost()); }
       else if (changed && isHost()) { state.bratvaSummons = []; spawnDog(state.zoneId); }

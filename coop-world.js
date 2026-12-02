@@ -79,7 +79,7 @@ module.exports = function createCoopWorld({ players, send, db, hasRole, logClamp
         z.seq = -1;
         z.lastAt = 0;
         z.assignedAt = now;
-        emit(z, metadata(z, true));
+        // Membership notices below deliver this epoch exactly once per viewer.
       }
       for (const [, e] of members) {
         const key = `${z.id}:${z.epoch}`;
