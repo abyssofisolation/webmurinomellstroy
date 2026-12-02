@@ -5283,7 +5283,7 @@
 
   function updateRemotePlayers(dt) {
     const serverNow = Date.now() + (coop.clockOffset || 0);
-    const renderAt = serverNow - 100;
+    const renderAt = serverNow - 50;
     for (const rp of coop.remotes.values()) {
       const samples = rp.snapshots || [];
       while (samples.length > 2 && samples[1].time <= renderAt) samples.shift();
