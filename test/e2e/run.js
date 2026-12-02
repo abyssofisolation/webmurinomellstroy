@@ -128,6 +128,12 @@ async function scenario(id,e) {
  if(id===1) return;
  if(id===2) {
   if(!await a.evaluate(()=>typeof window.__test.move==='function')) return blocked('move API unavailable');
+  for (const p of [a, b]) {
+   const s = await snap(p);
+   if (s.self.dead) { await p.evaluate(() => window.__test.respawn()); await poll(() => snap(p), x => !x.self.dead, 8000, 'respawn before move'); }
+   await p.evaluate(() => window.__test.fixture({ self: { hp: 10000, maxHp: 10000 } }));
+  }
+  [sa, sb] = await converge(a, b);
   const start=sa.self; let maxDistance=0, previous=sa.self, previousAt=Date.now();
   for(const [x,y] of [[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]]) {
    await a.evaluate(([x,y])=>window.__test.move(x,y),[x,y]);
