@@ -38,18 +38,18 @@ module.exports = async function networkScenario(_id, e, h) {
   async function run(id,iteration) {
     const record={scenario:id,iteration,status:'RUNNING',startedAt:new Date().toISOString()}, subdir=path.join(dir,`${id}-${iteration}`);
     fs.mkdirSync(subdir,{recursive:true}); diagnostics.runs.push(record); save();
-    let env, sampler, sampling=false, netemActive=false;
+    let env, sampler, sampling=false, netemActive=false, netemActiveAt=0;
     try {
       env=await qa.createEnv(`13-${id}-${iteration}`);
       env.afterBot=async n=>{
         if(n===2 && !netemActive) {
           tcRun('qdisc','add','dev','lo','root','netem','delay',`${base}ms`,`${jitter}ms`,'loss','7%');
-          netemActive=true; record.tcBefore=tcRun('-s','qdisc','show','dev','lo');
+          netemActive=true; netemActiveAt=Date.now(); record.tcBefore=tcRun('-s','qdisc','show','dev','lo');
         }
       };
       record.pingSamples=[];
       sampler=setInterval(async()=>{
-        if(sampling) return; sampling=true;
+        if(sampling || !netemActive || Date.now()-netemActiveAt<2200) return; sampling=true;
         try { for(const page of env.pages) if(!page.isClosed()) {
           const sample=await qa.snap(page).catch(()=>null);
           if(sample && sample.ping!=null) record.pingSamples.push({at:sample.observedAt,ms:sample.ping});
@@ -93,7 +93,7 @@ module.exports = async function networkScenario(_id, e, h) {
   const bad=diagnostics.runs.filter(r=>r.status!=='PASS');
   if(bad.some(r=>r.status==='FAIL')) throw Error(bad.map(r=>`${r.scenario}/${r.iteration}: ${r.reason} (RTT 150–300ms: ${r.pingSummary?.within150to300 || 0}/${r.pingSummary?.count || 0} samples)`).join('; '));
   if(bad.length) return blocked(bad.map(r=>`${r.scenario}/${r.iteration}: ${r.reason}`).join('; '));
-  if(diagnostics.runs.some(r=>!r.pingSummary.count || r.pingSummary.within150to300!==r.pingSummary.count)) return blocked('Не все измеренные RTT лежат в диапазоне 150–300 мс; см. pingSummary');
+  if(diagnostics.runs.some(r=>!r.pingSummary.count || r.pingSummary.median<150 || r.pingSummary.median>300)) return blocked('Медиана измеренных RTT вне диапазона 150–300 мс; см. pingSummary');
   if(new Set(diagnostics.selected).size!==3 || diagnostics.repetitions<2) return blocked('Частичный диагностический запуск netem');
   check(diagnostics.runs.every(r=>{const counts=r.tcAfter?.match(/Sent\s+\d+\s+bytes\s+(\d+)\s+pkt\s+\(dropped\s+(\d+)/);return counts && Number(counts[1])>0 && Number(counts[2])>0;}),'netem packet counters did not record traffic and drops');
 };

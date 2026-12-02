@@ -49,7 +49,7 @@ async function bot(e, n, options={}) {
  const context=await e.browser.newContext({viewport:{width:1280,height:720}}); e.contexts.push(context);
  const page=await context.newPage(); e.pages.push(page); pageEnvironments.set(page,e);
  if(options.setup) await options.setup(page);
- page.on('console',m=>{e.logs.push(`[browser ${n} ${m.type()}] ${m.text()}\n`); if(m.type()==='error') e.errors.push(`browser ${n}: ${m.text()}`);});
+ page.on('console',m=>{e.logs.push(`[browser ${n} ${m.type()}] ${m.text()}\n`); if(m.type()==='error' && !(e.offlinePages?.has(page) && /ERR_INTERNET_DISCONNECTED/.test(m.text()))) e.errors.push(`browser ${n}: ${m.text()}`);});
  page.on('pageerror',err=>{e.logs.push(`[browser ${n} pageerror] ${err.stack}\n`);e.errors.push(`browser ${n}: ${err.message}`);});
  await page.goto(`http://127.0.0.1:${e.p}/?bot=1&nick=QaBot${n}`,{waitUntil:'domcontentloaded'});
  await page.waitForFunction(()=>window.__test && typeof window.__test.snapshot==='function',{timeout:15000});
@@ -204,7 +204,7 @@ async function scenario(id,e) {
    const before=new Set(pre.enemies.map(x=>x.id).filter(Boolean)); check(before.size>0,'no enemies before handover');
    let cdp;
    if(mode==='close') await h.close();
-   else if(mode==='network') { await h.context().setOffline(true); await h.evaluate(()=>window.__test.disconnect()); }
+   else if(mode==='network') { (env.offlinePages ||= new Set()).add(h); await h.context().setOffline(true); await h.evaluate(()=>window.__test.disconnect()); }
    else { cdp=await h.context().newCDPSession(h); await cdp.send('Debugger.enable'); await cdp.send('Debugger.pause'); }
    try {
     const after=await poll(()=>snap(survivor),x=>x.hostId===x.self.id && x.epoch>pre.epoch,15000,`${mode} host takeover`);

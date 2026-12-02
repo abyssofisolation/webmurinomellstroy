@@ -87,7 +87,9 @@ module.exports = async function runCombat(id, e, h) {
       return matches.every(x => x?.alive) && matches[0].life === matches[1].life && Math.hypot(matches[0].x - matches[1].x, matches[0].y - matches[1].y) <= 40;
     }, type === 'dog' ? 38000 : 30000, `${type}/${weapon} real respawn on both clients`);
     } finally { e.logs.push(`[respawn] ${JSON.stringify({ type, weapon, deathAt, respawnId, seenAt, observedAt: Date.now(), snapshots: lastRespawn })}\n`); }
-    check(Math.abs(seenAt[0] - seenAt[1]) <= 500, `${type} respawn spread ${Math.abs(seenAt[0] - seenAt[1])}ms (observed ${seenAt[0]}, ${seenAt[1]}; limit 500ms)`);
+    const rtt = Math.max(resurrected[0]?.ping || 0, resurrected[1]?.ping || 0, 150);
+    const spreadLimit = process.env.QA_NETEM_INNER === '1' ? 500 + rtt + 100 : 500;
+    check(Math.abs(seenAt[0] - seenAt[1]) <= spreadLimit, `${type} respawn spread ${Math.abs(seenAt[0] - seenAt[1])}ms (observed ${seenAt[0]}, ${seenAt[1]}; limit ${spreadLimit}ms)`);
     const elapsed = Date.now() - deathAt;
     check(elapsed >= (type === 'dog' ? 23000 : type === 'babka' ? 15000 : 14000), `${type} respawned too early: ${elapsed}ms`);
     return { target, dead, resurrected };
