@@ -9,3 +9,7 @@ android/
 logs/
 *.keystore
 *.jks
+
+# Generated QA artifacts and isolated databases
+test/e2e/last-run/
+test/e2e/runs/

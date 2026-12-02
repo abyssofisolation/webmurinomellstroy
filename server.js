@@ -50,6 +50,11 @@ const lastRegByIp = new Map();
 
 const app = express();
 app.use(express.json({ limit: "16kb" }));
+// The harness is opt-in on the server; URL parameters alone never enable it.
+app.get("/test-mode.js", (_req, res) => {
+  res.set("Cache-Control", "no-store").type("application/javascript")
+    .send(`window.__TEST_MODE = ${process.env.TEST_MODE === "1"};`);
+});
 app.use(express.static(WEB_DIR, { setHeaders: (res) => res.setHeader("Cache-Control", "no-store") }));
 
 const ROLE_LEVEL = { player: 0, moderator: 1, admin: 2, root: 3 };

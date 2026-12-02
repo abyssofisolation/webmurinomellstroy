@@ -13383,6 +13383,84 @@
       `translate3d(${startLogoFloat.x.toFixed(1)}px, ${startLogoFloat.y.toFixed(1)}px, 0) rotate(${tilt.toFixed(2)}deg)`;
   }
 
+  // Test controls are local fixtures, never a new privileged wire protocol.
+  // The server must explicitly opt in before any URL can enable them.
+  if (window.__TEST_MODE === true) {
+    const primitiveTest = (obj) => Object.fromEntries(Object.entries(obj || {}).filter(([, v]) => v == null || ["string", "number", "boolean"].includes(typeof v)));
+    window.__test = Object.freeze({
+      snapshot() {
+        const world = zoneNet.snapshot();
+        return JSON.parse(JSON.stringify({
+          self: { ...primitiveTest(state.player), id: coop.id, dead: state.dead },
+          players: [...coop.remotes.values()].map(primitiveTest),
+          enemies: world.entities.map((e) => ({ ...e, id: e.netId, type: e.kind, life: e.netLife, alive: e.hp > 0 })),
+          bullets: state.bullets.map(primitiveTest),
+          items: [...state.bills.map((e) => ({ ...primitiveTest(e), type: "bill" })), ...state.weaponDrops.map(primitiveTest)],
+          zone: state.zoneId, hostId: zoneNet.net.hostId, epoch: zoneNet.net.epoch,
+          ping: coop.ping, authenticated: !!coop.authenticated, connected: coop.connected,
+          started: state.started, transition: state.transition.active,
+          rewards: zoneNet.net.rewards, zones: Object.keys(ZONES),
+          boss: state.litBoss ? primitiveTest(state.litBoss) : null,
+          counters: { enemies: world.entities.length, bullets: state.bullets.length, items: state.bills.length + state.weaponDrops.length, effects: state.popups.length + state.punchRings.length },
+        }));
+      },
+      start: startGame,
+      move(dx = 0, dy = 0) {
+        for (const code of ["KeyA", "KeyD", "KeyW", "KeyS"]) keys.delete(code);
+        if (dx < 0) keys.add("KeyA"); else if (dx > 0) keys.add("KeyD");
+        if (dy < 0) keys.add("KeyW"); else if (dy > 0) keys.add("KeyS");
+      },
+      aim(x, y) {
+        const p = state.player, angle = Math.atan2(y - (p.y - 68), x - p.x);
+        p.facingX = Math.cos(angle); p.facingY = Math.sin(angle); p.aimAngle = angle;
+      },
+      shoot: triggerAttack,
+      punch() { state.player.weapon = null; triggerAttack(); },
+      zone(name, x = 200, y = 520) {
+        if (!ZONES[name]) throw new Error("Unknown test zone");
+        startTransition({ targetZone: name, spawnX: x, spawnY: y });
+      },
+      eat: useInvItemAt,
+      respawn: retryGame,
+      chat(text) { chatInput.value = String(text); chatForm.requestSubmit(); },
+      disconnect() { coop.ws?.close(); },
+      summon: summonBratva,
+      advanceBoss: advanceBossDialog,
+      weapon(name) {
+        if (![null, "pm", "ak", "hammer"].includes(name)) throw new Error("Unknown fixture weapon");
+        state.player.weapon = name; state.player.ammo = 500;
+        state.inv.ammoAk = 500; state.inv.ammoPm = 500;
+        updateWeaponHUD();
+      },
+      // Fixture setup is explicitly separate from gameplay actions and assertions.
+      fixture(data) {
+        if (data.self) Object.assign(state.player, data.self);
+        if (data.enemy) {
+          if (!zoneNet.isHost()) throw new Error("Enemy fixtures require the zone host");
+          const world = zoneNet.snapshot();
+          const e = world.entities.find((e) => e.netId === data.enemy.id || (!data.enemy.id && e.kind === data.enemy.type));
+          if (!e) throw new Error("Missing fixture enemy");
+          const { id, type, ...fields } = data.enemy;
+          Object.assign(e, fields);
+          zoneNet.apply(world, true); zoneNet.transmit();
+        }
+        if (data.food) addInvItem(data.food);
+        if (data.bratvaUnlocked) state.bratvaOwned = true;
+        if (data.boss) {
+          if (!zoneNet.isHost() || !state.litBoss) throw new Error("Missing host boss");
+          Object.assign(state.litBoss, data.boss); zoneNet.transmit();
+        }
+        sendCoopState();
+      },
+    });
+    const botParams = new URLSearchParams(location.search);
+    if (botParams.get("bot") === "1") {
+      if (botParams.get("nick")) playerNameInput.value = botParams.get("nick").slice(0, 16);
+      serverUrlInput.value = `${location.protocol === "https:" ? "wss:" : "ws:"}//${location.host}`;
+      startGame();
+    }
+  }
+
   let lastTime = performance.now();
   function frame(now) {
     const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));

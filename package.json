@@ -5,7 +5,8 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "make-root": "node scripts/make-root.js"
+    "make-root": "node scripts/make-root.js",
+    "qa": "node test/e2e/run.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
@@ -16,5 +17,8 @@
   },
   "engines": {
     "node": ">=18.0.0"
+  },
+  "devDependencies": {
+    "playwright": "^1.65.2"
   }
 }
