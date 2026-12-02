@@ -2848,6 +2848,45 @@ html, body {
   100% { opacity: 1; transform: translateY(0) scale(1); }
 }
 
+@font-face {
+  font-family: "Material Symbols Rounded";
+  src: url("assets/material-symbols-rounded-subset.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+}
+.material-symbols-rounded {
+  font-family: "Material Symbols Rounded";
+  font-weight: normal;
+  font-style: normal;
+  font-size: 24px;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-block;
+  white-space: nowrap;
+  direction: ltr;
+  -webkit-font-feature-settings: "liga";
+  -webkit-font-smoothing: antialiased;
+}
+.start-music-select-label {
+  position: absolute;
+  top: 58px;
+  right: 18px;
+  z-index: 31;
+  color: #e2e8f0;
+  font: 12px system-ui, sans-serif;
+  background: rgba(11, 15, 23, .9);
+  border: 1px solid #475569;
+  border-radius: 8px;
+  padding: 5px 8px;
+}
+.start-music-select-label select {
+  color: inherit;
+  background: #0f172a;
+  border: 0;
+  padding: 3px;
+}
 .start-music-pill {
   position: absolute;
   top: 16px;
@@ -3249,5 +3288,3 @@ html, body {
   color: #e2e8f0;
   line-height: 1.5;
 }
-
-

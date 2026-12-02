@@ -44,11 +44,11 @@
 
       <div class="hud-right">
         <div class="hud-pill pc-hint">WASD — идти • Пробел/ЛКМ — удар • E — войти • C — инвентарь • 1–3 — слоты • Esc — пауза</div>
-        <button id="bgm-btn" class="hud-btn" type="button" title="Фоновая музыка (Вкл/Выкл)" aria-label="Фоновая музыка">🎵</button>
-        <button id="promo-btn" class="hud-btn promo-hud-btn" type="button" title="Вкладка кодов (промокоды)" aria-label="Коды">🎁</button>
-        <button id="inv-btn" class="hud-btn" type="button" title="Инвентарь (C)" aria-label="Инвентарь (C)">🎒</button>
-        <button id="chat-btn" class="hud-btn hidden" type="button" aria-label="Чат">💬</button>
-        <button id="pause-btn" class="hud-btn" type="button" aria-label="Настройки и пауза">⚙️</button>
+        <button id="bgm-btn" class="hud-btn" type="button" title="Фоновая музыка (Вкл/Выкл)" aria-label="Фоновая музыка"><span class="material-symbols-rounded" aria-hidden="true">music_note</span></button>
+        <button id="promo-btn" class="hud-btn promo-hud-btn" type="button" title="Вкладка кодов (промокоды)" aria-label="Коды"><span class="material-symbols-rounded" aria-hidden="true">redeem</span></button>
+        <button id="inv-btn" class="hud-btn" type="button" title="Инвентарь (C)" aria-label="Инвентарь (C)"><span class="material-symbols-rounded" aria-hidden="true">backpack</span></button>
+        <button id="chat-btn" class="hud-btn hidden" type="button" aria-label="Чат"><span class="material-symbols-rounded" aria-hidden="true">chat</span></button>
+        <button id="pause-btn" class="hud-btn" type="button" aria-label="Настройки и пауза"><span class="material-symbols-rounded" aria-hidden="true">settings</span></button>
       </div>
     </div>
 
@@ -105,7 +105,7 @@
     <div id="chat-box" class="chat-box hidden">
       <div id="chat-messages" class="chat-messages"></div>
       <form id="chat-form" class="chat-form hidden">
-        <input id="chat-input" type="text" maxlength="80" placeholder="Написать кентам (Enter)..." />
+        <input id="chat-input" type="text" maxlength="208" placeholder="Написать кентам (Enter)..." />
       </form>
     </div>
 
@@ -295,8 +295,8 @@
     <div id="pause-overlay" class="overlay hidden">
       <div class="overlay-card settings-card">
         <div class="pause-tabs" role="tablist">
-          <button id="tab-btn-settings" class="pause-tab active" type="button" role="tab" aria-selected="true">⚙️ НАСТРОЙКИ</button>
-          <button id="tab-btn-codes" class="pause-tab" type="button" role="tab" aria-selected="false">🎁 КОДЫ</button>
+          <button id="tab-btn-settings" class="pause-tab active" type="button" role="tab" aria-selected="true"><span class="material-symbols-rounded" aria-hidden="true">settings</span> НАСТРОЙКИ</button>
+          <button id="tab-btn-codes" class="pause-tab" type="button" role="tab" aria-selected="false"><span class="material-symbols-rounded" aria-hidden="true">redeem</span> КОДЫ</button>
         </div>
 
         <div id="tab-panel-settings">
@@ -620,8 +620,16 @@
 
       <button id="start-music-btn" class="start-music-pill" type="button" title="Включить / выключить музыку">
         <span class="start-music-dot" aria-hidden="true"></span>
-        <span id="start-music-label">🎵 Aphex Twin — Alberto Balsalm</span>
+        <span class="material-symbols-rounded" aria-hidden="true">music_note</span><span id="start-music-label">Aphex Twin — Alberto Balsalm</span>
       </button>
+      <label for="start-music-select" class="start-music-select-label">Трек
+        <select id="start-music-select" aria-label="Выбрать музыку">
+          <option value="murino">Мурино</option>
+          <option value="mytishchi">Мытищи</option>
+          <option value="priora1">Приора 1</option>
+          <option value="priora2">Приора 2</option>
+        </select>
+      </label>
 
       <div id="start-floating-logo" class="start-floating-logo" aria-label="MellstroyUniverse">
         <span class="logo-text">MellstroyUniverse</span>
@@ -644,8 +652,8 @@
         </div>
 
         <div class="start-btn-row">
-          <button id="play-btn" type="button">▶ ИГРАТЬ</button>
-          <button id="join-friend-btn" type="button">🔗 ПОДКЛЮЧИТЬСЯ</button>
+          <button id="play-btn" type="button"><span class="material-symbols-rounded" aria-hidden="true">play_arrow</span> ИГРАТЬ</button>
+          <button id="join-friend-btn" type="button"><span class="material-symbols-rounded" aria-hidden="true">link</span> ПОДКЛЮЧИТЬСЯ</button>
         </div>
 
         <div id="start-coop-status" class="start-coop-status">Готов к входу • Локация: Мурино</div>
@@ -676,6 +684,7 @@
   <script src="config.js"></script>
   <script src="audio_fx.js"></script>
   <script src="effects.js"></script>
+  <script src="zone-coop.js"></script>
   <script src="game.js"></script>
 </body>
 </html>

@@ -50,7 +50,7 @@ const lastRegByIp = new Map();
 
 const app = express();
 app.use(express.json({ limit: "16kb" }));
-app.use(express.static(WEB_DIR, { maxAge: "1h" }));
+app.use(express.static(WEB_DIR, { setHeaders: (res) => res.setHeader("Cache-Control", "no-store") }));
 
 const ROLE_LEVEL = { player: 0, moderator: 1, admin: 2, root: 3 };
 function hasRole(role, minRole) {
@@ -139,8 +139,32 @@ let nextId = 1;
 const players = new Map(); // id -> { ws, data, meta }
 const loginAttempts = new Map(); // key (ip or nick_lower) -> { count, blockedUntil }
 const apanelAttempts = new Map(); // key (ip or accId) -> { count, blockedUntil }
-const APANEL_IDLE_MS = 10 * 60 * 1000; // 10 минут простоя
-const reports = []; // { id, fromNick, text, createdAt }
+const apanelSessions = new Map(); // account ID -> session hash and expiry; no plaintext password
+const clampLogTimes = new Map(); // account ID -> last log time
+
+function logClampedValue(entry, kind, received, ceiling, now) {
+  const accountId = entry.meta.accountId;
+  if (now - (clampLogTimes.get(accountId) || 0) < 5000) return;
+  clampLogTimes.set(accountId, now);
+  setTimeout(() => {
+    if (clampLogTimes.get(accountId) === now) clampLogTimes.delete(accountId);
+  }, 5000).unref();
+  console.log(`[LIMIT] nick=${JSON.stringify(entry.data.name)} weapon=${entry.data.weapon || "fists"} type=${kind} received=${received} ceiling=${ceiling}`);
+}
+function hasPanelSession(entry) {
+  if (!entry.meta.authenticated || !hasRole(entry.meta.role, "moderator")) return false;
+  if (!ALLOW_SESSION_TOKEN) return Boolean(entry.meta.apanelAuthed && entry.meta.apanelUntil > Date.now());
+  const saved = apanelSessions.get(entry.meta.accountId);
+  const account = db.getAccountById(entry.meta.accountId);
+  if (!saved || saved.expiresAt <= Date.now() || !account?.session_token_hash || account.session_token_hash !== saved.sessionHash || !account.session_expires_at || account.session_expires_at <= Date.now()) {
+    apanelSessions.delete(entry.meta.accountId);
+    entry.meta.apanelAuthed = false;
+    return false;
+  }
+  entry.meta.apanelAuthed = true;
+  return true;
+}
+const coopWorld = require("./coop-world")({ players, send: sendTo, db, hasRole, logClamp: logClampedValue });
 
 const COLORS = [
   "#38bdf8",
@@ -315,7 +339,7 @@ function canActOnTarget(actorRole, targetNick) {
 }
 
 const TARGET_CMDS = new Set([
-  "/kick", "/warn", "/mute", "/unmute", "/ban", "/tempban", "/unban",
+  "/kick", "/warn", "/mute", "/unmute", "/ban", "/perma", "/tempban", "/unban",
   "/setrole", "/resetpassword", "/give", "/tp", "/tphere", "/spectate",
 ]);
 
@@ -386,7 +410,7 @@ function executeModCommand(actorNick, actorRole, rawText) {
     return { ok, message: ok ? `Мут снят с ${nick}.` : "Активный мут не найден." };
   }
 
-  if (cmd === "/ban" || cmd === "/tempban") {
+  if (cmd === "/ban" || cmd === "/perma" || cmd === "/tempban") {
     const isTemp = cmd === "/tempban";
     if (!hasRole(actorRole, isTemp ? "moderator" : "admin")) return { ok: false, message: "Недостаточно прав." };
     const nick = parts[1];
@@ -421,10 +445,16 @@ function executeModCommand(actorNick, actorRole, rawText) {
     }
     const res = db.setRole(nick, role, actorNick);
     if (!res.ok) return { ok: false, message: res.error };
+    if (!hasRole(role, "moderator")) apanelSessions.delete(res.account.id);
     const online = findOnlineByNick(nick);
     if (online) {
       online.entry.meta.role = role;
       online.entry.data.role = role;
+      sendTo(online.entry.ws, { type: "role_update", role });
+      if (!hasRole(role, "admin") && online.entry.meta.godMode) {
+        online.entry.meta.godMode = false;
+        sendTo(online.entry.ws, { type: "admin_god", enabled: false });
+      }
       sendSystem(online.entry.ws, `Ваша роль изменена на ${role}.`, "#38bdf8");
     }
     return { ok: true, message: `Роль ${nick} изменена на ${role}.` };
@@ -493,7 +523,8 @@ function executeModCommand(actorNick, actorRole, rawText) {
 
   if (cmd === "/reports") {
     if (!hasRole(actorRole, "moderator")) return { ok: false, message: "Недостаточно прав." };
-    const list = reports.slice(-10).map((r) => `[${r.fromNick}]: ${r.text}`);
+    const reports = db.listReports();
+    const list = reports.slice(0, 10).map((r) => `[${r.fromNick}]: ${r.text}`);
     return { ok: true, message: `Репорты (${reports.length}): ${list.join(" | ") || "пусто"}` };
   }
 
@@ -514,9 +545,25 @@ function executeModCommand(actorNick, actorRole, rawText) {
     const actor = findOnlineByNick(actorNick);
     const target = findOnlineByNick(parts[1]);
     if (!actor || !target) return { ok: false, message: "Игрок не найден онлайн." };
-    sendTo(actor.entry.ws, { type: "admin_tp", zoneId: target.entry.data.zoneId, x: target.entry.data.x, y: target.entry.data.y });
+    if (!coopWorld.spectate(actor.entry, target.pid)) return { ok: false, message: "Наблюдение недоступно для этой цели." };
     db.addAuditLog(actorNick, "spectate", target.entry.data.name, null);
     return { ok: true, message: `Наблюдение за ${target.entry.data.name} (зона ${target.entry.data.zoneId}).` };
+  }
+  if (cmd === "/unspectate") {
+    const actor = findOnlineByNick(actorNick);
+    if (!actor || !hasRole(actorRole, "moderator")) return { ok: false, message: "Недостаточно прав." };
+    coopWorld.stopSpectate(actor.entry);
+    return { ok: true, message: "Наблюдение завершено." };
+  }
+
+  if (cmd === "/god") {
+    if (!hasRole(actorRole, "admin")) return { ok: false, message: "Недостаточно прав." };
+    const actor = findOnlineByNick(actorNick);
+    if (!actor) return { ok: false, message: "Вы должны быть в игре." };
+    actor.entry.meta.godMode = !actor.entry.meta.godMode;
+    sendTo(actor.entry.ws, { type: "admin_god", enabled: actor.entry.meta.godMode });
+    db.addAuditLog(actorNick, "god", actorNick, actor.entry.meta.godMode ? "on" : "off");
+    return { ok: true, message: `Режим бессмертия ${actor.entry.meta.godMode ? "включён" : "выключен"}.` };
   }
 
   if (cmd === "/spawn_enemy" || cmd === "/clear_enemies") {
@@ -525,7 +572,10 @@ function executeModCommand(actorNick, actorRole, rawText) {
     if (!actor) return { ok: false, message: "Вы должны быть в игре." };
     const action = cmd === "/spawn_enemy" ? "spawn" : "clear";
     const enemyType = parts[1] || "guy";
-    broadcastZoneAuthed(actor.entry.data.zoneId, { type: "admin_world_cmd", action, enemyType });
+    if (action === "spawn" && enemyType !== "guy") return { ok: false, message: "Поддерживается только тип guy." };
+    const host = coopWorld.zones.get(actor.entry.data.zoneId)?.hostId;
+    if (host) sendTo(players.get(host)?.ws, { type: "admin_world_cmd", action, enemyType, x: actor.entry.data.x + 100, y: actor.entry.data.y });
+    else broadcastZoneAuthed(actor.entry.data.zoneId, { type: "admin_world_cmd", action, enemyType, x: actor.entry.data.x + 100, y: actor.entry.data.y });
     db.addAuditLog(actorNick, cmd.slice(1), actor.entry.data.zoneId, enemyType);
     return { ok: true, message: action === "spawn" ? `Заспавнен враг (${enemyType}) в зоне ${actor.entry.data.zoneId}.` : `Враги в зоне ${actor.entry.data.zoneId} очищены.` };
   }
@@ -586,7 +636,7 @@ wss.on("connection", (ws, req) => {
   });
 
   players.set(id, { ws, data: initial, meta });
-  sendTo(ws, { type: "welcome", id, color, authenticated: false });
+  sendTo(ws, { type: "welcome", id, color, authenticated: false, coopVersion: 2 });
 
   ws.on("message", (raw) => {
     try {
@@ -594,13 +644,6 @@ wss.on("connection", (ws, req) => {
       if (!entry) return;
 
       const now = Date.now();
-      if (now - entry.meta.msgWindowStart > 1000) {
-        entry.meta.msgWindowStart = now;
-        entry.meta.msgCount = 0;
-      }
-      entry.meta.msgCount++;
-      if (entry.meta.msgCount > 45) return;
-
       let msg;
       try {
         msg = JSON.parse(raw.toString());
@@ -608,10 +651,26 @@ wss.on("connection", (ws, req) => {
         return;
       }
       if (!msg || typeof msg !== "object" || typeof msg.type !== "string") return;
+      // Independent bounded budgets prevent state traffic from starving hits or chat.
+      const bucket = msg.type === "state" ? "state" : msg.type === "enemy_hit" ? "hit" : msg.type === "zone_frame" ? "frame" : "other";
+      const limits = { state: 30, hit: 45, other: 45, frame: 240 };
+      if (!entry.meta.budgets || now - entry.meta.budgets.started >= 1000) {
+        entry.meta.budgets = { started: now, state: 0, hit: 0, other: 0, frame: 0, total: 0 };
+      }
+      const budgets = entry.meta.budgets;
+      budgets.total++;
+      budgets[bucket]++;
+      if (budgets.total - budgets.frame > 75 || budgets.hit + budgets.other > 45 || budgets[bucket] > limits[bucket]) return;
+
+      if (msg.type === "net_ping") {
+        if (Number.isFinite(msg.sentAt)) sendTo(ws, { type: "net_pong", sentAt: msg.sentAt });
+        return;
+      }
 
       // 1. Приветствие / выбор ника / автологин по токену
       if (msg.type === "hello") {
         if (entry.meta.authenticated) return;
+        entry.meta.coopVersion = msg.coopVersion === 2 ? 2 : 1;
 
         // Попытка автологина по токену
         if (ALLOW_SESSION_TOKEN && typeof msg.token === "string" && msg.token.length > 0) {
@@ -645,7 +704,7 @@ wss.on("connection", (ws, req) => {
         if (entry.meta.chatTimes.length >= 5) return;
         entry.meta.chatTimes.push(now);
 
-        const rawText = String(msg.text || "").trim().slice(0, 128);
+        const rawText = String(msg.text || "").trim().slice(0, 208);
         if (!rawText) return;
 
         if (rawText.startsWith("/")) {
@@ -762,6 +821,7 @@ wss.on("connection", (ws, req) => {
           if (cmd === "/logout") {
             if (!entry.meta.authenticated) return;
             entry.meta.apanelAuthed = false;
+            apanelSessions.delete(entry.meta.accountId);
             db.invalidateSessionToken(entry.meta.accountId);
             db.savePlayerStats(entry.meta.accountId, {
               zoneId: entry.data.zoneId,
@@ -804,13 +864,15 @@ wss.on("connection", (ws, req) => {
               sendSystem(ws, "Сначала войдите: /login <пароль>", "#fb7185");
               return;
             }
-            const text = parts.slice(1).join(" ").trim().slice(0, 120);
+            const text = rawText.slice(parts[0].length).trim().slice(0, 200);
             if (!text) {
               sendSystem(ws, "Использование: /report <текст жалобы>", "#fbbf24");
               return;
             }
-            reports.push({ id: reports.length + 1, fromNick: entry.data.name, text, createdAt: Date.now() });
-            if (reports.length > 50) reports.shift();
+            if (!db.addReport(entry.meta.accountId, entry.data.name, text)) {
+              sendSystem(ws, "Репорт можно отправлять не чаще одного раза в минуту.", "#fbbf24");
+              return;
+            }
             for (const [, e] of players.entries()) {
               if (e.meta.authenticated && hasRole(e.meta.role, "moderator")) {
                 sendSystem(e.ws, `[РЕПОРТ от ${entry.data.name}]: ${text}`, "#fbbf24");
@@ -827,6 +889,7 @@ wss.on("connection", (ws, req) => {
             }
             const pass = parts[1];
             const res = db.setAdminPassword(entry.meta.accountId, pass);
+            if (res.ok) { apanelSessions.delete(entry.meta.accountId); entry.meta.apanelAuthed = false; }
             sendSystem(ws, res.ok ? "Админ-пароль установлен! Введите /apanel" : res.error, res.ok ? "#a3e635" : "#fb7185");
             return;
           }
@@ -841,7 +904,12 @@ wss.on("connection", (ws, req) => {
               sendSystem(ws, "Сначала задайте админ-пароль: /setapanel <пароль>", "#fbbf24");
               return;
             }
-            sendTo(ws, { type: "apanel_prompt" });
+            if (hasPanelSession(entry)) {
+              const online = [];
+              for (const [pid, e] of players.entries()) if (e.meta.authenticated) online.push({ id: pid, nick: e.data.name, role: e.meta.role, zoneId: e.data.zoneId });
+              entry.meta.apanelLastAt = now;
+              sendTo(ws, { type: "apanel_ok", online, reports: db.listReports(), bans: db.listActiveBans(), audit: db.getRecentAuditLogs(20) });
+            } else sendTo(ws, { type: "apanel_prompt" });
             return;
           }
 
@@ -880,6 +948,7 @@ wss.on("connection", (ws, req) => {
 
       // 3. Все игровые события от неавторизованного игрока игнорируются
       if (!entry.meta.authenticated) return;
+      if (coopWorld.handle(entry, msg)) return;
 
       if (msg.type === "apanel_auth") {
         if (!hasRole(entry.meta.role, "moderator")) return;
@@ -898,6 +967,9 @@ wss.on("connection", (ws, req) => {
           apanelAttempts.delete(ipKey);
           apanelAttempts.delete(accKey);
           entry.meta.apanelAuthed = true;
+          entry.meta.apanelUntil = nowTs + 12 * 60 * 60 * 1000;
+          const account = db.getAccountById(entry.meta.accountId);
+          if (account?.session_token_hash && account.session_expires_at > nowTs) apanelSessions.set(entry.meta.accountId, { sessionHash: account.session_token_hash, expiresAt: Math.min(account.session_expires_at, nowTs + 12 * 60 * 60 * 1000) });
           entry.meta.apanelLastAt = nowTs;
           const online = [];
           for (const [pid, e] of players.entries()) {
@@ -906,7 +978,7 @@ wss.on("connection", (ws, req) => {
           sendTo(ws, {
             type: "apanel_ok",
             online,
-            reports: reports.slice(-20),
+            reports: db.listReports(),
             bans: db.listActiveBans(),
             audit: db.getRecentAuditLogs(20),
           });
@@ -931,16 +1003,27 @@ wss.on("connection", (ws, req) => {
       }
 
       if (msg.type === "apanel_cmd") {
-        if (!entry.meta.apanelAuthed || !hasRole(entry.meta.role, "moderator")) return;
-        if (Date.now() - (entry.meta.apanelLastAt || 0) > APANEL_IDLE_MS) {
-          entry.meta.apanelAuthed = false;
-          sendTo(ws, { type: "apanel_err", error: "Сессия /apanel истекла по таймауту. Войдите снова." });
-          return;
-        }
+        if (!hasPanelSession(entry)) { entry.meta.apanelAuthed = false; sendTo(ws, { type: "apanel_err", error: "Войдите в панель заново." }); return; }
         entry.meta.apanelLastAt = Date.now();
         const cmdText = String(msg.command || "").trim();
-        if (!cmdText.startsWith("/")) return;
-        const res = executeModCommand(entry.data.name, entry.meta.role, cmdText);
+        let res;
+        if (msg.action === "close_report" && Number.isSafeInteger(msg.reportId)) {
+          res = db.closeReport(msg.reportId) ? { ok: true, message: "Репорт закрыт." } : { ok: false, message: "Репорт не найден." };
+          if (res.ok) db.addAuditLog(entry.data.name, "close_report", String(msg.reportId));
+        } else if (msg.action === "reply_report" && Number.isSafeInteger(msg.reportId)) {
+          const report = db.listReports().find((r) => r.id === msg.reportId);
+          const target = report && findOnlineByNick(report.fromNick);
+          const reply = String(msg.text || "").trim().slice(0, 200);
+          if (!target || !reply) res = { ok: false, message: "Игрок не в сети или ответ пуст." };
+          else {
+            sendSystem(target.entry.ws, `[Ответ на репорт от ${entry.data.name}]: ${reply}`, "#c084fc");
+            db.addAuditLog(entry.data.name, "reply_report", report.fromNick, reply);
+            res = { ok: true, message: "Ответ отправлен." };
+          }
+        } else {
+          if (!cmdText.startsWith("/")) return;
+          res = executeModCommand(entry.data.name, entry.meta.role, cmdText);
+        }
         const online = [];
         for (const [pid, e] of players.entries()) {
           if (e.meta.authenticated) online.push({ id: pid, nick: e.data.name, role: e.meta.role, zoneId: e.data.zoneId });
@@ -950,7 +1033,7 @@ wss.on("connection", (ws, req) => {
           message: res.message,
           ok: res.ok,
           online,
-          reports: reports.slice(-20),
+          reports: db.listReports(),
           bans: db.listActiveBans(),
           audit: db.getRecentAuditLogs(20),
         });
@@ -958,11 +1041,14 @@ wss.on("connection", (ws, req) => {
       }
 
       if (msg.type === "state") {
+        if (entry.meta.spectateId) return;
         const d = entry.data;
-        const zoneChanged = typeof msg.zoneId === "string" && msg.zoneId.slice(0, 32) !== d.zoneId;
+        const oldZone = d.zoneId;
         if (typeof msg.zoneId === "string") {
           d.zoneId = msg.zoneId.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 32) || d.zoneId;
         }
+        const zoneChanged = oldZone !== d.zoneId;
+        if (zoneChanged) broadcastZoneAuthed(oldZone, { type: "player_leave_zone", id, zoneId: oldZone }, id);
         if (Number.isFinite(msg.x) && Number.isFinite(msg.y)) {
           const nx = clamp(msg.x, -500, 5000);
           const ny = clamp(msg.y, -500, 3000);
@@ -988,23 +1074,40 @@ wss.on("connection", (ws, req) => {
         if (Number.isFinite(msg.aimAngle)) d.aimAngle = clamp(msg.aimAngle, -Math.PI * 2, Math.PI * 2);
         d.isMoving = Boolean(msg.isMoving);
         if (Number.isFinite(msg.attackTimer)) d.attackTimer = clamp(msg.attackTimer, 0, 10);
-        d.weapon = msg.weapon === "pm" || msg.weapon === "ak" || msg.weapon === "hammer" ? msg.weapon : null;
+        d.weapon = ["pm", "ak", "hammer", "chistolov"].includes(msg.weapon) ? msg.weapon : null;
+        if (Number.isFinite(msg.ammo)) d.ammo = clamp(Math.floor(msg.ammo), 0, 100000);
+        d.helmet = ["papakha", "bucket", "helmet"].includes(msg.helmet) ? msg.helmet : null;
+        for (const key of ["cameraX", "camFocusX", "camFocusY", "pointerX", "pointerY"]) if (Number.isFinite(msg[key])) d[key] = clamp(msg[key], -500, 5000);
+        if (Number.isFinite(msg.camZoom)) d.camZoom = clamp(msg.camZoom, 1, 2);
+        d.inputType = msg.inputType === "touch" ? "touch" : "mouse";
         if (Number.isFinite(msg.hp)) {
           const dtSec = Math.max(0.05, (now - (entry.meta.lastHpAt || now)) / 1000);
           entry.meta.lastHpAt = now;
           const nextHp = clamp(msg.hp, 0, d.maxHp);
-          if (nextHp <= d.hp + dtSec * 10) d.hp = nextHp;
+          const hpCeiling = Math.min(d.maxHp, d.hp + 102 + dtSec * 12);
+          if (msg.hp !== nextHp || nextHp > hpCeiling) logClampedValue(entry, "hp", msg.hp, hpCeiling, now);
+          if (nextHp <= hpCeiling) d.hp = nextHp;
         }
       } else if (msg.type === "enemy_hit") {
-        if (now - entry.meta.lastHitAt < 60) return;
-        entry.meta.lastHitAt = now;
+        if (coopWorld.zones.get(entry.data.zoneId)?.hostId) return;
         const allowedTargets = new Set(["guy", "dog", "babka"]);
         if (!allowedTargets.has(msg.targetType)) return;
-        const BASE_DMG = { pm: 14, ak: 24, hammer: 22, fists: 10 };
-        const MAX_TIER_DMG_MUL = 1.25;
-        const MAX_CRIT_MUL = 1.6;
-        const baseDmg = BASE_DMG[entry.data.weapon] || BASE_DMG.fists;
-        const maxDmg = Math.ceil(baseDmg * MAX_TIER_DMG_MUL * MAX_CRIT_MUL);
+        const targetKey = msg.targetType === "dog" ? "dog" : msg.targetType === "guy"
+          ? `guy:${String(msg.targetId).slice(0, 64)}`
+          : `babka:${String(msg.benchId).slice(0, 64)}:${String(msg.occIdx).slice(0, 16)}`;
+        const hits = entry.meta.hitTimes || (entry.meta.hitTimes = new Map());
+        for (const [key, time] of hits) if (now - time >= 1000) hits.delete(key);
+        if (hits.size >= 256 && !hits.has(targetKey)) return;
+        if (now - (hits.get(targetKey) || 0) < 60) return;
+        hits.set(targetKey, now);
+        const BASE_DMG = { pm: 2, ak: 3, hammer: 2, fists: 1 };
+        // A projectile can land after a weapon switch; car hits and summons also use enemy_hit.
+        const MAX_TIER_DMG_MUL = 1.5;
+        const MAX_CRIT_MUL = 1.8;
+        const maxDmg = Math.max(14, Math.ceil(BASE_DMG.ak * MAX_TIER_DMG_MUL * MAX_CRIT_MUL));
+        const receivedDmg = Number(msg.dmg) || 0;
+        const damage = clamp(receivedDmg, 0, maxDmg);
+        if (receivedDmg !== damage) logClampedValue(entry, "dmg", receivedDmg, maxDmg, now);
         broadcastZoneAuthed(
           entry.data.zoneId,
           {
@@ -1015,7 +1118,7 @@ wss.on("connection", (ws, req) => {
             targetId: typeof msg.targetId === "number" || typeof msg.targetId === "string" ? msg.targetId : undefined,
             benchId: typeof msg.benchId === "number" || typeof msg.benchId === "string" ? msg.benchId : undefined,
             occIdx: Number.isInteger(msg.occIdx) ? msg.occIdx : undefined,
-            dmg: clamp(Number(msg.dmg) || 0, 0, maxDmg),
+            dmg: damage,
             knockX: clamp(Number(msg.knockX) || 1, -5, 5),
             knockY: clamp(Number(msg.knockY) || 0, -5, 5),
           },
@@ -1097,18 +1200,19 @@ const heartbeatInterval = setInterval(() => {
 
 // Рассылка состояния мира (20 Hz) только авторизованным игрокам в той же зоне
 setInterval(() => {
+  coopWorld.reconcile();
   const byZone = new Map();
   for (const entry of players.values()) {
-    if (!entry.meta.authenticated) continue;
+    if (!entry.meta.authenticated || entry.meta.spectateId) continue;
     const z = entry.data.zoneId;
     if (!byZone.has(z)) byZone.set(z, []);
     byZone.get(z).push(entry.data);
   }
   for (const entry of players.values()) {
     if (!entry.meta.authenticated || entry.ws.readyState !== WebSocket.OPEN) continue;
-    const list = byZone.get(entry.data.zoneId) || [];
-    if (list.length <= 1) continue;
-    entry.ws.send(JSON.stringify({ type: "world", players: list }));
+    const zoneId = coopWorld.viewZone(entry);
+    const list = byZone.get(zoneId) || [];
+    entry.ws.send(JSON.stringify({ type: "world", zoneId, serverTime: Date.now(), players: list }));
   }
 }, 50);
 

@@ -60,6 +60,29 @@ db.exec(`
     reason TEXT,
     created_at INTEGER NOT NULL
   );
+  CREATE TABLE IF NOT EXISTS reports (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    account_id INTEGER NOT NULL,
+    from_nick TEXT NOT NULL,
+    text TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    closed_at INTEGER
+  );
+  CREATE TABLE IF NOT EXISTS coop_rewards (
+    id TEXT PRIMARY KEY,
+    account_id INTEGER NOT NULL,
+    zone_id TEXT NOT NULL,
+    x REAL NOT NULL, y REAL NOT NULL,
+    amount INTEGER NOT NULL,
+    collected INTEGER NOT NULL DEFAULT 0,
+    loot_json TEXT NOT NULL DEFAULT 'null',
+    loot_claimed INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS coop_credits (
+    account_id INTEGER PRIMARY KEY,
+    total INTEGER NOT NULL DEFAULT 0
+  );
 `);
 
 try {
@@ -231,6 +254,22 @@ function getRecentAuditLogs(limit = 50) {
   return db.prepare("SELECT * FROM audit_logs ORDER BY id DESC LIMIT ?").all(limit);
 }
 
+function addReport(accountId, nick, text) {
+  const now = Date.now();
+  const last = db.prepare("SELECT created_at FROM reports WHERE account_id = ? ORDER BY id DESC LIMIT 1").get(accountId);
+  if (last && now - last.created_at < 60000) return false;
+  db.prepare("INSERT INTO reports (account_id, from_nick, text, created_at) VALUES (?, ?, ?, ?)").run(accountId, nick, text, now);
+  return true;
+}
+
+function listReports() {
+  return db.prepare("SELECT id, from_nick AS fromNick, text, created_at AS createdAt FROM reports WHERE closed_at IS NULL ORDER BY id DESC").all();
+}
+
+function closeReport(id) {
+  return db.prepare("UPDATE reports SET closed_at = ? WHERE id = ? AND closed_at IS NULL").run(Date.now(), id).changes > 0;
+}
+
 function banUser({ nick, ip, reason, bannedBy, durationSec = null }) {
   const now = Date.now();
   const expiresAt = durationSec ? now + durationSec * 1000 : null;
@@ -353,6 +392,9 @@ module.exports = {
   countAccountsByIp,
   addAuditLog,
   getRecentAuditLogs,
+  addReport,
+  listReports,
+  closeReport,
   banUser,
   unbanUser,
   getActiveBan,

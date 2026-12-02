@@ -603,11 +603,21 @@
   }
 
   let menuAudioWaitingGesture = false;
+  const menuTracks = {
+    murino: ["assets/murino_theme.m4a", "Мурино"],
+    mytishchi: ["assets/mytishchi_theme.mp3", "Мытищи"],
+    priora1: ["assets/priora_track_1.mp3", "Приора 1"],
+    priora2: ["assets/priora_track_2.mp3", "Приора 2"],
+  };
 
   function syncBgmButton() {
     const muted = Boolean(settings.bgmMuted);
     if (bgmBtn) {
-      bgmBtn.textContent = muted ? "🔇" : "🎵";
+      const icon = document.createElement("span");
+      icon.className = "material-symbols-rounded";
+      icon.setAttribute("aria-hidden", "true");
+      icon.textContent = muted ? "music_off" : "music_note";
+      bgmBtn.replaceChildren(icon);
       bgmBtn.classList.toggle("muted", muted);
       bgmBtn.title = muted ? "Включить фоновую музыку" : "Выключить фоновую музыку";
     }
@@ -615,11 +625,11 @@
       startMusicBtn.classList.toggle("muted", muted);
       startMusicBtn.classList.toggle("needs-click", !muted && menuAudioWaitingGesture);
       if (muted) {
-        startMusicLabel.textContent = "🔇 Музыка выключена (включить)";
+        startMusicLabel.textContent = "Музыка выключена";
       } else if (menuAudioWaitingGesture) {
-        startMusicLabel.textContent = "🔊 Кликни на экран для звука (Alberto Balsalm)";
+        startMusicLabel.textContent = "Нажми для включения звука";
       } else {
-        startMusicLabel.textContent = "🎵 Aphex Twin — Alberto Balsalm";
+        startMusicLabel.textContent = (menuTracks[settings.menuTrack] || menuTracks.murino)[1];
       }
     }
   }
@@ -713,6 +723,7 @@
   }
 
   const murinoThemeEl = new Audio("assets/murino_theme.m4a");
+  murinoThemeEl.src = (menuTracks[settings.menuTrack] || menuTracks.murino)[0];
   murinoThemeEl.loop = true;
   murinoThemeEl.preload = "auto";
   const mytishchiThemeEl = new Audio("assets/mytishchi_theme.mp3");
@@ -2199,6 +2210,7 @@
   }
 
   function advanceBossDialog() {
+    if (zoneNet.online() && !zoneNet.isHost()) { coopSend({ type: "boss_advance" }); return; }
     const b = state.litBoss;
     if (!b || b.stage !== "dialog") return;
     unlockAudio();
@@ -2323,6 +2335,7 @@
   function damageLitBoss(rawDmg, knockDirX, fromBullet = false) {
     const b = state.litBoss;
     if (!b || b.hp <= 0 || b.koTimer > 0 || b.stage !== "fight") return;
+    if (zoneNet.requestHit(b, rawDmg, knockDirX, 0, fromBullet, zoneNet.net.attackOwner)) return;
     if (window.MurinoAudio) {
       if (fromBullet) window.MurinoAudio.playBulletHit(audioCtx, settings.sfxVol);
       else if (rawDmg !== 3) window.MurinoAudio.playMeleeHit(audioCtx, settings.sfxVol, rawDmg === 2);
@@ -2385,8 +2398,8 @@
         localStorage.setItem(LIT_BOSS_KEY, "1");
         localStorage.setItem(LIT_BOSS_RESPAWN_KEY, String(state.litBossRespawnAt));
       } catch (_) {}
-      spawnFollarBills(b.x, b.y + 10, 26);
-      if (addInvItem({ id: "lit_original", name: "Lit Energy", emoji: "⚡", img: "assets/can_original.png", heal: 34, speedBuff: 12, kind: "drink", stackable: true, qty: 2 })) {
+      if (!zoneNet.online()) spawnFollarBills(b.x, b.y + 10, 26);
+      if (!zoneNet.online() && addInvItem({ id: "lit_original", name: "Lit Energy", emoji: "⚡", img: "assets/can_original.png", heal: 34, speedBuff: 12, kind: "drink", stackable: true, qty: 2 })) {
         state.popups.push({
           x: b.x,
           y: b.y - 132,
@@ -2415,6 +2428,7 @@
   }
 
   function spawnZoneDog(zoneId) {
+    if (zoneNet.online() && !zoneNet.isHost()) { state.dog = null; state.litBoss = null; return; }
     stopDogBarkLoop();
     spawnLitBoss(zoneId);
     if (zoneId === "granitsa" && state.myt.gryazny.length === 0) {
@@ -2821,6 +2835,12 @@
   function summonBratva() {
     if (!state.started || state.dead || state.paused || state.wizardOpen || state.transition.active) return;
     if (!state.bratvaOwned || state.bratvaCooldown > 0) return;
+    if (zoneNet.online()) {
+      coopSend({ type: "host_summon" });
+      state.bratvaCooldown = 20;
+      syncBratvaHUD();
+      return;
+    }
     const p = state.player;
     const zone = ZONES[state.zoneId];
     state.bratvaCooldown = 20.0;
@@ -4053,12 +4073,12 @@
       sh.client = null;
       if (wbMinigame) wbMinigame.classList.add("hidden");
       const zone = ZONES.wb_pvz;
-      zone.guys = [
+      zone.guys = [...zone.guys.filter((g) => !g.personal),
         makeGuy(0, 935, 480, "pm", 10),
         makeGuy(1, 985, 530, "hammer", 12),
         makeGuy(2, 1040, 575, "ak", 12),
-      ];
-      for (const g of zone.guys) g.aggro = true;
+      ].map((g) => { if (!g.netId) g.personal = true; return g; });
+      for (const g of zone.guys.filter((g) => g.personal)) g.aggro = true;
       state.player.x = 795;
       state.player.y = 520;
       updateWbShiftHUD();
@@ -4166,7 +4186,7 @@
     sh.fetching = false;
     sh.parcelResultTimer = 0;
     sh.client = null;
-    ZONES.wb_pvz.guys = [];
+    ZONES.wb_pvz.guys = ZONES.wb_pvz.guys.filter((g) => !g.personal);
     state.player.x = 645;
     state.player.y = 456;
     state.player.facingX = 1;
@@ -4191,7 +4211,7 @@
     sh.fetching = false;
     sh.client = null;
     sh.waitTimer = 0;
-    ZONES.wb_pvz.guys = [];
+    ZONES.wb_pvz.guys = ZONES.wb_pvz.guys.filter((g) => !g.personal);
     if (wbShiftHud) wbShiftHud.classList.add("hidden");
     if (wbMinigame) wbMinigame.classList.add("hidden");
     if (state.zoneId === "wb_pvz" && !silent) {
@@ -4208,9 +4228,9 @@
     // 5% raid: 3 armed guys burst into PVZ demanding free parcels
     if (sh.raidActive) {
       const zone = ZONES.wb_pvz;
-      if (zone.guys.length > 0 && zone.guys.every((g) => g.hp <= 0 && g.koTimer <= 0)) {
+      if (zone.guys.some((g) => g.personal) && zone.guys.filter((g) => g.personal).every((g) => g.hp <= 0 && g.koTimer <= 0)) {
         sh.raidActive = false;
-        zone.guys = [];
+        zone.guys = zone.guys.filter((g) => !g.personal);
         state.follars += 20;
         sh.earned += 20;
         try { localStorage.setItem(STORAGE_KEY, String(state.follars)); } catch (_) {}
@@ -4508,6 +4528,18 @@
       saveSettings();
       syncBgmButton();
       syncLitvinAudioVolume();
+    });
+  }
+  const startMusicSelect = document.getElementById("start-music-select");
+  if (startMusicSelect) {
+    startMusicSelect.value = menuTracks[settings.menuTrack] ? settings.menuTrack : "murino";
+    startMusicSelect.addEventListener("change", () => {
+      settings.menuTrack = startMusicSelect.value;
+      murinoThemeEl.pause();
+      murinoThemeEl.src = (menuTracks[settings.menuTrack] || menuTracks.murino)[0];
+      saveSettings();
+      syncBgmButton();
+      syncMurinoTheme();
     });
   }
   let redeemedPromoCodes = [];
@@ -5083,7 +5115,200 @@
     connected: false,
     remotes: new Map(), // id -> player object
     sendAcc: 0,
+    clockOffset: null,
+    ping: null,
+    worldPackets: [],
+    debug: false,
   };
+  const zoneNet = window.createZoneCoop({
+    state, zones: ZONES, coop, send: coopSend, getBabkaPos, spawnDog: spawnZoneDog,
+    hit: (target, msg) => {
+      if (target.kind === "guy") damageGuy(target.entity, msg.dmg, msg.knockX, true, msg.fromBullet);
+      else if (target.kind === "dog") damageDog(target.entity, msg.dmg, msg.knockX, msg.knockY, true, msg.fromBullet);
+      else if (target.kind === "babka") damageBabka(target.entity, target.bench, msg.dmg, msg.knockX, true, msg.fromBullet);
+      else if (target.kind === "boss") damageLitBoss(msg.dmg, msg.knockX, msg.fromBullet);
+    },
+    hud: updateBossHUD,
+    showBoss: showBossDialogStep,
+    closeBoss: () => bossDialogOverlay?.classList.add("hidden"),
+    bossDefeated: () => {
+      state.litBossDefeated = true;
+      state.litBossRespawnAt = Date.now() + LIT_BOSS_RESPAWN_MS;
+      try {
+        localStorage.setItem(LIT_BOSS_KEY, "1");
+        localStorage.setItem(LIT_BOSS_RESPAWN_KEY, String(state.litBossRespawnAt));
+      } catch (_) {}
+      showZoneBanner("МЫТИЩИ ОТКРЫТЫ! ЛИТВИН РЕСПАВНИТСЯ ЧЕРЕЗ 60с");
+    },
+    rewardBills: (x, y, rewardId, rewardIndex) => {
+      spawnFollarBills(x, y, 1);
+      Object.assign(state.bills[state.bills.length - 1], { rewardId, rewardIndex });
+    },
+    rewardLoot: (loot) => {
+      if (["pm", "ak"].includes(loot.type)) {
+        const type = loot.type;
+        if (!state.inv.items.some((it) => it.id === `weapon_${type}`) && !addInvItem({ id: `weapon_${type}`, name: type === "ak" ? "Автомат Калашникова" : "Пистолет Макарова", weaponType: type, kind: "perm_weapon", img: `assets/gun_${type}.png`, stackable: false, qty: 1 })) return false;
+        const key = type === "ak" ? "ammoAk" : "ammoPm";
+        state.inv[key] = (state.inv[key] || 0) + 20;
+      } else if (loot.type === "hammer") { state.player.weapon = "hammer"; state.player.ammo = 20; }
+      else if (loot.type === "lit_original" && !addInvItem({ id: "lit_original", name: "Lit Energy", img: "assets/can_original.png", heal: 34, speedBuff: 12, kind: "drink", stackable: true, qty: 2 })) return false;
+      saveInv(); updateWeaponHUD(); return true;
+    },
+    saveMoney: (accountId, total) => {
+      const key = `murino_reward_journal:${location.origin}:${accountId}`;
+      let journal;
+      try { journal = JSON.parse(localStorage.getItem(key) || "null"); } catch (_) {}
+      if (journal?.pending && Number(localStorage.getItem(STORAGE_KEY)) === journal.before) {
+        state.follars = journal.after;
+        localStorage.setItem(STORAGE_KEY, String(state.follars));
+      }
+      const previous = journal?.total || 0;
+      if (total > previous) {
+        const next = { total, before: state.follars, after: state.follars + total - previous, pending: true };
+        localStorage.setItem(key, JSON.stringify(next));
+        state.follars = next.after;
+        localStorage.setItem(STORAGE_KEY, String(state.follars));
+        next.pending = false;
+        localStorage.setItem(key, JSON.stringify(next));
+        updateFollarsHUD(true);
+      }
+    },
+  });
+  const spectateBar = document.createElement("div");
+  spectateBar.style.cssText = "display:none;position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9500;max-width:95vw;padding:10px;border:1px solid #64748b;border-radius:10px;background:#0f172a;color:#fff;font:13px system-ui;gap:7px;align-items:center;flex-wrap:wrap";
+  const spectateLabel = document.createElement("span");
+  spectateBar.appendChild(spectateLabel);
+  for (const [label, command] of [["К себе", "tphere"], ["Мут", "mute"], ["Пермабан", "perma"], ["Завершить", "unspectate"]]) {
+    const b = document.createElement("button"); b.type = "button"; b.textContent = label;
+    b.onclick = () => {
+      let cmd = `/${command}`;
+      if (command !== "unspectate") cmd += ` ${coop.spectating?.name || ""}`;
+      if (["mute", "perma"].includes(command)) {
+        const reason = prompt("Причина наказания:"); if (!reason?.trim()) return;
+        if (command === "mute") { const minutes = prompt("Мут на сколько минут?", "5"); if (!minutes || !Number.isFinite(Number(minutes)) || Number(minutes) < 1) return; cmd += ` ${Number(minutes)}`; }
+        cmd += ` ${reason.trim()}`;
+      }
+      coopSend({ type: "apanel_cmd", command: cmd });
+    };
+    spectateBar.appendChild(b);
+  }
+  document.body.appendChild(spectateBar);
+  function showSpectateView(player) {
+    if (!player || !ZONES[player.zoneId]) return;
+    if (!coop.spectating) {
+      coop.spectateRestore = { zoneId: state.zoneId, dog: state.dog, litBoss: state.litBoss, bratva: state.bratvaSummons, bullets: state.bullets, bills: state.bills, drops: state.weaponDrops, cameraX: state.cameraX, camZoom: state.camZoom, camFocusX: state.camFocusX, camFocusY: state.camFocusY };
+      document.getElementById("apanel-modal")?.remove();
+      keys.clear(); joy.dx = joy.dy = 0;
+      state.bills = []; state.weaponDrops = []; state.bullets = []; state.dog = null; state.litBoss = null; state.bratvaSummons = [];
+    }
+    if (state.zoneId !== player.zoneId) { state.dog = null; state.litBoss = null; state.bullets = []; state.bratvaSummons = []; }
+    coop.spectating = player;
+    state.zoneId = player.zoneId;
+    state.cameraX = Number.isFinite(player.cameraX) ? player.cameraX : Math.max(0, player.x - CANVAS_W * .5);
+    state.camZoom = player.camZoom || 1;
+    state.camFocusX = player.camFocusX || player.x;
+    state.camFocusY = player.camFocusY || player.y;
+    spectateLabel.textContent = `${player.name} • HP ${Math.ceil(player.hp)} • ${player.inputType === "touch" ? "телефон" : "мышь"}`;
+    spectateBar.style.display = "flex";
+  }
+  function stopSpectateLocal() {
+    if (!coop.spectating) return;
+    const r = coop.spectateRestore;
+    coop.spectating = null; coop.spectateRestore = null;
+    Object.assign(state, { zoneId: r.zoneId, dog: r.dog, litBoss: r.litBoss, bratvaSummons: r.bratva, bullets: r.bullets, bills: r.bills, weaponDrops: r.drops, cameraX: r.cameraX, camZoom: r.camZoom, camFocusX: r.camFocusX, camFocusY: r.camFocusY });
+    zoneNet.net.zoneId = null; zoneNet.net.hostId = null;
+    spectateBar.style.display = "none";
+    sendCoopState();
+  }
+  canvas.addEventListener("pointermove", (e) => {
+    const rect = canvas.getBoundingClientRect();
+    coop.pointerX = (e.clientX - rect.left) / rect.width * CANVAS_W;
+    coop.pointerY = (e.clientY - rect.top) / rect.height * CANVAS_H;
+    coop.inputType = e.pointerType === "touch" ? "touch" : "mouse";
+  });
+  joystickZone.addEventListener("pointerdown", () => { coop.inputType = "touch"; });
+  window.addEventListener("keydown", (e) => {
+    if (!coop.spectating || e.key === "F4") return;
+    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+    if (e.key === "Escape") coopSend({ type: "apanel_cmd", command: "/unspectate" });
+    e.stopImmediatePropagation(); e.preventDefault();
+  }, true);
+
+  const netDebug = document.createElement("div");
+  netDebug.style.cssText = "display:none;position:fixed;left:12px;top:12px;z-index:99999;background:#000c;color:#baffc9;font:12px monospace;padding:8px;white-space:pre;pointer-events:none";
+  document.body.appendChild(netDebug);
+  const apanelQuick = document.createElement("button");
+  apanelQuick.type = "button";
+  apanelQuick.title = "Открыть админ-панель (F4)";
+  apanelQuick.setAttribute("aria-label", "Открыть админ-панель");
+  apanelQuick.style.cssText = "display:none;position:fixed;right:12px;bottom:12px;z-index:9000;padding:9px 13px;border:1px solid #64748b;border-radius:8px;background:#1e293b;color:#fff;cursor:pointer";
+  const apanelQuickIcon = document.createElement("span");
+  apanelQuickIcon.className = "material-symbols-rounded";
+  apanelQuickIcon.setAttribute("aria-hidden", "true");
+  apanelQuickIcon.textContent = "admin_panel_settings";
+  apanelQuick.append(apanelQuickIcon, document.createTextNode(" Панель"));
+  apanelQuick.onclick = () => coopSend({ type: "chat", text: "/apanel" });
+  document.body.appendChild(apanelQuick);
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "F4" && !e.repeat && coop.authenticated) {
+      e.preventDefault();
+      coopSend({ type: "chat", text: "/apanel" });
+      return;
+    }
+    if (e.key !== "F3" || e.repeat) return;
+    e.preventDefault();
+    coop.debug = !coop.debug;
+    netDebug.style.display = coop.debug ? "block" : "none";
+  });
+
+  function sendCoopState() {
+    if (!coop.connected || !coop.authenticated || !state.started || !state.player || coop.spectating) return;
+    const p = state.player;
+    const paused = state.dead || state.paused || state.wizardOpen || state.teleportOpen || state.tajikOpen || state.wbOpen || state.invOpen || state.range.open || state.casino.open || state.myt.dialogOpen;
+    coopSend({
+      type: "state", zoneId: state.zoneId,
+      x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10,
+      facingX: Math.round(p.facingX * 100) / 100, facingY: Math.round(p.facingY * 100) / 100,
+      aimAngle: Math.round((p.aimAngle || 0) * 100) / 100,
+      isMoving: !paused && p.isMoving, attackTimer: paused ? 0 : Math.round(p.attackTimer * 100) / 100,
+      weapon: p.weapon, ammo: p.ammo, hp: Math.round(p.hp), maxHp: p.maxHp, helmet: state.inv.helmet,
+      cameraX: state.cameraX, camZoom: state.camZoom, camFocusX: state.camFocusX, camFocusY: state.camFocusY,
+      pointerX: coop.pointerX, pointerY: coop.pointerY, inputType: coop.inputType || "mouse",
+    });
+  }
+  setInterval(sendCoopState, 50);
+  setInterval(() => {
+    if (coop.connected && coop.authenticated) { coopSend({ type: "net_ping", sentAt: Date.now() }); coopSend({ type: "reward_sync" }); }
+  }, 2000);
+
+  function updateRemotePlayers(dt) {
+    const serverNow = Date.now() + (coop.clockOffset || 0);
+    const renderAt = serverNow - 100;
+    for (const rp of coop.remotes.values()) {
+      const samples = rp.snapshots || [];
+      while (samples.length > 2 && samples[1].time <= renderAt) samples.shift();
+      if (samples.length >= 2) {
+        const a = samples[0], b = samples[1];
+        const span = b.time - a.time;
+        if (span > 0) {
+          const t = Math.max(0, Math.min(1 + 200 / span, (renderAt - a.time) / span));
+          rp.x = a.x + (b.x - a.x) * t;
+          rp.y = a.y + (b.y - a.y) * t;
+        }
+      } else if (samples.length === 1) {
+        rp.x = samples[0].x;
+        rp.y = samples[0].y;
+      }
+      if (rp.isMoving) rp.walkTime = (rp.walkTime || 0) + dt;
+      if (rp.attackTimer > 0) rp.attackTimer = Math.max(0, rp.attackTimer - dt);
+    }
+    if (coop.debug) {
+      const zone = ZONES[state.zoneId];
+      const enemies = zone ? (zone.guys || []).filter((g) => g.hp > 0).length + (zone.benches || []).reduce((n, b) => n + b.occupants.filter((o) => o.hp > 0).length, 0) + (state.dog && state.dog.hp > 0 ? 1 : 0) : 0;
+      coop.worldPackets = coop.worldPackets.filter((t) => Date.now() - t < 1000);
+      netDebug.textContent = `Ping: ${coop.ping == null ? "—" : Math.round(coop.ping) + " мс"}\nХост зоны: ${zoneNet.net.hostId || "ожидание"}\nВраги локально: ${enemies}\nИгроки в зоне: ${coop.remotes.size + (coop.authenticated && !coop.spectating ? 1 : 0)}\nWorld: ${coop.worldPackets.length} пак/с`;
+    }
+  }
 
   try {
     if (playerNameInput) playerNameInput.value = localStorage.getItem(NICK_KEY) || "МЕЛЛСТРОЙ";
@@ -5164,8 +5389,11 @@
   function renderApanelPlayers(online) {
     const listEl = document.getElementById("apanel-players");
     if (!listEl) return;
+    coop.apanelOnline = online;
+    const filter = (document.getElementById("apanel-player-search")?.value || "").trim().toLowerCase();
     listEl.innerHTML = "";
     for (const p of online) {
+      if (filter && !p.nick.toLowerCase().includes(filter)) continue;
       const row = document.createElement("div");
       row.style.cssText = "display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid #334155;gap:8px;flex-wrap:wrap;";
       const info = document.createElement("span");
@@ -5173,24 +5401,75 @@
       const btns = document.createElement("div");
       btns.style.cssText = "display:flex;gap:4px;flex-wrap:wrap;";
       for (const [label, cmd] of [
-        ["Кик", `/kick ${p.nick} Нарушение`],
-        ["Мут 5м", `/mute ${p.nick} 5 Флуд`],
-        ["Бан", `/ban ${p.nick} Бан`],
+        ["Кик", `/kick ${p.nick}`],
+        ["Мут", `/mute ${p.nick}`],
+        ["Временный бан", `/tempban ${p.nick}`],
+        ["Пермабан", `/perma ${p.nick}`],
         ["Тп к", `/tp ${p.nick}`],
         ["Тп сюда", `/tphere ${p.nick}`],
-        ["Спект", `/spectate ${p.nick}`],
+        ["Наблюдать", `/spectate ${p.nick}`],
         ["+HP", `/give ${p.nick} hp 100`],
         ["+AK", `/give ${p.nick} ak 1`],
       ]) {
         const b = document.createElement("button");
-        b.textContent = label;
+        const icons = { "Кик": "logout", "Мут": "volume_off", "Временный бан": "schedule", "Пермабан": "block", "Тп к": "person_pin_circle", "Тп сюда": "move_up", "Наблюдать": "visibility", "+HP": "health_and_safety", "+AK": "add_circle" };
+        const icon = document.createElement("span");
+        icon.className = "material-symbols-rounded";
+        icon.setAttribute("aria-hidden", "true");
+        icon.textContent = icons[label];
+        icon.style.cssText = "font-size:16px;vertical-align:middle;margin-right:3px";
+        b.append(icon, document.createTextNode(label));
         b.style.cssText = "padding:4px 7px;border:none;border-radius:4px;background:#334155;color:#fff;cursor:pointer;font-size:11px;";
-        b.onclick = () => coopSend({ type: "apanel_cmd", command: cmd });
+        b.onclick = () => {
+          if (["Кик", "Мут", "Временный бан", "Пермабан"].includes(label)) {
+            let duration = "";
+            if (["Мут", "Временный бан"].includes(label)) {
+              const minutes = window.prompt("Длительность в минутах:", label === "Мут" ? "5" : "60");
+              if (!minutes || !Number.isSafeInteger(Number(minutes)) || Number(minutes) < 1 || Number(minutes) > 525600) return;
+              duration = ` ${Number(minutes)}`;
+            }
+            const reason = window.prompt(`Причина: ${label} ${p.nick}`);
+            if (!reason || !reason.trim()) return;
+            coopSend({ type: "apanel_cmd", command: `${cmd}${duration} ${reason.trim()}` });
+          } else coopSend({ type: "apanel_cmd", command: cmd });
+        };
         btns.appendChild(b);
       }
       row.appendChild(info);
       row.appendChild(btns);
       listEl.appendChild(row);
+    }
+  }
+
+  function renderApanelData(data) {
+    if (data.online) renderApanelPlayers(data.online);
+    for (const [key, rows] of [["reports", data.reports], ["bans", data.bans], ["audit", data.audit]]) {
+      const pane = document.getElementById("apanel-" + key);
+      if (!pane || !rows) continue;
+      pane.replaceChildren();
+      for (const item of rows) {
+        const row = document.createElement("div");
+        const info = document.createElement("span");
+        info.textContent = key === "reports" ? `${item.fromNick}: ${item.text} ` : key === "bans" ? `${item.nick_lower || item.ip}: ${item.reason} ` : `${item.actor_nick} — ${item.action} ${item.target || ""} ${item.reason || ""}`;
+        row.appendChild(info);
+        const addButton = (label, action) => {
+          const button = document.createElement("button");
+          button.textContent = label;
+          button.onclick = action;
+          row.appendChild(button);
+        };
+        if (key === "reports") {
+          addButton("Ответить", () => {
+            const reply = window.prompt(`Ответ игроку ${item.fromNick}:`);
+            if (reply && reply.trim()) coopSend({ type: "apanel_cmd", action: "reply_report", reportId: item.id, text: reply });
+          });
+          addButton("Тп к игроку", () => coopSend({ type: "apanel_cmd", command: `/tp ${item.fromNick}` }));
+          addButton("Закрыть", () => coopSend({ type: "apanel_cmd", action: "close_report", reportId: item.id }));
+        } else if (key === "bans") {
+          addButton("Разбанить", () => coopSend({ type: "apanel_cmd", command: `/unban ${item.nick_lower || item.ip}` }));
+        }
+        pane.appendChild(row);
+      }
     }
   }
 
@@ -5237,31 +5516,34 @@
             <button id="apanel-cmd-send" style="padding:8px 12px;border:none;border-radius:6px;background:#a3e635;color:#0f172a;font-weight:700;cursor:pointer;">OK</button>
           </div>
           <div id="apanel-out" style="font-family:monospace;font-size:12px;color:#a3e635;min-height:18px;margin-bottom:10px;"></div>
-          <div id="apanel-players" class="ap-pane"></div>
+          <div id="apanel-players-pane" class="ap-pane"><input id="apanel-player-search" type="search" placeholder="Поиск по нику" aria-label="Поиск игрока" style="width:100%;padding:8px;margin-bottom:8px;box-sizing:border-box"><div id="apanel-players"></div></div>
           <div id="apanel-reports" class="ap-pane" style="display:none;"></div>
           <div id="apanel-bans" class="ap-pane" style="display:none;"></div>
           <div id="apanel-audit" class="ap-pane" style="display:none;"></div>
           <div id="apanel-world" class="ap-pane" style="display:none;">
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+              <button id="ap-god" style="padding:6px 10px;border:none;border-radius:6px;background:#a3e635;color:#0f172a;cursor:pointer;">Бессмертие вкл/выкл</button>
               <button id="ap-spawn-guy" style="padding:6px 10px;border:none;border-radius:6px;background:#38bdf8;color:#0f172a;font-weight:700;cursor:pointer;">Заспавнить врага</button>
               <button id="ap-clear-enemies" style="padding:6px 10px;border:none;border-radius:6px;background:#fb7185;color:#0f172a;font-weight:700;cursor:pointer;">Очистить врагов в зоне</button>
             </div>
           </div>
         </div>`;
       document.getElementById("apanel-close").onclick = () => modal.remove();
+      document.getElementById("apanel-player-search").oninput = () => renderApanelPlayers(coop.apanelOnline || []);
       document.getElementById("apanel-cmd-send").onclick = () => {
         const inp = document.getElementById("apanel-cmd-inp");
         if (inp.value.trim()) { coopSend({ type: "apanel_cmd", command: inp.value.trim() }); inp.value = ""; }
       };
       document.getElementById("ap-spawn-guy").onclick = () => coopSend({ type: "apanel_cmd", command: "/spawn_enemy guy" });
+      document.getElementById("ap-god").onclick = () => coopSend({ type: "apanel_cmd", command: "/god" });
       document.getElementById("ap-clear-enemies").onclick = () => coopSend({ type: "apanel_cmd", command: "/clear_enemies" });
       modal.querySelectorAll(".ap-tab").forEach((btn) => {
         btn.onclick = () => {
           modal.querySelectorAll(".ap-pane").forEach((p) => (p.style.display = "none"));
-          document.getElementById("apanel-" + btn.dataset.tab).style.display = "block";
+          document.getElementById(btn.dataset.tab === "players" ? "apanel-players-pane" : "apanel-" + btn.dataset.tab).style.display = "block";
         };
       });
-      renderApanelPlayers(data.online || []);
+      renderApanelData(data);
     }
   }
 
@@ -5314,7 +5596,7 @@
       return;
     }
     if (coop.ws && (coop.ws.readyState === WebSocket.OPEN || coop.ws.readyState === WebSocket.CONNECTING)) {
-      coopSend({ type: "hello", name: nick });
+      coopSend({ type: "hello", name: nick, coopVersion: 2 });
       return;
     }
 
@@ -5331,13 +5613,15 @@
         }
         let savedToken = null;
         try { savedToken = localStorage.getItem("murino_session_token"); } catch (_) {}
-        coopSend({ type: "hello", name: nick, token: savedToken });
+        coopSend({ type: "hello", name: nick, token: savedToken, coopVersion: 2 });
         updateCoopHUD();
       };
       ws.onmessage = (ev) => {
         let msg;
         try { msg = JSON.parse(ev.data); } catch (_) { return; }
+        if (zoneNet.message(msg)) return;
         if (msg.type === "welcome") {
+          coop.protocol = msg.coopVersion;
           coop.id = msg.id;
           coop.authenticated = Boolean(msg.authenticated);
           coop.remotes.clear();
@@ -5345,12 +5629,14 @@
         } else if (msg.type === "auth_ok") {
           coop.id = msg.id || coop.id;
           coop.authenticated = true;
+          coopSend({ type: "reward_sync" });
+          apanelQuick.style.display = ["moderator", "admin", "root"].includes(msg.role) ? "block" : "none";
           if (msg.token) {
             try { localStorage.setItem("murino_session_token", msg.token); } catch (_) {}
           }
           coop.remotes.clear();
           for (const rp of msg.players || []) {
-            if (rp.id !== coop.id) coop.remotes.set(rp.id, rp);
+            if (rp.id !== coop.id && rp.zoneId === state.zoneId) coop.remotes.set(rp.id, rp);
           }
           updateCoopHUD();
         } else if (msg.type === "system_msg") {
@@ -5360,34 +5646,68 @@
           appendChatLine("СИСТЕМА", "#fb7185", `Отключён: ${msg.reason || "без причины"}`);
         } else if (msg.type === "logged_out") {
           coop.authenticated = false;
+          apanelQuick.style.display = "none";
           try { localStorage.removeItem("murino_session_token"); } catch (_) {}
           appendChatLine("СИСТЕМА", "#fbbf24", "Вы вышли из аккаунта.");
+        } else if (msg.type === "role_update") {
+          apanelQuick.style.display = ["moderator", "admin", "root"].includes(msg.role) ? "block" : "none";
         } else if (msg.type === "apanel_prompt") {
           openApanelModal(false, []);
         } else if (msg.type === "apanel_ok") {
-          openApanelModal(true, msg.online || []);
+          openApanelModal(true, msg);
         } else if (msg.type === "apanel_err") {
           const errEl = document.getElementById("apanel-err");
           if (errEl) errEl.textContent = msg.error || "Ошибка";
         } else if (msg.type === "apanel_result") {
           const outEl = document.getElementById("apanel-out");
           if (outEl) outEl.textContent = msg.message || "OK";
-          if (msg.online) renderApanelPlayers(msg.online);
+          renderApanelData(msg);
         } else if (msg.type === "admin_give") {
           if (msg.item === "hp" && state.player) state.player.hp = Math.min(state.player.maxHp || 100, (state.player.hp || 0) + (Number(msg.value) || 50));
           else if (msg.item === "ammo" && state.player) state.player.ammo = (state.player.ammo || 0) + (Number(msg.value) || 30);
           else if ((msg.item === "pm" || msg.item === "ak" || msg.item === "hammer") && state.player) state.player.weapon = msg.item;
           appendChatLine("СИСТЕМА", "#a3e635", `Администратор выдал вам: ${msg.item}`);
+        } else if (msg.type === "admin_god") {
+          coop.godMode = Boolean(msg.enabled);
+          appendChatLine("СИСТЕМА", "#a3e635", `Бессмертие ${coop.godMode ? "включено" : "выключено"}.`);
         } else if (msg.type === "admin_tp" && state.player) {
+          if (coop.spectating) stopSpectateLocal();
           if (msg.zoneId) state.zoneId = msg.zoneId;
           if (Number.isFinite(msg.x)) state.player.x = msg.x;
           if (Number.isFinite(msg.y)) state.player.y = msg.y;
+          spawnZoneDog(state.zoneId);
+        } else if (msg.type === "spectate_view") {
+          showSpectateView(msg.player);
+        } else if (msg.type === "spectate_stop") {
+          stopSpectateLocal();
+        } else if (msg.type === "enemy_attack") {
+          if (!coop.spectating && msg.zoneId === state.zoneId && Math.hypot(state.player.x - msg.x, state.player.y - msg.y) <= msg.radius) damagePlayer(msg.dmg, msg.label);
+        } else if (msg.type === "boss_advance") {
+          if (zoneNet.isHost()) advanceBossDialog();
+        } else if (msg.type === "host_summon") {
+          if (zoneNet.isHost() && msg.epoch === zoneNet.net.epoch && msg.zoneId === state.zoneId) {
+            state.bratvaSummons = state.bratvaSummons.filter((b) => b.ownerId !== msg.ownerId);
+            for (let i = 0; i < 3; i++) state.bratvaSummons.push({ idx: i, ownerId: msg.ownerId, x: msg.x + (i - 1) * 68, y: msg.y + 20, facingX: 1, life: 25, maxLife: 25, hitCooldown: 0, jumpPhase: i * 1.9, attackFlash: 0 });
+          }
         } else if (msg.type === "admin_announce") {
           appendChatLine("ОБЪЯВЛЕНИЕ", "#fbbf24", msg.text || "");
+        } else if (msg.type === "admin_world_cmd") {
+          const zone = ZONES[state.zoneId];
+          if (zone && msg.action === "clear") {
+            zone.guys.length = 0;
+            state.dog = null;
+          } else if (zone && msg.action === "spawn" && msg.enemyType === "guy") {
+            const idx = zone.guys.reduce((max, guy) => Math.max(max, guy.idx), -1) + 1;
+            zone.guys.push(makeGuy(idx, msg.x, msg.y, "pm", 14));
+          }
         } else if (msg.type === "player_join" && msg.player && msg.player.id !== coop.id) {
-          coop.remotes.set(msg.player.id, msg.player);
+          if (msg.player.zoneId === state.zoneId) coop.remotes.set(msg.player.id, msg.player);
           updateCoopHUD();
           appendChatLine("СИСТЕМА", "#a3e635", `${msg.player.name} зашёл в Мурино`);
+        } else if (msg.type === "player_leave_zone") {
+          const player = coop.remotes.get(msg.id);
+          if (player && player.zoneId === msg.zoneId) coop.remotes.delete(msg.id);
+          updateCoopHUD();
         } else if (msg.type === "player_leave") {
           const left = coop.remotes.get(msg.id);
           coop.remotes.delete(msg.id);
@@ -5396,15 +5716,35 @@
         } else if (msg.type === "player_meta") {
           const rp = coop.remotes.get(msg.id);
           if (rp) rp.name = msg.name;
+        } else if (msg.type === "net_pong") {
+          coop.ping = Math.max(0, Date.now() - msg.sentAt);
         } else if (msg.type === "world") {
+          if (msg.zoneId !== state.zoneId || !Number.isFinite(msg.serverTime)) return;
+          const arrival = Date.now();
+          coop.clockOffset = msg.serverTime - arrival + (coop.ping || 0) / 2;
+          coop.worldPackets.push(arrival);
+          if (coop.worldPackets.length > 100) coop.worldPackets.shift();
+          const present = new Set();
           for (const rp of msg.players || []) {
-            if (rp.id === coop.id) continue;
-            const prev = coop.remotes.get(rp.id);
-            if (!prev) coop.remotes.set(rp.id, rp);
-            else Object.assign(prev, rp);
+            if (rp.id === coop.id || rp.zoneId !== state.zoneId) continue;
+            present.add(rp.id);
+            let prev = coop.remotes.get(rp.id);
+            if (!prev || prev.zoneId !== rp.zoneId) {
+              prev = { ...rp, snapshots: [] };
+              coop.remotes.set(rp.id, prev);
+            }
+            const { x, y, ...fields } = rp;
+            Object.assign(prev, fields);
+            if (Number.isFinite(x) && Number.isFinite(y)) {
+              const samples = prev.snapshots || (prev.snapshots = []);
+              if (!samples.length || msg.serverTime > samples[samples.length - 1].time) samples.push({ time: msg.serverTime, x, y });
+              if (samples.length > 12) samples.shift();
+            }
           }
+          for (const id of coop.remotes.keys()) if (!present.has(id)) coop.remotes.delete(id);
+          updateCoopHUD();
         } else if (msg.type === "enemy_hit") {
-          applyRemoteEnemyHit(msg);
+          if (!zoneNet.online()) applyRemoteEnemyHit(msg);
         } else if (msg.type === "bullet") {
           state.bullets.push({
             fromPlayer: false,
@@ -5433,6 +5773,9 @@
       };
       ws.onclose = () => {
         coop.connected = false;
+        coop.godMode = false;
+        stopSpectateLocal();
+        apanelQuick.style.display = "none";
         coop.remotes.clear();
         updateCoopHUD();
         if (!coop._reconnectTimer) {
@@ -5746,7 +6089,9 @@
   }
 
   function damageBabka(babka, bench, dmg, knockDirX, fromRemote = false, fromBullet = false) {
-    if (!fromRemote && coop.connected) {
+    if (babka.hp <= 0) return;
+    if (zoneNet.requestHit(babka, dmg, knockDirX, 0, fromBullet, zoneNet.net.attackOwner)) return;
+    if (!zoneNet.online() && !fromRemote && coop.connected) {
       const occIdx = bench.occupants.indexOf(babka);
       coopSend({ type: "enemy_hit", targetType: "babka", benchId: bench.id, occIdx, dmg, knockX: knockDirX, knockY: 0 });
     }
@@ -5784,7 +6129,7 @@
       babka.respawnTimer = 16.0;
       babka.bubbleText = "ОЙ-ЁЙ-ЁЙ!";
       babka.bubbleTimer = 1.0;
-      spawnFollarBills(bx, bench.y + 18, 2 + Math.floor(Math.random() * 3));
+      if (!zoneNet.online()) spawnFollarBills(bx, bench.y + 18, 2 + Math.floor(Math.random() * 3));
       state.shakeTimer = 0.18;
       state.shakePower = 7;
     } else {
@@ -5794,7 +6139,9 @@
   }
 
   function damageDog(dog, dmg, knockDirX, knockDirY, fromRemote = false, fromBullet = false) {
-    if (!fromRemote && coop.connected) {
+    if (dog.hp <= 0) return;
+    if (zoneNet.requestHit(dog, dmg, knockDirX, knockDirY, fromBullet, zoneNet.net.attackOwner)) return;
+    if (!zoneNet.online() && !fromRemote && coop.connected) {
       coopSend({ type: "enemy_hit", targetType: "dog", dmg, knockX: knockDirX, knockY: knockDirY });
     }
     const zone = ZONES[state.zoneId];
@@ -5824,7 +6171,7 @@
       dog.koVy = -155;
       dog.koAngle = 0;
       dog.respawnTimer = 24.0;
-      spawnFollarBills(dog.x, dog.y + 8, 2);
+      if (!zoneNet.online() && !fromRemote) spawnFollarBills(dog.x, dog.y + 8, 2);
       state.shakeTimer = 0.18;
       state.shakePower = 7;
     } else {
@@ -5835,7 +6182,9 @@
   }
 
   function damageGuy(guy, dmg, knockDirX, fromRemote = false, fromBullet = false) {
-    if (!fromRemote && coop.connected) {
+    if (guy.hp <= 0) return;
+    if (zoneNet.requestHit(guy, dmg, knockDirX, 0, fromBullet, zoneNet.net.attackOwner)) return;
+    if (!zoneNet.online() && !fromRemote && coop.connected) {
       const zone = ZONES[state.zoneId];
       const targetId = zone.guys.indexOf(guy);
       coopSend({ type: "enemy_hit", targetType: "guy", targetId, dmg, knockX: knockDirX, knockY: 0 });
@@ -5871,10 +6220,10 @@
       guy.koVy = -150;
       guy.koAngle = 0;
       guy.respawnTimer = 15.0; // Respawns 15s after kill!
-      spawnFollarBills(guy.x, guy.y + 10, 2 + Math.floor(Math.random() * 2));
+      if (!zoneNet.online() || guy.personal) spawnFollarBills(guy.x, guy.y + 10, 2 + Math.floor(Math.random() * 2));
 
       // Chance to drop equipped PM, AK, or Hammer!
-      if (guy.weapon && Math.random() < (guy.dropChance || 0.09)) {
+      if ((!zoneNet.online() || guy.personal) && guy.weapon && Math.random() < (guy.dropChance || 0.09)) {
         state.weaponDrops.push({
           type: guy.weapon,
           x: guy.x,
@@ -5903,7 +6252,7 @@
 
   function damagePlayer(amount, label, hurtKind = null) {
     const p = state.player;
-    if (state.dead) return;
+    if (state.dead || coop.godMode || coop.spectating) return;
     const armorMul = state.inv.helmet === "helmet" ? 0.65 : state.inv.helmet === "bucket" ? 0.8 : 1.0;
     const dmgFinal = Math.max(1, Math.round(amount * armorMul));
     p.hp = Math.max(0, p.hp - dmgFinal);
@@ -6182,7 +6531,868 @@
     return { x, y };
   }
 
+  function updateZoneProjectiles(dt) {
+    if (!state.started || coop.spectating) return;
+    if (!zoneNet.online() && gameplayPaused()) return;
+    const zone = ZONES[state.zoneId], p = state.player;
+    const bossLocked = isBossCutsceneLocked();
+    if (zoneNet.online() && state.bossLaser && !state.bossLaser.charging && !bossLocked) {
+      const laser = state.bossLaser;
+      zoneNet.net.laserCd = Math.max(0, zoneNet.net.laserCd - dt);
+      const dx = p.x - laser.x, dy = p.y - 54 - laser.y;
+      const rx = Math.cos(laser.angle), ry = Math.sin(laser.angle);
+      if (dx * rx + dy * ry > 12 && Math.abs(dx * -ry + dy * rx) <= 26 && zoneNet.net.laserCd <= 0) {
+        zoneNet.net.laserCd = 0.36;
+        damagePlayer(laser.dmg, "ЛУЧ ЭНЕРГИИ!", "burn");
+      }
+    }
+    for (let i = state.bossGrenades.length - 1; i >= 0; i--) {
+      const g = state.bossGrenades[i];
+      if (!g.landed) {
+        g.age += dt;
+        const u = Math.min(1, g.age / g.flightDur);
+        g.x = g.startX + (g.targetX - g.startX) * u;
+        g.y = g.startY + (g.targetY - g.startY) * u;
+        g.z = Math.sin(u * Math.PI) * 145;
+        if (u >= 1) {
+          g.landed = true;
+          g.x = g.targetX;
+          g.y = g.targetY;
+          g.z = 0;
+          g.fuse = 1.0;
+          sfxBite();
+        }
+      } else {
+        g.fuse -= dt;
+        if (g.fuse <= 0 && zoneNet.contactOnce(g)) {
+          sfxGunshot(true);
+          state.shakeTimer = 0.35;
+          state.shakePower = 11;
+          state.punchRings.push({ x: g.x, y: g.y - 12, age: 0, maxAge: 0.55 });
+          if (window.MurinoEffects) {
+            window.MurinoEffects.spawnSodaSpray(g.x, g.y - 12, "granat", 28, 310);
+          }
+          state.mangoPuddles.push({
+            x: g.x,
+            y: Math.max(465, Math.min(675, g.y)),
+            rx: 66,
+            ry: 28,
+            flavor: "granat",
+            age: 0,
+            maxAge: 6.0,
+          });
+          state.popups.push({
+            x: g.x,
+            y: g.y - 72,
+            text: "💥 БУМ! GRANAT!",
+            color: "#ef4444",
+            age: 0,
+            maxAge: 0.85,
+          });
+          if (Math.hypot(p.x - g.x, (p.y - 24) - g.y) <= 132) {
+            damagePlayer(g.dmg, "💣 ГРАНАТ!", "burn");
+          }
+          state.bossGrenades.splice(i, 1);
+        }
+      }
+    }
+
+    // Update colorful soda puddles (slow + fizzy bubbles + periodic flavor tick damage)
+    let standingInPuddle = false;
+    let standingFlavor = "mango";
+    for (let i = state.mangoPuddles.length - 1; i >= 0; i--) {
+      const mp = state.mangoPuddles[i];
+      mp.age += dt;
+      if (mp.age >= mp.maxAge) {
+        state.mangoPuddles.splice(i, 1);
+        continue;
+      }
+      if (window.MurinoEffects && Math.random() < dt * 3.5) {
+        window.MurinoEffects.spawnPuddleBubble(mp.x, mp.y, mp.rx, mp.ry, mp.flavor || "mango");
+      }
+      const ndx = (p.x - mp.x) / mp.rx;
+      const ndy = (p.y - mp.y) / mp.ry;
+      if (ndx * ndx + ndy * ndy <= 1.0) {
+        standingInPuddle = true;
+        standingFlavor = mp.flavor || "mango";
+      }
+    }
+    if (standingInPuddle && !bossLocked && state.litBoss && state.litBoss.hp > 0) {
+      state.puddleSlowTimer = 0.16;
+      state.puddleFlavor = standingFlavor;
+      const fMeta = window.MurinoEffects
+        ? window.MurinoEffects.getFlavorMeta(standingFlavor)
+        : { tickDmg: 5, name: "МАНГО" };
+      if (state.puddleDamageCd <= 0) {
+        state.puddleDamageCd = 0.65;
+        damagePlayer(fMeta.tickDmg, `🥤 ЛУЖА ${fMeta.name}!`, "burn");
+      }
+    }
+
+    // Bullets update
+    for (let i = state.bullets.length - 1; i >= 0; i--) {
+      const b = state.bullets[i];
+      if (!b || b._clear) {
+        state.bullets.splice(i, 1);
+        continue;
+      }
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+      b.age += dt;
+      if (b.spin) b.rot = (b.rot || 0) + b.spin * dt;
+      if (b.kind === "mango_glob" && b.age >= b.maxFly) {
+        const puddleFlavor = b.flavor || "mango";
+        const px = b.targetX || b.x;
+        const py = Math.max(465, Math.min(675, b.targetY || b.y));
+        state.mangoPuddles.push({
+          x: px,
+          y: py,
+          rx: 76,
+          ry: 32,
+          flavor: puddleFlavor,
+          age: 0,
+          maxAge: 7.5,
+        });
+        if (window.MurinoEffects) {
+          window.MurinoEffects.spawnSodaSpray(px, py, puddleFlavor, 16, 200);
+        }
+        state.bullets.splice(i, 1);
+        continue;
+      }
+      if (b.age > 2.2 || b.x < 0 || b.x > zone.width || b.y < 100 || b.y > 720) {
+        state.bullets.splice(i, 1);
+        continue;
+      }
+      if (b.fromPlayer) {
+        let hit = false;
+        if (b.kind === "chistolov_orb") {
+          if (state.zoneId === "granitsa" && state.myt.gryazny) {
+            for (const gr of state.myt.gryazny) {
+              if (!gr.captured && Math.hypot(b.x - gr.x, b.y - (gr.y - (gr.big ? 62 : 44))) < (gr.big ? 62 : 48)) {
+                hitGryazenWithChistolov(gr, b.vx);
+                hit = true;
+                break;
+              }
+            }
+          }
+          if (hit) {
+            if (window.MurinoEffects) window.MurinoEffects.spawnHitSparks(b.x, b.y, "#38bdf8", 14);
+            state.bullets.splice(i, 1);
+          }
+          continue;
+        }
+        for (const g of zone.guys) {
+          if (g.hp > 0 && g.koTimer <= 0 && Math.hypot(b.x - g.x, b.y - (g.y - 55)) < 42) {
+            damageGuy(g, b.dmg, b.vx, false, true);
+            hit = true;
+            break;
+          }
+        }
+        if (!hit && state.litBoss && state.litBoss.hp > 0 && state.litBoss.koTimer <= 0 && Math.hypot(b.x - state.litBoss.x, b.y - (state.litBoss.y - 68)) < 58) {
+          damageLitBoss(b.dmg, b.vx, true);
+          hit = true;
+        }
+        if (!hit && state.dog && state.dog.hp > 0 && state.dog.koTimer <= 0 && Math.hypot(b.x - state.dog.x, b.y - (state.dog.y - 28)) < 42) {
+          damageDog(state.dog, b.dmg, b.vx >= 0 ? 1 : -1, 0, false, true);
+          hit = true;
+        }
+        if (!hit) {
+          for (const bench of zone.benches) {
+            for (const babka of bench.occupants) {
+              if (babka.hp > 0 && babka.koTimer <= 0) {
+                const bPos = getBabkaPos(babka, bench);
+                if (Math.hypot(b.x - bPos.x, b.y - (bPos.y - 33)) < 38) {
+                  damageBabka(babka, bench, b.dmg, b.vx, false, true);
+                  hit = true;
+                  break;
+                }
+              }
+            }
+            if (hit) break;
+          }
+        }
+        if (hit) {
+          if (b.isCrit) {
+            if (window.MurinoEffects) window.MurinoEffects.spawnHitSparks(b.x, b.y, "#fbbf24", 12);
+            state.popups.push({
+              x: b.x + (Math.random() - 0.5) * 18,
+              y: b.y - 42,
+              text: `💥 КРИТ! -${b.dmg.toFixed(1)}`,
+              color: "#fbbf24",
+              age: 0,
+              maxAge: 0.72,
+            });
+          }
+          state.bullets.splice(i, 1);
+        }
+      } else if (!b.remoteFriendly) {
+        // Enemy projectile hits player
+        if (Math.hypot(b.x - p.x, b.y - (p.y - 60)) < (b.canKey ? 38 : 34) && zoneNet.contactOnce(b)) {
+          if (b.kind === "mango_glob") {
+            const puddleFlavor = b.flavor || "mango";
+            const fMeta = window.MurinoEffects
+              ? window.MurinoEffects.getFlavorMeta(puddleFlavor)
+              : { name: "МАНГО" };
+            const py = Math.max(465, Math.min(675, p.y));
+            state.mangoPuddles.push({
+              x: p.x,
+              y: py,
+              rx: 76,
+              ry: 32,
+              flavor: puddleFlavor,
+              age: 0,
+              maxAge: 7.5,
+            });
+            if (window.MurinoEffects) {
+              window.MurinoEffects.spawnSodaSpray(p.x, py, puddleFlavor, 16, 210);
+            }
+            damagePlayer(b.dmg, `🥤 ${fMeta.name}!`, "burn");
+          } else {
+            if (b.canKey && window.MurinoEffects) {
+              window.MurinoEffects.spawnSodaSpray(b.x, b.y, b.flavor || b.canKey, 12, 180);
+            }
+            damagePlayer(b.dmg, b.canKey ? "🥤 БАНКА LIT!" : "ПУЛЯ!", b.canKey ? "hit" : "bullet");
+          }
+          state.bullets.splice(i, 1);
+        }
+      }
+    }
+    if (state.bullets.some((bul) => bul._clear)) {
+      state.bullets = state.bullets.filter((bul) => !bul._clear);
+    }
+
+  }
+
+  function zoneEnemyBullet(bullet) {
+    if (zoneNet.online() && !bullet.personal) {
+      bullet.netId = `${state.zoneId}:projectile:${zoneNet.makeId()}`;
+      coopSend({ type: "enemy_projectile", epoch: zoneNet.net.epoch, projectile: bullet });
+    }
+    state.bullets.push(bullet);
+  }
+
+  function zoneMelee(x, y, radius, dmg, label) {
+    if (zoneNet.online()) coopSend({ type: "enemy_attack", epoch: zoneNet.net.epoch, x, y, radius, dmg, label });
+    else damagePlayer(dmg, label);
+  }
+
+  function gameplayPaused() {
+    return state.dead || state.paused || state.wizardOpen || state.teleportOpen || state.tajikOpen || state.wbOpen || state.invOpen || state.range.open || state.casino.open || state.myt.dialogOpen;
+  }
+
+  function simulateZoneEnemies(dt) {
+    if (!zoneNet.online() && gameplayPaused()) return;
+    if (!state.started || coop.spectating || state.transition.active) return;
+    const authority = zoneNet.isHost();
+    if (!authority && !ZONES[state.zoneId].guys.some((g) => g.personal)) return;
+    const zone = ZONES[state.zoneId];
+    const p = state.player;
+    const bossLocked = isBossCutsceneLocked();
+    // Respawn Litvin automatically when 60s cooldown finishes
+    if (authority && state.zoneId === "lit_arena" && !state.litBoss && !state.transition.active && Date.now() >= state.litBossRespawnAt) {
+      spawnLitBoss("lit_arena");
+    }
+    if (authority && state.litBoss && state.litBoss.stage === "pending_cam" && !state.transition.active) {
+      state.litBoss.stage = "cam_player";
+      state.litBoss.stageTimer = 0;
+    }
+    // King Lit Energy Boss AI (Cutscene -> Phase 1 -> 700 HP Vibe Phase 2)
+    if (authority && state.litBoss) {
+      const boss = state.litBoss;
+      const p = zoneNet.online() ? zoneNet.nearest(boss) : state.player;
+      if (boss.hitFlash > 0) boss.hitFlash = Math.max(0, boss.hitFlash - dt);
+      if (boss.shakeTimer > 0) boss.shakeTimer = Math.max(0, boss.shakeTimer - dt);
+      if (boss.meleeCooldown > 0) boss.meleeCooldown = Math.max(0, boss.meleeCooldown - dt);
+      if (boss.attackActiveTimer > 0) boss.attackActiveTimer = Math.max(0, boss.attackActiveTimer - dt);
+      if (boss.angryTimer > 0) boss.angryTimer = Math.max(0, boss.angryTimer - dt);
+      if (boss.recentDmgDecay > 0) {
+        boss.recentDmgDecay = Math.max(0, boss.recentDmgDecay - dt);
+        if (boss.recentDmgDecay <= 0) boss.recentDmg = 0;
+      }
+
+      if (boss.koTimer > 0) {
+        boss.koTimer = Math.max(0, boss.koTimer - dt);
+        boss.x += boss.koVx * dt;
+        boss.y += boss.koVy * dt;
+        boss.koVy += 420 * dt;
+        boss.koAngle += (boss.koVx >= 0 ? 1 : -1) * 8 * dt;
+        if (boss.koTimer <= 0 && boss.hp <= 0) {
+          state.litBoss = null;
+        }
+      } else if (boss.hp <= 0) {
+        state.litBoss = null;
+      } else if (boss.hp > 0 && !state.transition.active) {
+        if (boss.stage === "cam_player") {
+          boss.stageTimer += dt;
+          if (boss.stageTimer >= 1.15) {
+            boss.stage = "cam_boss";
+            boss.stageTimer = 0;
+          }
+        } else if (boss.stage === "cam_boss") {
+          boss.stageTimer += dt;
+          if (boss.stageTimer >= 1.25) {
+            showBossDialogStep(0);
+          }
+        } else if (boss.stage === "video") {
+          boss.videoTimer += dt;
+          if (
+            litvinIntroVoiceEl &&
+            !litvinIntroVoiceEl.paused &&
+            Number.isFinite(litvinIntroVoiceEl.currentTime) &&
+            litvinIntroVoiceEl.currentTime > 0.05
+          ) {
+            boss.videoTimer = Math.max(boss.videoTimer, litvinIntroVoiceEl.currentTime);
+          }
+          if (boss.videoTimer >= INTRO_DUR) {
+            finishBossIntroVideo();
+          }
+        } else if (boss.stage === "cans_reveal") {
+          boss.stageTimer += dt;
+          while (
+            boss.revealedCount < BOSS_CAN_REVEALS.length &&
+            boss.stageTimer >= BOSS_CAN_REVEALS[boss.revealedCount].t
+          ) {
+            const cInfo = BOSS_CAN_REVEALS[boss.revealedCount];
+            boss.revealedCount += 1;
+            sfxMenuPickup();
+            state.punchRings.push({
+              x: boss.x + cInfo.dx,
+              y: boss.y + cInfo.dy,
+              age: 0,
+              maxAge: 0.45,
+            });
+            state.popups.push({
+              x: boss.x + cInfo.dx,
+              y: boss.y + cInfo.dy - 36,
+              text: `⚡ ${cInfo.label}`,
+              color: cInfo.key === "granat" ? "#f87171" : cInfo.key === "mango" ? "#facc15" : "#6ee7b7",
+              age: 0,
+              maxAge: 1.0,
+            });
+          }
+          if (
+            boss.revealedCount >= BOSS_CAN_REVEALS.length &&
+            boss.stageTimer >= BOSS_CAN_REVEALS[BOSS_CAN_REVEALS.length - 1].t + 1.05
+          ) {
+            boss.stage = "cans_spin";
+            boss.spinTimer = 0;
+            boss.spinSpeed = 1.8;
+            state.popups.push({
+              x: boss.x,
+              y: boss.y - 230,
+              text: "🌪️ СИЛА 7 БАНОК LIT ENERGY!",
+              color: "#34d399",
+              age: 0,
+              maxAge: 1.8,
+            });
+          }
+        } else if (boss.stage === "cans_spin") {
+          boss.spinTimer += dt;
+          boss.spinSpeed = Math.min(11.5, boss.spinSpeed + dt * 4.8);
+          boss.spinAngle += boss.spinSpeed * dt;
+          if (boss.spinTimer >= 3.2) {
+            boss.stage = "fight";
+            boss.attackCooldown = 0.85;
+            updateBossHUD();
+            state.popups.push({
+              x: boss.x,
+              y: boss.y - 220,
+              text: "⚡ В БОЙ!",
+              color: "#a7f3d0",
+              age: 0,
+              maxAge: 1.2,
+            });
+          }
+        } else if (boss.stage === "phase2_trans") {
+          boss.stageTimer += dt;
+          boss.spinAngle += dt * 7.5;
+          const maxWait = Number.isFinite(litvinVibeEl.duration) && litvinVibeEl.duration > 1
+            ? litvinVibeEl.duration + 0.6
+            : 9.0;
+          if (litvinVibeEl.ended || boss.stageTimer >= maxWait) {
+            litvinVibeEl.onended = null;
+            litvinVibePlaying = false;
+            syncLitvinAudioVolume();
+            boss.stage = "fight";
+            boss.attackCooldown = 0.85;
+            updateBossHUD();
+          }
+        } else if (boss.stage === "fight") {
+          const isP2 = boss.phase === 2;
+          const speedMult = isP2 ? 1.38 : 1.0;
+          boss.spinAngle += (isP2 ? 3.2 : 2.1) * dt;
+
+          const wantTilt = boss.attackType === "pure_laser" ? 1 : 0;
+          boss.origTilt += (wantTilt - boss.origTilt) * Math.min(1, dt * 6);
+
+          const dx = p.x - boss.x;
+          const dy = p.y - boss.y;
+          const dist = Math.hypot(dx, dy) || 1;
+          if (Math.abs(dx) > 10) boss.facingX = dx >= 0 ? 1 : -1;
+
+          // Litvin stands still when preparing/executing Granat Bomb, Mango Splash, or Pure Laser!
+          const standsStill =
+            boss.attackType === "granat_bomb" ||
+            boss.attackType === "mango_splash" ||
+            boss.attackType === "pure_laser";
+
+          if (!standsStill && dist > 110) {
+            const bSpd = isP2 ? 205 : 155;
+            boss.x = Math.max(120, Math.min(zone.width - 120, boss.x + (dx / dist) * bSpd * dt));
+            boss.y = Math.max(468, Math.min(668, boss.y + (dy / dist) * bSpd * dt));
+          }
+
+          if (dist <= 78 && boss.meleeCooldown <= 0) {
+            boss.meleeCooldown = isP2 ? 1.05 : 1.35;
+            zoneMelee(boss.x, boss.y, 78, isP2 ? 14 : 11, "КОРОЛЬ LIT ENERGY!");
+          }
+
+          if (boss.attackType) {
+            boss.attackActiveTimer = 0.25; // keeps Phase 2 finger sprite up throughout attack
+            boss.attackStepTimer += dt;
+
+            if (boss.attackType === "can_barrage") {
+              const interval = 0.34 / speedMult;
+              const maxShots = isP2 ? 6 : 5;
+              const barrageCans = ["blueberry", "cola", "peach", "strawberry", "granat", "mango"];
+              while (boss.attackStep < maxShots && boss.attackStepTimer >= boss.attackStep * interval) {
+                const ck = barrageCans[boss.attackStep % barrageCans.length];
+                const ang = Math.atan2((p.y - 54) - (boss.y - 90), p.x - boss.x);
+                const spd = 470 * speedMult;
+                sfxGunshot(false);
+                if (window.MurinoEffects) {
+                  window.MurinoEffects.spawnSodaSpray(boss.x + boss.facingX * 26, boss.y - 90, ck, 7, 145);
+                }
+                const fMeta = window.MurinoEffects ? window.MurinoEffects.getFlavorMeta(ck) : { color: "#10b981" };
+                zoneEnemyBullet({
+                  fromPlayer: false,
+                  canKey: ck,
+                  flavor: ck,
+                  x: boss.x + boss.facingX * 26,
+                  y: boss.y - 90,
+                  vx: Math.cos(ang) * spd,
+                  vy: Math.sin(ang) * spd,
+                  rot: ang,
+                  spin: (boss.attackStep % 2 === 0 ? 1 : -1) * 10,
+                  dmg: isP2 ? 12 : 10,
+                  color: fMeta.color,
+                  age: 0,
+                });
+                boss.attackStep += 1;
+              }
+              if (boss.attackStep >= maxShots && boss.attackStepTimer >= maxShots * interval + 0.25) {
+                boss.attackType = null;
+                boss.attackCooldown = 1.45 / speedMult;
+              }
+            } else if (boss.attackType === "granat_bomb") {
+              const windup = 0.65 / speedMult;
+              if (boss.attackStep === 0) {
+                boss.attackStep = 1;
+                state.popups.push({
+                  x: boss.x,
+                  y: boss.y - 195,
+                  text: "💣 ГОТОВИТ ГРАНАТОВУЮ БОМБУ!",
+                  color: "#f87171",
+                  age: 0,
+                  maxAge: 0.9,
+                });
+              }
+              if (boss.attackStep === 1 && boss.attackStepTimer >= windup) {
+                boss.attackStep = 2;
+                const count = isP2 ? 2 : 1;
+                for (let gi = 0; gi < count; gi++) {
+                  const spreadX = gi === 0 ? 0 : (Math.random() < 0.5 ? -130 : 130);
+                  const tx = Math.max(90, Math.min(zone.width - 90, p.x + spreadX));
+                  const ty = Math.max(465, Math.min(675, p.y + (gi * 25)));
+                  state.bossGrenades.push({
+                    startX: boss.x,
+                    startY: boss.y - 110,
+                    targetX: tx,
+                    targetY: ty,
+                    x: boss.x,
+                    y: boss.y - 110,
+                    z: 0,
+                    age: 0,
+                    flightDur: 0.68 / speedMult,
+                    landed: false,
+                    fuse: 1.0, // Explodes strictly 1.0 second after landing!
+                    dmg: isP2 ? 22 : 19,
+                  });
+                }
+                sfxGunshot(true);
+              }
+              if (boss.attackStep === 2 && boss.attackStepTimer >= windup + 0.45) {
+                boss.attackType = null;
+                boss.attackCooldown = 1.65 / speedMult;
+              }
+            } else if (boss.attackType === "mango_splash") {
+              const globInterval = 0.44 / speedMult;
+              const maxGlobs = isP2 ? 5 : 4;
+              const splashFlavors = ["mango", "blueberry", "granat", "cola", "peach", "strawberry"];
+              if (boss.attackStep === 0 && boss.attackStepTimer < 0.05) {
+                state.popups.push({
+                  x: boss.x,
+                  y: boss.y - 195,
+                  text: "🥤 ВСПЛЕСК ГАЗЯВЫ!",
+                  color: "#facc15",
+                  age: 0,
+                  maxAge: 0.9,
+                });
+              }
+              while (boss.attackStep < maxGlobs && boss.attackStepTimer >= 0.25 + boss.attackStep * globInterval) {
+                const flavor = splashFlavors[(boss.attackCycleIdx + boss.attackStep) % splashFlavors.length];
+                const fMeta = window.MurinoEffects ? window.MurinoEffects.getFlavorMeta(flavor) : { color: "#f59e0b" };
+                const tx = Math.max(95, Math.min(zone.width - 95, p.x + (Math.random() - 0.5) * 120));
+                const ty = Math.max(468, Math.min(672, p.y + (Math.random() - 0.5) * 55));
+                const gdx = tx - boss.x;
+                const gdy = ty - (boss.y - 84);
+                const gDist = Math.hypot(gdx, gdy) || 1;
+                const gSpd = 430 * speedMult;
+                const travelTime = Math.min(1.3, gDist / gSpd);
+                sfxBite();
+                if (window.MurinoEffects) {
+                  window.MurinoEffects.spawnSodaSpray(boss.x, boss.y - 84, flavor, 8, 160);
+                }
+                zoneEnemyBullet({
+                  fromPlayer: false,
+                  kind: "mango_glob",
+                  flavor,
+                  x: boss.x,
+                  y: boss.y - 84,
+                  vx: (gdx / gDist) * gSpd,
+                  vy: (gdy / gDist) * gSpd,
+                  targetX: tx,
+                  targetY: ty,
+                  maxFly: travelTime,
+                  dmg: isP2 ? 10 : 8,
+                  color: fMeta.color,
+                  age: 0,
+                });
+                boss.attackStep += 1;
+              }
+              if (boss.attackStep >= maxGlobs && boss.attackStepTimer >= 0.4 + maxGlobs * globInterval) {
+                boss.attackType = null;
+                boss.attackCooldown = 1.6 / speedMult;
+              }
+            } else if (boss.attackType === "pure_laser") {
+              const chargeDur = 0.85 / speedMult;
+              const activeDur = isP2 ? 3.8 : 3.3;
+              const origX = boss.x;
+              const origY = boss.y - 192;
+              if (boss.attackStep === 0) {
+                boss.attackStep = 1;
+                const initAng = Math.atan2((p.y - 54) - origY, p.x - origX);
+                state.bossLaser = {
+                  x: origX,
+                  y: origY,
+                  angle: initAng,
+                  charging: true,
+                  timer: 0,
+                  chargeDur,
+                  activeDur,
+                  hitCd: 0,
+                  dmg: isP2 ? 10 : 8,
+                };
+                state.popups.push({
+                  x: boss.x,
+                  y: boss.y - 225,
+                  text: "⚡ ЛУЧ ЧИСТОЙ ЭНЕРГИИ!",
+                  color: "#6ee7b7",
+                  age: 0,
+                  maxAge: 1.1,
+                });
+              }
+              if (state.bossLaser) {
+                const lz = state.bossLaser;
+                lz.x = origX;
+                lz.y = origY;
+                lz.timer += dt;
+                if (lz.charging) {
+                  if (window.MurinoEffects && Math.random() < 0.6) {
+                    window.MurinoEffects.spawnLaserChargeParticle(origX, origY, "#6ee7b7");
+                  }
+                  if (lz.timer >= lz.chargeDur) {
+                    lz.charging = false;
+                    lz.timer = 0;
+                    sfxCarHorn();
+                  }
+                } else {
+                  const wantAng = Math.atan2((p.y - 54) - origY, p.x - origX);
+                  let diffAng = wantAng - lz.angle;
+                  while (diffAng > Math.PI) diffAng -= Math.PI * 2;
+                  while (diffAng < -Math.PI) diffAng += Math.PI * 2;
+                  const maxTurn = (isP2 ? 0.94 : 0.66) * dt;
+                  lz.angle += Math.max(-maxTurn, Math.min(maxTurn, diffAng));
+                  if (lz.hitCd > 0) lz.hitCd = Math.max(0, lz.hitCd - dt);
+                  if (window.MurinoEffects && Math.random() < 0.55) {
+                    const beamDist = 80 + Math.random() * 540;
+                    window.MurinoEffects.spawnSodaSpray(
+                      origX + Math.cos(lz.angle) * beamDist,
+                      origY + Math.sin(lz.angle) * beamDist,
+                      "original",
+                      1,
+                      120
+                    );
+                  }
+
+                  // Beam line collision against player torso
+                  const pxCenter = p.x;
+                  const pyCenter = p.y - 54;
+                  const rx = Math.cos(lz.angle);
+                  const ry = Math.sin(lz.angle);
+                  const proj = (pxCenter - origX) * rx + (pyCenter - origY) * ry;
+                  if (proj > 12) {
+                    const perp = Math.abs((pxCenter - origX) * (-ry) + (pyCenter - origY) * rx);
+                    if (perp <= 26 && lz.hitCd <= 0) {
+                      lz.hitCd = 0.36;
+                      if (!zoneNet.online()) damagePlayer(lz.dmg, "⚡ ЛУЧ ЭНЕРГИИ!");
+                    }
+                  }
+                  if (lz.timer >= lz.activeDur) {
+                    state.bossLaser = null;
+                    boss.attackType = null;
+                    boss.attackCooldown = 1.85 / speedMult;
+                  }
+                }
+              }
+            }
+          } else {
+            boss.attackCooldown = Math.max(0, boss.attackCooldown - dt);
+            if (boss.attackCooldown <= 0) {
+              const cycle = ["can_barrage", "granat_bomb", "mango_splash", "pure_laser"];
+              boss.attackType = cycle[boss.attackCycleIdx % cycle.length];
+              boss.attackCycleIdx += 1;
+              boss.attackStep = 0;
+              boss.attackStepTimer = 0;
+              boss.attackActiveTimer = 0.4;
+              if (boss.attackType === "can_barrage") {
+                state.popups.push({
+                  x: boss.x,
+                  y: boss.y - 195,
+                  text: "🥤 УДАР БАНКАМИ!",
+                  color: "#34d399",
+                  age: 0,
+                  maxAge: 0.75,
+                });
+              }
+            }
+          }
+        }
+      }
+    }
+
+    // Update Granat bombs (1.0s fuse after landing!)
+    // Babkas update (with natural entrance emergence animation!)
+    if (authority) for (const bench of zone.benches) {
+      for (const b of bench.occupants) {
+        if (b.hitFlash > 0) b.hitFlash = Math.max(0, b.hitFlash - dt);
+        if (b.shakeTimer > 0) b.shakeTimer = Math.max(0, b.shakeTimer - dt);
+        if (b.bubbleTimer > 0) b.bubbleTimer = Math.max(0, b.bubbleTimer - dt);
+        if (b.koTimer > 0) {
+          b.koTimer = Math.max(0, b.koTimer - dt);
+          b.koOffsetX += b.koVx * dt;
+          b.koOffsetY += b.koVy * dt;
+          b.koVy += 420 * dt;
+          b.koAngle += (b.koVx >= 0 ? 1 : -1) * 9 * dt;
+        } else if (b.hp <= 0 && b.respawnTimer > 0) {
+          b.respawnTimer = Math.max(0, b.respawnTimer - dt);
+          if (b.respawnTimer <= 0) {
+            const origin = getNearestSpawnOrigin(zone, bench.x + b.offsetX);
+            b.hp = b.maxHp;
+            b.koOffsetX = 0;
+            b.koOffsetY = 0;
+            b.koAngle = 0;
+            b.walkState = "entering";
+            b.walkX = origin.x;
+            b.walkY = origin.y;
+            b.walkFacingX = bench.x + b.offsetX >= origin.x ? 1 : -1;
+            b.walkPhase = 0;
+            b.walkAlpha = 0.05;
+            if (window.MurinoAudio && Math.abs(p.x - origin.x) < 620 && (origin.kind === "entrance" || origin.kind === "door")) {
+              window.MurinoAudio.playDoorOpen(audioCtx, settings.sfxVol * 0.65, "metal");
+            }
+          }
+        } else if (b.hp > 0 && b.walkState === "entering") {
+          const tx = bench.x + b.offsetX;
+          const ty = bench.y - 5;
+          const dx = tx - b.walkX;
+          const dy = ty - b.walkY;
+          const dist = Math.hypot(dx, dy);
+          b.walkAlpha = Math.min(1, b.walkAlpha + dt * 2.5);
+          b.walkPhase += dt * 11;
+          if (Math.abs(dx) > 2) b.walkFacingX = dx >= 0 ? 1 : -1;
+          const spd = 92;
+          if (dist <= spd * dt + 4) {
+            b.walkState = "seated";
+            b.walkAlpha = 1;
+          } else {
+            b.walkX += (dx / dist) * spd * dt;
+            b.walkY += (dy / dist) * spd * dt;
+          }
+        }
+      }
+    }
+
+    // 3 Guys update (aggressive squad chase, hammer melee, faster shooting, 15s respawn)
+    const anyGuyAggro = zone.guys.some((gg) => gg.aggro && gg.hp > 0);
+    for (const g of zone.guys) {
+      if (!authority && !g.personal) continue;
+      const p = zoneNet.online() && !g.personal ? zoneNet.nearest(g) : state.player;
+      if (g.hitFlash > 0) g.hitFlash = Math.max(0, g.hitFlash - dt);
+      if (g.shakeTimer > 0) g.shakeTimer = Math.max(0, g.shakeTimer - dt);
+      if (g.voiceCooldown > 0) g.voiceCooldown = Math.max(0, g.voiceCooldown - dt);
+      if (g.meleeCooldown > 0) g.meleeCooldown = Math.max(0, g.meleeCooldown - dt);
+
+      if (g.koTimer > 0) {
+        g.koTimer = Math.max(0, g.koTimer - dt);
+        g.x += g.koVx * dt;
+        g.y += g.koVy * dt;
+        g.koVy += 420 * dt;
+        g.koAngle += (g.koVx >= 0 ? 1 : -1) * 9 * dt;
+      } else if (g.hp <= 0) {
+        if (state.zoneId !== "wb_pvz") {
+          g.respawnTimer = Math.max(0, g.respawnTimer - dt);
+          if (g.respawnTimer <= 0) {
+            g.hp = g.maxHp;
+            g.x = g.homeX;
+            g.y = g.homeY;
+            g.koAngle = 0;
+            g.aggro = false;
+            g.shootTimer = 1.0 + g.idx * 0.5;
+          }
+        }
+      } else if (!state.transition.active) {
+        const dx = p.x - g.x;
+        const dy = p.y - g.y;
+        const distToP = Math.hypot(dx, dy);
+
+        // Aggro when Mellstroy approaches within 560px or hits any squadmate (unless wearing Papakha!)
+        if (!g.aggro && (zoneNet.online() ? p.helmet : state.inv.helmet) !== "papakha" && (distToP < 560 || anyGuyAggro)) {
+          g.aggro = true;
+          if (g.voiceCooldown <= 0) {
+            playGuyVoice(g.idx);
+            g.voiceCooldown = 5.0;
+          }
+        }
+
+        if (g.aggro) {
+          // Aggressive chasing! Hammer guy runs right into melee; gun guys pursue within mid-range
+          const stopDist = g.weapon === "hammer" ? 42 : 185;
+          if (distToP > stopDist && distToP > 1) {
+            const spd = g.weapon === "hammer" ? 205 : 165;
+            g.x = Math.max(40, Math.min(zone.width - 40, g.x + (dx / distToP) * spd * dt));
+            g.y = Math.max(380, Math.min(675, g.y + (dy / distToP) * spd * dt));
+          }
+
+          if (g.weapon === "hammer") {
+            if (distToP <= 56 && g.meleeCooldown <= 0) {
+              g.meleeCooldown = 1.15;
+              if (g.personal) damagePlayer(12, "МОЛОТКОМ!"); else zoneMelee(g.x, g.y, 56, 12, "МОЛОТКОМ!");
+            }
+          } else if (g.weapon === "pm" || g.weapon === "ak") {
+            const aimDx = p.x - g.x;
+            const aimDy = (p.y - 60) - (g.y - 46);
+            g.aimAngle = Math.atan2(aimDy, aimDx);
+
+            g.shootTimer -= dt;
+            if (g.shootTimer <= 0) {
+              const isAk = g.weapon === "ak";
+              g.shootTimer = isAk ? 2.6 : 2.1; // MUCH more frequent gunfire!
+              sfxGunshot(isAk);
+              const nx = Math.cos(g.aimAngle);
+              const ny = Math.sin(g.aimAngle);
+              const pivotX = g.x + (nx >= 0 ? 18 : -18);
+              const pivotY = g.y - 46;
+              const barrelLen = isAk ? 38 : 24;
+              const muzzleX = pivotX + nx * barrelLen;
+              const muzzleY = pivotY + ny * barrelLen;
+
+              zoneEnemyBullet({
+                personal: Boolean(g.personal),
+                fromPlayer: false,
+                x: muzzleX,
+                y: muzzleY,
+                vx: nx * 520,
+                vy: ny * 520,
+                dmg: isAk ? 15 : 7, // AK = 15 HP, Makarov = 7 HP
+                color: isAk ? "#ef4444" : "#f97316",
+                age: 0,
+              });
+              if (window.MurinoEffects) {
+                window.MurinoEffects.spawnMuzzleFlash(muzzleX, muzzleY, g.aimAngle, isAk ? "#ef4444" : "#f97316");
+                window.MurinoEffects.spawnShellCasing(pivotX, g.y, nx >= 0 ? 1 : -1);
+              }
+              state.punchRings.push({ x: muzzleX, y: muzzleY, age: 0, maxAge: 0.14 });
+              state.popups.push({
+                x: g.x, y: g.y - 125,
+                text: isAk ? "ТРА-ТА-ТА!" : "ПИФ-ПАФ!",
+                color: "#fca5a5", age: 0, maxAge: 0.55,
+              });
+            }
+          }
+        }
+      }
+    }
+
+    // Stray Dog AI
+    const dog = state.dog;
+    if (authority && dog) {
+      const p = zoneNet.online() ? zoneNet.nearest(dog) : state.player;
+      if (dog.hitFlash > 0) dog.hitFlash = Math.max(0, dog.hitFlash - dt);
+      if (dog.shakeTimer > 0) dog.shakeTimer = Math.max(0, dog.shakeTimer - dt);
+      if (dog.biteCooldown > 0) dog.biteCooldown = Math.max(0, dog.biteCooldown - dt);
+
+      if (dog.koTimer > 0) {
+        dog.koTimer = Math.max(0, dog.koTimer - dt);
+        dog.x += dog.koVx * dt;
+        dog.y += dog.koVy * dt;
+        dog.koVy += 420 * dt;
+        dog.koAngle += (dog.koVx >= 0 ? 1 : -1) * 9 * dt;
+      } else if (dog.hp <= 0) {
+        dog.respawnTimer = Math.max(0, dog.respawnTimer - dt);
+        if (dog.respawnTimer <= 0) spawnZoneDog(state.zoneId);
+      } else if (zone.entrances.length > 0) {
+        const ent = zone.entrances[dog.entranceIdx];
+        if (dog.spawnTimer > 0) {
+          dog.spawnTimer = Math.max(0, dog.spawnTimer - dt);
+          const dx = (dog.patrolX || ent.x) - dog.x;
+          const dy = (dog.patrolY || 425) - dog.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist > 2) {
+            dog.facingX = dx >= 0 ? 1 : -1;
+            const step = Math.min(dist, 95 * dt);
+            dog.x += (dx / dist) * step;
+            dog.y += (dy / dist) * step;
+            dog.runPhase += dt * 15;
+          }
+        }
+        if (!dog.aggro && dog.spawnTimer <= 0.15 && Math.abs(p.x - ent.x) <= 275 && p.y <= 595) {
+          dog.aggro = true;
+          startDogBarkLoop();
+          state.popups.push({ x: dog.x, y: dog.y - 65, text: "ГАВ! ГАВ!", color: "#ef4444", age: 0, maxAge: 0.9 });
+        }
+        if (dog.aggro && !state.transition.active) {
+          const dx = p.x - dog.x;
+          const dy = p.y - dog.y;
+          const dist = Math.hypot(dx, dy);
+          if (Math.abs(dx) > 4) dog.facingX = dx >= 0 ? 1 : -1;
+          if (dist > 34) {
+            dog.x += (dx / dist) * 215 * dt;
+            dog.y += (dy / dist) * 215 * dt;
+            dog.runPhase += dt * 16;
+          }
+          if (dist <= 46 && dog.biteCooldown <= 0) {
+            dog.biteCooldown = 1.05;
+            zoneMelee(dog.x, dog.y, 46, 20, "КУСЬ!");
+          }
+        }
+      }
+    }
+
+  }
+
   function update(dt) {
+    if (coop.spectating) return;
     const zone = ZONES[state.zoneId];
 
     for (const w of fogWisps) {
@@ -6255,14 +7465,6 @@
     }
 
     const p = state.player;
-    // Respawn Litvin automatically when 60s cooldown finishes
-    if (state.zoneId === "lit_arena" && !state.litBoss && !state.transition.active && Date.now() >= state.litBossRespawnAt) {
-      spawnLitBoss("lit_arena");
-    }
-    if (state.litBoss && state.litBoss.stage === "pending_cam" && !state.transition.active) {
-      state.litBoss.stage = "cam_player";
-      state.litBoss.stageTimer = 0;
-    }
     if (state.zoneId === "wb_pvz" && !state.wb.introSeen && !state.transition.active) {
       openWbChupapDialog(true);
     }
@@ -6632,8 +7834,9 @@
       state.bratvaCooldown = Math.max(0, state.bratvaCooldown - dt);
       syncBratvaHUD();
     }
-    for (let bi = state.bratvaSummons.length - 1; bi >= 0; bi--) {
+    if (zoneNet.isHost()) for (let bi = state.bratvaSummons.length - 1; bi >= 0; bi--) {
       const b = state.bratvaSummons[bi];
+      const p = b.ownerId && b.ownerId !== coop.id ? (coop.remotes.get(b.ownerId) || state.player) : state.player;
       b.life -= dt;
       if (b.life <= 0) {
         state.bratvaSummons.splice(bi, 1);
@@ -6705,10 +7908,12 @@
             const slashAng = Math.atan2(dy, dx);
             window.MurinoEffects.spawnSlash(b.x + Math.cos(slashAng) * 20, b.y - 36, slashAng, "#c084fc", 46, 9);
           }
+          zoneNet.net.attackOwner = b.ownerId;
           if (target.kind === "guy") damageGuy(target.ref, 3, kdir);
           else if (target.kind === "boss") damageLitBoss(3, kdir);
           else if (target.kind === "dog") damageDog(target.ref, 3, kdir, dy >= 0 ? 1 : -1);
           else if (target.kind === "babka") damageBabka(target.ref, target.bench, 3, kdir);
+          zoneNet.net.attackOwner = null;
           state.popups.push({
             x: target.x,
             y: target.y - 88,
@@ -6790,814 +7995,12 @@
       }
     }
 
-    // King Lit Energy Boss AI (Cutscene -> Phase 1 -> 700 HP Vibe Phase 2)
-    if (state.litBoss) {
-      const boss = state.litBoss;
-      if (boss.hitFlash > 0) boss.hitFlash = Math.max(0, boss.hitFlash - dt);
-      if (boss.shakeTimer > 0) boss.shakeTimer = Math.max(0, boss.shakeTimer - dt);
-      if (boss.meleeCooldown > 0) boss.meleeCooldown = Math.max(0, boss.meleeCooldown - dt);
-      if (boss.attackActiveTimer > 0) boss.attackActiveTimer = Math.max(0, boss.attackActiveTimer - dt);
-      if (boss.angryTimer > 0) boss.angryTimer = Math.max(0, boss.angryTimer - dt);
-      if (boss.recentDmgDecay > 0) {
-        boss.recentDmgDecay = Math.max(0, boss.recentDmgDecay - dt);
-        if (boss.recentDmgDecay <= 0) boss.recentDmg = 0;
-      }
-
-      if (boss.koTimer > 0) {
-        boss.koTimer = Math.max(0, boss.koTimer - dt);
-        boss.x += boss.koVx * dt;
-        boss.y += boss.koVy * dt;
-        boss.koVy += 420 * dt;
-        boss.koAngle += (boss.koVx >= 0 ? 1 : -1) * 8 * dt;
-        if (boss.koTimer <= 0 && boss.hp <= 0) {
-          state.litBoss = null;
-        }
-      } else if (boss.hp <= 0) {
-        state.litBoss = null;
-      } else if (boss.hp > 0 && !state.transition.active) {
-        if (boss.stage === "cam_player") {
-          boss.stageTimer += dt;
-          if (boss.stageTimer >= 1.15) {
-            boss.stage = "cam_boss";
-            boss.stageTimer = 0;
-          }
-        } else if (boss.stage === "cam_boss") {
-          boss.stageTimer += dt;
-          if (boss.stageTimer >= 1.25) {
-            showBossDialogStep(0);
-          }
-        } else if (boss.stage === "video") {
-          boss.videoTimer += dt;
-          if (
-            litvinIntroVoiceEl &&
-            !litvinIntroVoiceEl.paused &&
-            Number.isFinite(litvinIntroVoiceEl.currentTime) &&
-            litvinIntroVoiceEl.currentTime > 0.05
-          ) {
-            boss.videoTimer = Math.max(boss.videoTimer, litvinIntroVoiceEl.currentTime);
-          }
-          if (boss.videoTimer >= INTRO_DUR) {
-            finishBossIntroVideo();
-          }
-        } else if (boss.stage === "cans_reveal") {
-          boss.stageTimer += dt;
-          while (
-            boss.revealedCount < BOSS_CAN_REVEALS.length &&
-            boss.stageTimer >= BOSS_CAN_REVEALS[boss.revealedCount].t
-          ) {
-            const cInfo = BOSS_CAN_REVEALS[boss.revealedCount];
-            boss.revealedCount += 1;
-            sfxMenuPickup();
-            state.punchRings.push({
-              x: boss.x + cInfo.dx,
-              y: boss.y + cInfo.dy,
-              age: 0,
-              maxAge: 0.45,
-            });
-            state.popups.push({
-              x: boss.x + cInfo.dx,
-              y: boss.y + cInfo.dy - 36,
-              text: `⚡ ${cInfo.label}`,
-              color: cInfo.key === "granat" ? "#f87171" : cInfo.key === "mango" ? "#facc15" : "#6ee7b7",
-              age: 0,
-              maxAge: 1.0,
-            });
-          }
-          if (
-            boss.revealedCount >= BOSS_CAN_REVEALS.length &&
-            boss.stageTimer >= BOSS_CAN_REVEALS[BOSS_CAN_REVEALS.length - 1].t + 1.05
-          ) {
-            boss.stage = "cans_spin";
-            boss.spinTimer = 0;
-            boss.spinSpeed = 1.8;
-            state.popups.push({
-              x: boss.x,
-              y: boss.y - 230,
-              text: "🌪️ СИЛА 7 БАНОК LIT ENERGY!",
-              color: "#34d399",
-              age: 0,
-              maxAge: 1.8,
-            });
-          }
-        } else if (boss.stage === "cans_spin") {
-          boss.spinTimer += dt;
-          boss.spinSpeed = Math.min(11.5, boss.spinSpeed + dt * 4.8);
-          boss.spinAngle += boss.spinSpeed * dt;
-          if (boss.spinTimer >= 3.2) {
-            boss.stage = "fight";
-            boss.attackCooldown = 0.85;
-            updateBossHUD();
-            state.popups.push({
-              x: boss.x,
-              y: boss.y - 220,
-              text: "⚡ В БОЙ!",
-              color: "#a7f3d0",
-              age: 0,
-              maxAge: 1.2,
-            });
-          }
-        } else if (boss.stage === "phase2_trans") {
-          boss.stageTimer += dt;
-          boss.spinAngle += dt * 7.5;
-          const maxWait = Number.isFinite(litvinVibeEl.duration) && litvinVibeEl.duration > 1
-            ? litvinVibeEl.duration + 0.6
-            : 9.0;
-          if (litvinVibeEl.ended || boss.stageTimer >= maxWait) {
-            litvinVibeEl.onended = null;
-            litvinVibePlaying = false;
-            syncLitvinAudioVolume();
-            boss.stage = "fight";
-            boss.attackCooldown = 0.85;
-            updateBossHUD();
-          }
-        } else if (boss.stage === "fight") {
-          const isP2 = boss.phase === 2;
-          const speedMult = isP2 ? 1.38 : 1.0;
-          boss.spinAngle += (isP2 ? 3.2 : 2.1) * dt;
-
-          const wantTilt = boss.attackType === "pure_laser" ? 1 : 0;
-          boss.origTilt += (wantTilt - boss.origTilt) * Math.min(1, dt * 6);
-
-          const dx = p.x - boss.x;
-          const dy = p.y - boss.y;
-          const dist = Math.hypot(dx, dy) || 1;
-          if (Math.abs(dx) > 10) boss.facingX = dx >= 0 ? 1 : -1;
-
-          // Litvin stands still when preparing/executing Granat Bomb, Mango Splash, or Pure Laser!
-          const standsStill =
-            boss.attackType === "granat_bomb" ||
-            boss.attackType === "mango_splash" ||
-            boss.attackType === "pure_laser";
-
-          if (!standsStill && dist > 110) {
-            const bSpd = isP2 ? 205 : 155;
-            boss.x = Math.max(120, Math.min(zone.width - 120, boss.x + (dx / dist) * bSpd * dt));
-            boss.y = Math.max(468, Math.min(668, boss.y + (dy / dist) * bSpd * dt));
-          }
-
-          if (dist <= 78 && boss.meleeCooldown <= 0) {
-            boss.meleeCooldown = isP2 ? 1.05 : 1.35;
-            damagePlayer(isP2 ? 14 : 11, "КОРОЛЬ LIT ENERGY!");
-          }
-
-          if (boss.attackType) {
-            boss.attackActiveTimer = 0.25; // keeps Phase 2 finger sprite up throughout attack
-            boss.attackStepTimer += dt;
-
-            if (boss.attackType === "can_barrage") {
-              const interval = 0.34 / speedMult;
-              const maxShots = isP2 ? 6 : 5;
-              const barrageCans = ["blueberry", "cola", "peach", "strawberry", "granat", "mango"];
-              while (boss.attackStep < maxShots && boss.attackStepTimer >= boss.attackStep * interval) {
-                const ck = barrageCans[boss.attackStep % barrageCans.length];
-                const ang = Math.atan2((p.y - 54) - (boss.y - 90), p.x - boss.x);
-                const spd = 470 * speedMult;
-                sfxGunshot(false);
-                if (window.MurinoEffects) {
-                  window.MurinoEffects.spawnSodaSpray(boss.x + boss.facingX * 26, boss.y - 90, ck, 7, 145);
-                }
-                const fMeta = window.MurinoEffects ? window.MurinoEffects.getFlavorMeta(ck) : { color: "#10b981" };
-                state.bullets.push({
-                  fromPlayer: false,
-                  canKey: ck,
-                  flavor: ck,
-                  x: boss.x + boss.facingX * 26,
-                  y: boss.y - 90,
-                  vx: Math.cos(ang) * spd,
-                  vy: Math.sin(ang) * spd,
-                  rot: ang,
-                  spin: (boss.attackStep % 2 === 0 ? 1 : -1) * 10,
-                  dmg: isP2 ? 12 : 10,
-                  color: fMeta.color,
-                  age: 0,
-                });
-                boss.attackStep += 1;
-              }
-              if (boss.attackStep >= maxShots && boss.attackStepTimer >= maxShots * interval + 0.25) {
-                boss.attackType = null;
-                boss.attackCooldown = 1.45 / speedMult;
-              }
-            } else if (boss.attackType === "granat_bomb") {
-              const windup = 0.65 / speedMult;
-              if (boss.attackStep === 0) {
-                boss.attackStep = 1;
-                state.popups.push({
-                  x: boss.x,
-                  y: boss.y - 195,
-                  text: "💣 ГОТОВИТ ГРАНАТОВУЮ БОМБУ!",
-                  color: "#f87171",
-                  age: 0,
-                  maxAge: 0.9,
-                });
-              }
-              if (boss.attackStep === 1 && boss.attackStepTimer >= windup) {
-                boss.attackStep = 2;
-                const count = isP2 ? 2 : 1;
-                for (let gi = 0; gi < count; gi++) {
-                  const spreadX = gi === 0 ? 0 : (Math.random() < 0.5 ? -130 : 130);
-                  const tx = Math.max(90, Math.min(zone.width - 90, p.x + spreadX));
-                  const ty = Math.max(465, Math.min(675, p.y + (gi * 25)));
-                  state.bossGrenades.push({
-                    startX: boss.x,
-                    startY: boss.y - 110,
-                    targetX: tx,
-                    targetY: ty,
-                    x: boss.x,
-                    y: boss.y - 110,
-                    z: 0,
-                    age: 0,
-                    flightDur: 0.68 / speedMult,
-                    landed: false,
-                    fuse: 1.0, // Explodes strictly 1.0 second after landing!
-                    dmg: isP2 ? 22 : 19,
-                  });
-                }
-                sfxGunshot(true);
-              }
-              if (boss.attackStep === 2 && boss.attackStepTimer >= windup + 0.45) {
-                boss.attackType = null;
-                boss.attackCooldown = 1.65 / speedMult;
-              }
-            } else if (boss.attackType === "mango_splash") {
-              const globInterval = 0.44 / speedMult;
-              const maxGlobs = isP2 ? 5 : 4;
-              const splashFlavors = ["mango", "blueberry", "granat", "cola", "peach", "strawberry"];
-              if (boss.attackStep === 0 && boss.attackStepTimer < 0.05) {
-                state.popups.push({
-                  x: boss.x,
-                  y: boss.y - 195,
-                  text: "🥤 ВСПЛЕСК ГАЗЯВЫ!",
-                  color: "#facc15",
-                  age: 0,
-                  maxAge: 0.9,
-                });
-              }
-              while (boss.attackStep < maxGlobs && boss.attackStepTimer >= 0.25 + boss.attackStep * globInterval) {
-                const flavor = splashFlavors[(boss.attackCycleIdx + boss.attackStep) % splashFlavors.length];
-                const fMeta = window.MurinoEffects ? window.MurinoEffects.getFlavorMeta(flavor) : { color: "#f59e0b" };
-                const tx = Math.max(95, Math.min(zone.width - 95, p.x + (Math.random() - 0.5) * 120));
-                const ty = Math.max(468, Math.min(672, p.y + (Math.random() - 0.5) * 55));
-                const gdx = tx - boss.x;
-                const gdy = ty - (boss.y - 84);
-                const gDist = Math.hypot(gdx, gdy) || 1;
-                const gSpd = 430 * speedMult;
-                const travelTime = Math.min(1.3, gDist / gSpd);
-                sfxBite();
-                if (window.MurinoEffects) {
-                  window.MurinoEffects.spawnSodaSpray(boss.x, boss.y - 84, flavor, 8, 160);
-                }
-                state.bullets.push({
-                  fromPlayer: false,
-                  kind: "mango_glob",
-                  flavor,
-                  x: boss.x,
-                  y: boss.y - 84,
-                  vx: (gdx / gDist) * gSpd,
-                  vy: (gdy / gDist) * gSpd,
-                  targetX: tx,
-                  targetY: ty,
-                  maxFly: travelTime,
-                  dmg: isP2 ? 10 : 8,
-                  color: fMeta.color,
-                  age: 0,
-                });
-                boss.attackStep += 1;
-              }
-              if (boss.attackStep >= maxGlobs && boss.attackStepTimer >= 0.4 + maxGlobs * globInterval) {
-                boss.attackType = null;
-                boss.attackCooldown = 1.6 / speedMult;
-              }
-            } else if (boss.attackType === "pure_laser") {
-              const chargeDur = 0.85 / speedMult;
-              const activeDur = isP2 ? 3.8 : 3.3;
-              const origX = boss.x;
-              const origY = boss.y - 192;
-              if (boss.attackStep === 0) {
-                boss.attackStep = 1;
-                const initAng = Math.atan2((p.y - 54) - origY, p.x - origX);
-                state.bossLaser = {
-                  x: origX,
-                  y: origY,
-                  angle: initAng,
-                  charging: true,
-                  timer: 0,
-                  chargeDur,
-                  activeDur,
-                  hitCd: 0,
-                  dmg: isP2 ? 10 : 8,
-                };
-                state.popups.push({
-                  x: boss.x,
-                  y: boss.y - 225,
-                  text: "⚡ ЛУЧ ЧИСТОЙ ЭНЕРГИИ!",
-                  color: "#6ee7b7",
-                  age: 0,
-                  maxAge: 1.1,
-                });
-              }
-              if (state.bossLaser) {
-                const lz = state.bossLaser;
-                lz.x = origX;
-                lz.y = origY;
-                lz.timer += dt;
-                if (lz.charging) {
-                  if (window.MurinoEffects && Math.random() < 0.6) {
-                    window.MurinoEffects.spawnLaserChargeParticle(origX, origY, "#6ee7b7");
-                  }
-                  if (lz.timer >= lz.chargeDur) {
-                    lz.charging = false;
-                    lz.timer = 0;
-                    sfxCarHorn();
-                  }
-                } else {
-                  const wantAng = Math.atan2((p.y - 54) - origY, p.x - origX);
-                  let diffAng = wantAng - lz.angle;
-                  while (diffAng > Math.PI) diffAng -= Math.PI * 2;
-                  while (diffAng < -Math.PI) diffAng += Math.PI * 2;
-                  const maxTurn = (isP2 ? 0.94 : 0.66) * dt;
-                  lz.angle += Math.max(-maxTurn, Math.min(maxTurn, diffAng));
-                  if (lz.hitCd > 0) lz.hitCd = Math.max(0, lz.hitCd - dt);
-                  if (window.MurinoEffects && Math.random() < 0.55) {
-                    const beamDist = 80 + Math.random() * 540;
-                    window.MurinoEffects.spawnSodaSpray(
-                      origX + Math.cos(lz.angle) * beamDist,
-                      origY + Math.sin(lz.angle) * beamDist,
-                      "original",
-                      1,
-                      120
-                    );
-                  }
-
-                  // Beam line collision against player torso
-                  const pxCenter = p.x;
-                  const pyCenter = p.y - 54;
-                  const rx = Math.cos(lz.angle);
-                  const ry = Math.sin(lz.angle);
-                  const proj = (pxCenter - origX) * rx + (pyCenter - origY) * ry;
-                  if (proj > 12) {
-                    const perp = Math.abs((pxCenter - origX) * (-ry) + (pyCenter - origY) * rx);
-                    if (perp <= 26 && lz.hitCd <= 0) {
-                      lz.hitCd = 0.36;
-                      damagePlayer(lz.dmg, "⚡ ЛУЧ ЭНЕРГИИ!");
-                    }
-                  }
-                  if (lz.timer >= lz.activeDur) {
-                    state.bossLaser = null;
-                    boss.attackType = null;
-                    boss.attackCooldown = 1.85 / speedMult;
-                  }
-                }
-              }
-            }
-          } else {
-            boss.attackCooldown = Math.max(0, boss.attackCooldown - dt);
-            if (boss.attackCooldown <= 0) {
-              const cycle = ["can_barrage", "granat_bomb", "mango_splash", "pure_laser"];
-              boss.attackType = cycle[boss.attackCycleIdx % cycle.length];
-              boss.attackCycleIdx += 1;
-              boss.attackStep = 0;
-              boss.attackStepTimer = 0;
-              boss.attackActiveTimer = 0.4;
-              if (boss.attackType === "can_barrage") {
-                state.popups.push({
-                  x: boss.x,
-                  y: boss.y - 195,
-                  text: "🥤 УДАР БАНКАМИ!",
-                  color: "#34d399",
-                  age: 0,
-                  maxAge: 0.75,
-                });
-              }
-            }
-          }
-        }
-      }
-    }
-
-    // Update Granat bombs (1.0s fuse after landing!)
-    for (let i = state.bossGrenades.length - 1; i >= 0; i--) {
-      const g = state.bossGrenades[i];
-      if (!g.landed) {
-        g.age += dt;
-        const u = Math.min(1, g.age / g.flightDur);
-        g.x = g.startX + (g.targetX - g.startX) * u;
-        g.y = g.startY + (g.targetY - g.startY) * u;
-        g.z = Math.sin(u * Math.PI) * 145;
-        if (u >= 1) {
-          g.landed = true;
-          g.x = g.targetX;
-          g.y = g.targetY;
-          g.z = 0;
-          g.fuse = 1.0;
-          sfxBite();
-        }
-      } else {
-        g.fuse -= dt;
-        if (g.fuse <= 0) {
-          sfxGunshot(true);
-          state.shakeTimer = 0.35;
-          state.shakePower = 11;
-          state.punchRings.push({ x: g.x, y: g.y - 12, age: 0, maxAge: 0.55 });
-          if (window.MurinoEffects) {
-            window.MurinoEffects.spawnSodaSpray(g.x, g.y - 12, "granat", 28, 310);
-          }
-          state.mangoPuddles.push({
-            x: g.x,
-            y: Math.max(465, Math.min(675, g.y)),
-            rx: 66,
-            ry: 28,
-            flavor: "granat",
-            age: 0,
-            maxAge: 6.0,
-          });
-          state.popups.push({
-            x: g.x,
-            y: g.y - 72,
-            text: "💥 БУМ! GRANAT!",
-            color: "#ef4444",
-            age: 0,
-            maxAge: 0.85,
-          });
-          if (Math.hypot(p.x - g.x, (p.y - 24) - g.y) <= 132) {
-            damagePlayer(g.dmg, "💣 ГРАНАТ!", "burn");
-          }
-          state.bossGrenades.splice(i, 1);
-        }
-      }
-    }
-
-    // Update colorful soda puddles (slow + fizzy bubbles + periodic flavor tick damage)
-    let standingInPuddle = false;
-    let standingFlavor = "mango";
-    for (let i = state.mangoPuddles.length - 1; i >= 0; i--) {
-      const mp = state.mangoPuddles[i];
-      mp.age += dt;
-      if (mp.age >= mp.maxAge) {
-        state.mangoPuddles.splice(i, 1);
-        continue;
-      }
-      if (window.MurinoEffects && Math.random() < dt * 3.5) {
-        window.MurinoEffects.spawnPuddleBubble(mp.x, mp.y, mp.rx, mp.ry, mp.flavor || "mango");
-      }
-      const ndx = (p.x - mp.x) / mp.rx;
-      const ndy = (p.y - mp.y) / mp.ry;
-      if (ndx * ndx + ndy * ndy <= 1.0) {
-        standingInPuddle = true;
-        standingFlavor = mp.flavor || "mango";
-      }
-    }
-    if (standingInPuddle && !bossLocked && state.litBoss && state.litBoss.hp > 0) {
-      state.puddleSlowTimer = 0.16;
-      state.puddleFlavor = standingFlavor;
-      const fMeta = window.MurinoEffects
-        ? window.MurinoEffects.getFlavorMeta(standingFlavor)
-        : { tickDmg: 5, name: "МАНГО" };
-      if (state.puddleDamageCd <= 0) {
-        state.puddleDamageCd = 0.65;
-        damagePlayer(fMeta.tickDmg, `🥤 ЛУЖА ${fMeta.name}!`, "burn");
-      }
-    }
-
-    // Babkas update (with natural entrance emergence animation!)
-    for (const bench of zone.benches) {
-      for (const b of bench.occupants) {
-        if (b.hitFlash > 0) b.hitFlash = Math.max(0, b.hitFlash - dt);
-        if (b.shakeTimer > 0) b.shakeTimer = Math.max(0, b.shakeTimer - dt);
-        if (b.bubbleTimer > 0) b.bubbleTimer = Math.max(0, b.bubbleTimer - dt);
-        if (b.koTimer > 0) {
-          b.koTimer = Math.max(0, b.koTimer - dt);
-          b.koOffsetX += b.koVx * dt;
-          b.koOffsetY += b.koVy * dt;
-          b.koVy += 420 * dt;
-          b.koAngle += (b.koVx >= 0 ? 1 : -1) * 9 * dt;
-        } else if (b.hp <= 0 && b.respawnTimer > 0) {
-          b.respawnTimer = Math.max(0, b.respawnTimer - dt);
-          if (b.respawnTimer <= 0) {
-            const origin = getNearestSpawnOrigin(zone, bench.x + b.offsetX);
-            b.hp = b.maxHp;
-            b.koOffsetX = 0;
-            b.koOffsetY = 0;
-            b.koAngle = 0;
-            b.walkState = "entering";
-            b.walkX = origin.x;
-            b.walkY = origin.y;
-            b.walkFacingX = bench.x + b.offsetX >= origin.x ? 1 : -1;
-            b.walkPhase = 0;
-            b.walkAlpha = 0.05;
-            if (window.MurinoAudio && Math.abs(p.x - origin.x) < 620 && (origin.kind === "entrance" || origin.kind === "door")) {
-              window.MurinoAudio.playDoorOpen(audioCtx, settings.sfxVol * 0.65, "metal");
-            }
-          }
-        } else if (b.hp > 0 && b.walkState === "entering") {
-          const tx = bench.x + b.offsetX;
-          const ty = bench.y - 5;
-          const dx = tx - b.walkX;
-          const dy = ty - b.walkY;
-          const dist = Math.hypot(dx, dy);
-          b.walkAlpha = Math.min(1, b.walkAlpha + dt * 2.5);
-          b.walkPhase += dt * 11;
-          if (Math.abs(dx) > 2) b.walkFacingX = dx >= 0 ? 1 : -1;
-          const spd = 92;
-          if (dist <= spd * dt + 4) {
-            b.walkState = "seated";
-            b.walkAlpha = 1;
-          } else {
-            b.walkX += (dx / dist) * spd * dt;
-            b.walkY += (dy / dist) * spd * dt;
-          }
-        }
-      }
-    }
-
-    // 3 Guys update (aggressive squad chase, hammer melee, faster shooting, 15s respawn)
-    const anyGuyAggro = zone.guys.some((gg) => gg.aggro && gg.hp > 0);
-    for (const g of zone.guys) {
-      if (g.hitFlash > 0) g.hitFlash = Math.max(0, g.hitFlash - dt);
-      if (g.shakeTimer > 0) g.shakeTimer = Math.max(0, g.shakeTimer - dt);
-      if (g.voiceCooldown > 0) g.voiceCooldown = Math.max(0, g.voiceCooldown - dt);
-      if (g.meleeCooldown > 0) g.meleeCooldown = Math.max(0, g.meleeCooldown - dt);
-
-      if (g.koTimer > 0) {
-        g.koTimer = Math.max(0, g.koTimer - dt);
-        g.x += g.koVx * dt;
-        g.y += g.koVy * dt;
-        g.koVy += 420 * dt;
-        g.koAngle += (g.koVx >= 0 ? 1 : -1) * 9 * dt;
-      } else if (g.hp <= 0) {
-        if (state.zoneId !== "wb_pvz") {
-          g.respawnTimer = Math.max(0, g.respawnTimer - dt);
-          if (g.respawnTimer <= 0) {
-            g.hp = g.maxHp;
-            g.x = g.homeX;
-            g.y = g.homeY;
-            g.koAngle = 0;
-            g.aggro = false;
-            g.shootTimer = 1.0 + g.idx * 0.5;
-          }
-        }
-      } else if (!state.transition.active) {
-        const dx = p.x - g.x;
-        const dy = p.y - g.y;
-        const distToP = Math.hypot(dx, dy);
-
-        // Aggro when Mellstroy approaches within 560px or hits any squadmate (unless wearing Papakha!)
-        if (!g.aggro && state.inv.helmet !== "papakha" && (distToP < 560 || anyGuyAggro)) {
-          g.aggro = true;
-          if (g.voiceCooldown <= 0) {
-            playGuyVoice(g.idx);
-            g.voiceCooldown = 5.0;
-          }
-        }
-
-        if (g.aggro) {
-          // Aggressive chasing! Hammer guy runs right into melee; gun guys pursue within mid-range
-          const stopDist = g.weapon === "hammer" ? 42 : 185;
-          if (distToP > stopDist && distToP > 1) {
-            const spd = g.weapon === "hammer" ? 205 : 165;
-            g.x = Math.max(40, Math.min(zone.width - 40, g.x + (dx / distToP) * spd * dt));
-            g.y = Math.max(380, Math.min(675, g.y + (dy / distToP) * spd * dt));
-          }
-
-          if (g.weapon === "hammer") {
-            if (distToP <= 56 && g.meleeCooldown <= 0) {
-              g.meleeCooldown = 1.15;
-              damagePlayer(12, "МОЛОТКОМ!");
-            }
-          } else if (g.weapon === "pm" || g.weapon === "ak") {
-            const aimDx = p.x - g.x;
-            const aimDy = (p.y - 60) - (g.y - 46);
-            g.aimAngle = Math.atan2(aimDy, aimDx);
-
-            g.shootTimer -= dt;
-            if (g.shootTimer <= 0) {
-              const isAk = g.weapon === "ak";
-              g.shootTimer = isAk ? 2.6 : 2.1; // MUCH more frequent gunfire!
-              sfxGunshot(isAk);
-              const nx = Math.cos(g.aimAngle);
-              const ny = Math.sin(g.aimAngle);
-              const pivotX = g.x + (nx >= 0 ? 18 : -18);
-              const pivotY = g.y - 46;
-              const barrelLen = isAk ? 38 : 24;
-              const muzzleX = pivotX + nx * barrelLen;
-              const muzzleY = pivotY + ny * barrelLen;
-
-              state.bullets.push({
-                fromPlayer: false,
-                x: muzzleX,
-                y: muzzleY,
-                vx: nx * 520,
-                vy: ny * 520,
-                dmg: isAk ? 15 : 7, // AK = 15 HP, Makarov = 7 HP
-                color: isAk ? "#ef4444" : "#f97316",
-                age: 0,
-              });
-              if (window.MurinoEffects) {
-                window.MurinoEffects.spawnMuzzleFlash(muzzleX, muzzleY, g.aimAngle, isAk ? "#ef4444" : "#f97316");
-                window.MurinoEffects.spawnShellCasing(pivotX, g.y, nx >= 0 ? 1 : -1);
-              }
-              state.punchRings.push({ x: muzzleX, y: muzzleY, age: 0, maxAge: 0.14 });
-              state.popups.push({
-                x: g.x, y: g.y - 125,
-                text: isAk ? "ТРА-ТА-ТА!" : "ПИФ-ПАФ!",
-                color: "#fca5a5", age: 0, maxAge: 0.55,
-              });
-            }
-          }
-        }
-      }
-    }
-
-    // Bullets update
-    for (let i = state.bullets.length - 1; i >= 0; i--) {
-      const b = state.bullets[i];
-      if (!b || b._clear) {
-        state.bullets.splice(i, 1);
-        continue;
-      }
-      b.x += b.vx * dt;
-      b.y += b.vy * dt;
-      b.age += dt;
-      if (b.spin) b.rot = (b.rot || 0) + b.spin * dt;
-      if (b.kind === "mango_glob" && b.age >= b.maxFly) {
-        const puddleFlavor = b.flavor || "mango";
-        const px = b.targetX || b.x;
-        const py = Math.max(465, Math.min(675, b.targetY || b.y));
-        state.mangoPuddles.push({
-          x: px,
-          y: py,
-          rx: 76,
-          ry: 32,
-          flavor: puddleFlavor,
-          age: 0,
-          maxAge: 7.5,
-        });
-        if (window.MurinoEffects) {
-          window.MurinoEffects.spawnSodaSpray(px, py, puddleFlavor, 16, 200);
-        }
-        state.bullets.splice(i, 1);
-        continue;
-      }
-      if (b.age > 2.2 || b.x < 0 || b.x > zone.width || b.y < 100 || b.y > 720) {
-        state.bullets.splice(i, 1);
-        continue;
-      }
-      if (b.fromPlayer) {
-        let hit = false;
-        if (b.kind === "chistolov_orb") {
-          if (state.zoneId === "granitsa" && state.myt.gryazny) {
-            for (const gr of state.myt.gryazny) {
-              if (!gr.captured && Math.hypot(b.x - gr.x, b.y - (gr.y - (gr.big ? 62 : 44))) < (gr.big ? 62 : 48)) {
-                hitGryazenWithChistolov(gr, b.vx);
-                hit = true;
-                break;
-              }
-            }
-          }
-          if (hit) {
-            if (window.MurinoEffects) window.MurinoEffects.spawnHitSparks(b.x, b.y, "#38bdf8", 14);
-            state.bullets.splice(i, 1);
-          }
-          continue;
-        }
-        for (const g of zone.guys) {
-          if (g.hp > 0 && g.koTimer <= 0 && Math.hypot(b.x - g.x, b.y - (g.y - 55)) < 42) {
-            damageGuy(g, b.dmg, b.vx, false, true);
-            hit = true;
-            break;
-          }
-        }
-        if (!hit && state.litBoss && state.litBoss.hp > 0 && state.litBoss.koTimer <= 0 && Math.hypot(b.x - state.litBoss.x, b.y - (state.litBoss.y - 68)) < 58) {
-          damageLitBoss(b.dmg, b.vx, true);
-          hit = true;
-        }
-        if (!hit && state.dog && state.dog.hp > 0 && state.dog.koTimer <= 0 && Math.hypot(b.x - state.dog.x, b.y - (state.dog.y - 28)) < 42) {
-          damageDog(state.dog, b.dmg, b.vx >= 0 ? 1 : -1, 0, false, true);
-          hit = true;
-        }
-        if (!hit) {
-          for (const bench of zone.benches) {
-            for (const babka of bench.occupants) {
-              if (babka.hp > 0 && babka.koTimer <= 0) {
-                const bPos = getBabkaPos(babka, bench);
-                if (Math.hypot(b.x - bPos.x, b.y - (bPos.y - 33)) < 38) {
-                  damageBabka(babka, bench, b.dmg, b.vx, false, true);
-                  hit = true;
-                  break;
-                }
-              }
-            }
-            if (hit) break;
-          }
-        }
-        if (hit) {
-          if (b.isCrit) {
-            if (window.MurinoEffects) window.MurinoEffects.spawnHitSparks(b.x, b.y, "#fbbf24", 12);
-            state.popups.push({
-              x: b.x + (Math.random() - 0.5) * 18,
-              y: b.y - 42,
-              text: `💥 КРИТ! -${b.dmg.toFixed(1)}`,
-              color: "#fbbf24",
-              age: 0,
-              maxAge: 0.72,
-            });
-          }
-          state.bullets.splice(i, 1);
-        }
-      } else if (!b.remoteFriendly) {
-        // Enemy projectile hits player
-        if (Math.hypot(b.x - p.x, b.y - (p.y - 60)) < (b.canKey ? 38 : 34)) {
-          if (b.kind === "mango_glob") {
-            const puddleFlavor = b.flavor || "mango";
-            const fMeta = window.MurinoEffects
-              ? window.MurinoEffects.getFlavorMeta(puddleFlavor)
-              : { name: "МАНГО" };
-            const py = Math.max(465, Math.min(675, p.y));
-            state.mangoPuddles.push({
-              x: p.x,
-              y: py,
-              rx: 76,
-              ry: 32,
-              flavor: puddleFlavor,
-              age: 0,
-              maxAge: 7.5,
-            });
-            if (window.MurinoEffects) {
-              window.MurinoEffects.spawnSodaSpray(p.x, py, puddleFlavor, 16, 210);
-            }
-            damagePlayer(b.dmg, `🥤 ${fMeta.name}!`, "burn");
-          } else {
-            if (b.canKey && window.MurinoEffects) {
-              window.MurinoEffects.spawnSodaSpray(b.x, b.y, b.flavor || b.canKey, 12, 180);
-            }
-            damagePlayer(b.dmg, b.canKey ? "🥤 БАНКА LIT!" : "ПУЛЯ!", b.canKey ? "hit" : "bullet");
-          }
-          state.bullets.splice(i, 1);
-        }
-      }
-    }
-    if (state.bullets.some((bul) => bul._clear)) {
-      state.bullets = state.bullets.filter((bul) => !bul._clear);
-    }
-
-    // Stray Dog AI
-    const dog = state.dog;
-    if (dog) {
-      if (dog.hitFlash > 0) dog.hitFlash = Math.max(0, dog.hitFlash - dt);
-      if (dog.shakeTimer > 0) dog.shakeTimer = Math.max(0, dog.shakeTimer - dt);
-      if (dog.biteCooldown > 0) dog.biteCooldown = Math.max(0, dog.biteCooldown - dt);
-
-      if (dog.koTimer > 0) {
-        dog.koTimer = Math.max(0, dog.koTimer - dt);
-        dog.x += dog.koVx * dt;
-        dog.y += dog.koVy * dt;
-        dog.koVy += 420 * dt;
-        dog.koAngle += (dog.koVx >= 0 ? 1 : -1) * 9 * dt;
-      } else if (dog.hp <= 0) {
-        dog.respawnTimer = Math.max(0, dog.respawnTimer - dt);
-        if (dog.respawnTimer <= 0) spawnZoneDog(state.zoneId);
-      } else if (zone.entrances.length > 0) {
-        const ent = zone.entrances[dog.entranceIdx];
-        if (dog.spawnTimer > 0) {
-          dog.spawnTimer = Math.max(0, dog.spawnTimer - dt);
-          const dx = (dog.patrolX || ent.x) - dog.x;
-          const dy = (dog.patrolY || 425) - dog.y;
-          const dist = Math.hypot(dx, dy);
-          if (dist > 2) {
-            dog.facingX = dx >= 0 ? 1 : -1;
-            const step = Math.min(dist, 95 * dt);
-            dog.x += (dx / dist) * step;
-            dog.y += (dy / dist) * step;
-            dog.runPhase += dt * 15;
-          }
-        }
-        if (!dog.aggro && dog.spawnTimer <= 0.15 && Math.abs(p.x - ent.x) <= 275 && p.y <= 595) {
-          dog.aggro = true;
-          startDogBarkLoop();
-          state.popups.push({ x: dog.x, y: dog.y - 65, text: "ГАВ! ГАВ!", color: "#ef4444", age: 0, maxAge: 0.9 });
-        }
-        if (dog.aggro && !state.transition.active) {
-          const dx = p.x - dog.x;
-          const dy = p.y - dog.y;
-          const dist = Math.hypot(dx, dy);
-          if (Math.abs(dx) > 4) dog.facingX = dx >= 0 ? 1 : -1;
-          if (dist > 34) {
-            dog.x += (dx / dist) * 215 * dt;
-            dog.y += (dy / dist) * 215 * dt;
-            dog.runPhase += dt * 16;
-          }
-          if (dist <= 46 && dog.biteCooldown <= 0) {
-            dog.biteCooldown = 1.05;
-            damagePlayer(20, "КУСЬ!");
-          }
-        }
-      }
-    }
-
     // Weapon drops pickup (permanent AK/PM + ammo, or Hammer!)
     for (let i = state.weaponDrops.length - 1; i >= 0; i--) {
       const wd = state.weaponDrops[i];
       wd.age += dt;
       if (Math.hypot(p.x - wd.x, p.y - wd.y) < 46) {
+        if (wd.rewardId) { zoneNet.collectLoot(wd); state.weaponDrops.splice(i, 1); continue; }
         if (wd.type === "ak") {
           if (!state.inv.items.some((it) => it.id === "weapon_ak")) {
             addInvItem({ id: "weapon_ak", name: "Автомат Калашникова", emoji: "🔫", img: "assets/gun_ak.png", weaponType: "ak", stackable: false, qty: 1 });
@@ -7669,6 +8072,7 @@
         }
         if (dist < 38) {
           state.bills.splice(i, 1);
+          if (c.rewardId) { zoneNet.collectBill(c); sfxBillPickup(); continue; }
           state.follars += 1;
           try { localStorage.setItem(STORAGE_KEY, String(state.follars)); } catch (_) {}
           updateFollarsHUD(true);
@@ -7702,32 +8106,6 @@
     updateWbShift(dt);
     if (window.MurinoEffects) window.MurinoEffects.update(dt);
 
-    // Co-op sync: send local state at 20 Hz & advance remote walk animations
-    if (coop.connected) {
-      coop.sendAcc += dt;
-      if (coop.sendAcc >= 0.05) {
-        coop.sendAcc = 0;
-        coopSend({
-          type: "state",
-          zoneId: state.zoneId,
-          x: Math.round(p.x * 10) / 10,
-          y: Math.round(p.y * 10) / 10,
-          facingX: Math.round(p.facingX * 100) / 100,
-          facingY: Math.round(p.facingY * 100) / 100,
-          aimAngle: Math.round((p.aimAngle || 0) * 100) / 100,
-          isMoving: p.isMoving,
-          attackTimer: Math.round(p.attackTimer * 100) / 100,
-          weapon: p.weapon,
-          ammo: p.ammo,
-          hp: Math.round(p.hp),
-          maxHp: p.maxHp,
-        });
-      }
-      for (const rp of coop.remotes.values()) {
-        if (rp.isMoving) rp.walkTime = (rp.walkTime || 0) + dt;
-        if (rp.attackTimer > 0) rp.attackTimer = Math.max(0, rp.attackTimer - dt);
-      }
-    }
   }
 
   // Drawing
@@ -9520,7 +9898,7 @@
     ctx.fillStyle = "#090b0f";
     ctx.fillRect(sx - barW / 2, sy - 157, barW, 5);
     ctx.fillStyle = "#22c55e";
-    ctx.fillRect(sx - barW / 2 + 1, sy - 156, ((barW - 2) * Math.max(0, rp.hp || 100)) / (rp.maxHp || 100), 3);
+    ctx.fillRect(sx - barW / 2 + 1, sy - 156, ((barW - 2) * Math.max(0, rp.hp ?? 100)) / (rp.maxHp || 100), 3);
     ctx.restore();
   }
 
@@ -10153,7 +10531,7 @@
         drawList.push({ sortY: rp.y, fn: () => drawRemotePlayer(rp, camX) });
       }
     }
-    drawList.push({ sortY: state.player.y, fn: () => drawPlayer(camX) });
+    if (!coop.spectating) drawList.push({ sortY: state.player.y, fn: () => drawPlayer(camX) });
     drawList.sort((a, b) => a.sortY - b.sortY);
     for (const item of drawList) item.fn();
 
@@ -10162,6 +10540,19 @@
     ctx.restore();
     drawScaryFogAndVignette(zone, camX);
     ctx.restore();
+    if (coop.spectating?.inputType === "mouse" && Number.isFinite(coop.spectating.pointerX) && Number.isFinite(coop.spectating.pointerY)) {
+      ctx.save();
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(coop.spectating.pointerX, coop.spectating.pointerY, 8, 0, Math.PI * 2);
+      ctx.moveTo(coop.spectating.pointerX - 13, coop.spectating.pointerY);
+      ctx.lineTo(coop.spectating.pointerX + 13, coop.spectating.pointerY);
+      ctx.moveTo(coop.spectating.pointerX, coop.spectating.pointerY - 13);
+      ctx.lineTo(coop.spectating.pointerX, coop.spectating.pointerY + 13);
+      ctx.stroke();
+      ctx.restore();
+    }
   }
 
   // ===== KADYROV UNDERGROUND SHOOTING RANGE (3 CHAINS, REALISM, 20-LEVEL BALANCED WEAPON XP) =====
@@ -12997,6 +13388,10 @@
     const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
     lastTime = now;
     state.time = (state.time || 0) + dt;
+    updateRemotePlayers(dt);
+    simulateZoneEnemies(dt);
+    updateZoneProjectiles(dt);
+    zoneNet.animate(dt);
     updateStartFloatingLogo(dt);
     const menuCovering =
       !state.started &&
