@@ -94,6 +94,25 @@ module.exports = async function runCombat(id, e, h) {
   }
   if (id === 4) {
     for (const type of ['guy', 'dog', 'babka']) for (const [index, weapon] of [null, 'hammer', 'pm', 'ak'].entries()) await kill(type, weapon, index % 2 === 1);
+    // Unisolated multi-enemy auto-aim check in shops_plaza (no enemy isolation).
+    await gotoZone('shops_plaza');
+    const initial = await living('guy');
+    const firstGuy = initial.enemies.find(x => x.type === 'guy' && x.alive && x.id);
+    await guest.evaluate(({ gx, gy }) => {
+      const t = window.__test;
+      t.fixture({ self: { x: gx - 90, y: gy, hp: 10000, attackCooldown: 0 } });
+      t.weapon('pm');
+    }, { gx: firstGuy.x, gy: firstGuy.y });
+    let killedId = null;
+    for (let i = 0; i < 25; i++) {
+      await guest.evaluate(() => window.__test.shoot());
+      await wait(550);
+      const cur = await snap(host);
+      const deadGuy = cur.enemies.find(x => x.type === 'guy' && x.hp === 0 && initial.enemies.some(b => b.id === x.id && b.alive));
+      if (deadGuy) { killedId = deadGuy.id; break; }
+    }
+    check(killedId, 'unisolated auto-aim fight: no guy died within 25 shots');
+    await poll(pair, ss => ss.every(s => entity(s, killedId)?.hp === 0), 500, 'unisolated auto-aim kill synced to both clients');
     return;
   }
   if (id === 8) {
