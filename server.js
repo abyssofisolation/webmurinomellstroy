@@ -962,6 +962,17 @@ wss.on("connection", (ws, req) => {
 
       // 3. Все игровые события от неавторизованного игрока игнорируются
       if (!entry.meta.authenticated) return;
+
+      if (msg.type === "tab_list") {
+        const list = [];
+        for (const [pid, e] of players.entries()) {
+          if (e.meta.authenticated) {
+            list.push({ id: pid, nick: e.data.name, role: e.meta.role, zoneId: e.data.zoneId });
+          }
+        }
+        sendTo(ws, { type: "tab_list", players: list });
+        return;
+      }
       if (coopWorld.handle(entry, msg)) return;
 
       if (msg.type === "apanel_auth") {

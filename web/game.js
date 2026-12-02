@@ -2483,6 +2483,15 @@
     hpPillEl.classList.toggle("low", p.hp <= 35);
   }
 
+  function setUiIconText(el, icon, text, color = "") {
+    if (!el) return;
+    const sp = document.createElement("span");
+    sp.className = "mi";
+    if (color) sp.style.color = color;
+    sp.textContent = icon;
+    el.replaceChildren(sp, document.createTextNode(text ? " " + text : ""));
+  }
+
   function updateWeaponHUD() {
     const p = state.player;
     if (p.weapon && (p.ammo > 0 || p.weapon === "ak" || p.weapon === "pm" || p.weapon === "chistolov")) {
@@ -2490,30 +2499,30 @@
       if (p.weapon === "chistolov") {
         p.ammo = 1;
         weaponIconEl.src = "assets/chistolov.png";
-        punchEmojiEl.textContent = "🫧";
+        setUiIconText(punchEmojiEl, "bubble_chart", "");
         punchTextEl.textContent = "ЛОВИТЬ";
         weaponAmmoEl.textContent = `${state.myt.capturedGryazny.length}/${MAX_CHISTOLOV_CAP}`;
       } else if (p.weapon === "ak") {
         p.ammo = state.inv.ammoAk || 0;
         weaponIconEl.src = "assets/gun_ak.png";
-        punchEmojiEl.textContent = "🔫";
+        setUiIconText(punchEmojiEl, "my_location", "");
         punchTextEl.textContent = "ОГОНЬ";
         weaponAmmoEl.textContent = `${p.ammo} патр.`;
       } else if (p.weapon === "pm") {
         p.ammo = state.inv.ammoPm || 0;
         weaponIconEl.src = "assets/gun_pm.png";
-        punchEmojiEl.textContent = "🔫";
+        setUiIconText(punchEmojiEl, "my_location", "");
         punchTextEl.textContent = "ОГОНЬ";
         weaponAmmoEl.textContent = `${p.ammo} патр.`;
       } else {
         weaponIconEl.src = "assets/hammer.png";
-        punchEmojiEl.textContent = "🔨";
+        setUiIconText(punchEmojiEl, "hardware", "");
         punchTextEl.textContent = "МОЛОТ";
         weaponAmmoEl.textContent = `${p.ammo}/20`;
       }
     } else {
       weaponPillEl.classList.add("hidden");
-      punchEmojiEl.textContent = "👊";
+      setUiIconText(punchEmojiEl, "sports_mma", "");
       punchTextEl.textContent = "НА!";
     }
   }
@@ -2926,7 +2935,7 @@
       const meta = findItemMetaById(itemId);
       let isActive = false;
       if (!meta) {
-        contentEl.innerHTML = `<span class="quick-slot-empty">${s === 0 ? "🔫" : "➕"}</span>`;
+        contentEl.innerHTML = `<span class="quick-slot-empty"><span class="mi">${s === 0 ? "my_location" : "add"}</span></span>`;
         qtyEl.textContent = "";
       } else {
         if (meta.id === "bucket") {
@@ -5241,24 +5250,81 @@
   apanelQuick.type = "button";
   apanelQuick.title = "Открыть админ-панель (F4)";
   apanelQuick.setAttribute("aria-label", "Открыть админ-панель");
-  apanelQuick.style.cssText = "display:none;position:fixed;right:12px;bottom:12px;z-index:9000;padding:9px 13px;border:1px solid #64748b;border-radius:8px;background:#1e293b;color:#fff;cursor:pointer";
+  apanelQuick.style.cssText = "display:none;position:fixed;right:12px;top:64px;z-index:9000;padding:8px 12px;border:1px solid #64748b;border-radius:8px;background:#1e293b;color:#fff;cursor:pointer";
   const apanelQuickIcon = document.createElement("span");
-  apanelQuickIcon.className = "material-symbols-rounded";
+  apanelQuickIcon.className = "mi";
   apanelQuickIcon.setAttribute("aria-hidden", "true");
   apanelQuickIcon.textContent = "admin_panel_settings";
   apanelQuick.append(apanelQuickIcon, document.createTextNode(" Панель"));
-  apanelQuick.onclick = () => coopSend({ type: "chat", text: "/apanel" });
+  const toggleApanelQuick = () => {
+    const m = document.getElementById("apanel-modal");
+    if (m) {
+      m.style.display = m.style.display === "none" ? "flex" : "none";
+      return;
+    }
+    coopSend({ type: "chat", text: "/apanel" });
+  };
+  apanelQuick.onclick = toggleApanelQuick;
   document.body.appendChild(apanelQuick);
+
+  const tabOverlay = document.createElement("div");
+  tabOverlay.id = "tab-players-overlay";
+  tabOverlay.style.cssText = "display:none;position:fixed;top:72px;left:50%;transform:translateX(-50%);z-index:9500;min-width:340px;max-width:92vw;background:rgba(15,23,42,0.92);border:1px solid #334155;border-radius:10px;padding:12px 16px;color:#f8fafc;font-family:system-ui,sans-serif;pointer-events:none;box-shadow:0 12px 32px rgba(0,0,0,0.5)";
+  document.body.appendChild(tabOverlay);
+
+  function renderTabList(list) {
+    const items = Array.isArray(list) ? list : [];
+    const roleColors = { root: "#fb7185", admin: "#fbbf24", moderator: "#38bdf8", player: "#94a3b8" };
+    const hdr = document.createElement("div");
+    hdr.style.cssText = "display:flex;align-items:center;gap:6px;font-weight:700;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid #334155;font-size:14px;";
+    setUiIconText(hdr, "groups", `ОНЛАЙН: ${items.length}`);
+    const body = document.createElement("div");
+    body.style.cssText = "display:flex;flex-direction:column;gap:4px;font-size:13px;";
+    for (const p of items) {
+      const row = document.createElement("div");
+      row.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:12px;";
+      const nameEl = document.createElement("span");
+      nameEl.textContent = p.nick || "Игрок";
+      const right = document.createElement("span");
+      right.style.cssText = "display:flex;align-items:center;gap:8px;";
+      const roleEl = document.createElement("span");
+      roleEl.textContent = p.role || "player";
+      roleEl.style.cssText = `padding:1px 6px;border-radius:4px;font-size:11px;font-weight:700;background:#0f172a;color:${roleColors[p.role] || "#94a3b8"};border:1px solid #334155;`;
+      const zoneEl = document.createElement("span");
+      zoneEl.textContent = p.zoneId || "";
+      zoneEl.style.color = "#64748b";
+      right.append(roleEl, zoneEl);
+      row.append(nameEl, right);
+      body.appendChild(row);
+    }
+    tabOverlay.replaceChildren(hdr, body);
+  }
+
   window.addEventListener("keydown", (e) => {
+    if (e.key === "Tab" && coop.authenticated && document.activeElement?.tagName !== "INPUT" && document.activeElement?.tagName !== "TEXTAREA") {
+      e.preventDefault();
+      if (tabOverlay.style.display === "none") {
+        tabOverlay.style.display = "block";
+        renderTabList(coop.tabPlayers || [{ nick: playerNameInput?.value || "Я", role: coop.role || "player", zoneId: state.zoneId }]);
+        coopSend({ type: "tab_list" });
+      }
+      return;
+    }
     if (e.key === "F4" && !e.repeat && coop.authenticated) {
       e.preventDefault();
-      coopSend({ type: "chat", text: "/apanel" });
+      toggleApanelQuick();
       return;
     }
     if (e.key !== "F3" || e.repeat) return;
     e.preventDefault();
     coop.debug = !coop.debug;
     netDebug.style.display = coop.debug ? "block" : "none";
+  });
+  window.addEventListener("keyup", (e) => {
+    if (e.key === "Tab") tabOverlay.style.display = "none";
+  });
+  window.addEventListener("blur", () => {
+    tabOverlay.style.display = "none";
   });
 
   function sendCoopState() {
@@ -5331,12 +5397,12 @@
     if (!coopPillEl) return;
     if (coop.connected) {
       coopPillEl.classList.add("online");
-      coopPillEl.textContent = `🟢 ОНЛАЙН: ${1 + coop.remotes.size}`;
+      setUiIconText(coopPillEl, "radio_button_checked", `ОНЛАЙН: ${1 + coop.remotes.size}`, "#a3e635");
       if (chatBtn) chatBtn.classList.remove("hidden");
       if (chatBox) chatBox.classList.remove("hidden");
     } else {
       coopPillEl.classList.remove("online");
-      coopPillEl.textContent = "⚪ СОЛО";
+      setUiIconText(coopPillEl, "radio_button_unchecked", "СОЛО");
     }
   }
 
@@ -5482,6 +5548,7 @@
       modal.style.cssText = "position:fixed;inset:0;background:rgba(2,6,23,0.82);z-index:9999;display:flex;align-items:center;justify-content:center;font-family:system-ui,sans-serif;color:#f8fafc;";
       document.body.appendChild(modal);
     }
+    modal.style.display = "flex";
     if (!authed) {
       modal.innerHTML = `
         <div style="background:#1e293b;border:1px solid #334155;border-radius:10px;padding:20px;width:320px;">
@@ -5502,7 +5569,10 @@
         <div style="background:#1e293b;border:1px solid #334155;border-radius:10px;padding:18px;width:620px;max-width:95vw;max-height:85vh;overflow:auto;">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
             <h3 style="margin:0;"><span class="mi">admin_panel_settings</span> Панель администратора (/apanel)</h3>
-            <button id="apanel-close" style="padding:6px 10px;border:none;border-radius:6px;background:#fb7185;color:#0f172a;font-weight:700;cursor:pointer;"><span class="mi">close</span></button>
+            <div style="display:flex;gap:6px;">
+              <button id="apanel-min" title="Свернуть (F4)" style="padding:6px 10px;border:none;border-radius:6px;background:#334155;color:#fff;font-weight:700;cursor:pointer;"><span class="mi">remove</span></button>
+              <button id="apanel-close" style="padding:6px 10px;border:none;border-radius:6px;background:#fb7185;color:#0f172a;font-weight:700;cursor:pointer;"><span class="mi">close</span></button>
+            </div>
           </div>
           <div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;">
             <button class="ap-tab" data-tab="players" style="padding:5px 10px;border:none;border-radius:5px;background:#38bdf8;color:#0f172a;font-weight:700;cursor:pointer;">Игроки</button>
@@ -5528,6 +5598,7 @@
             </div>
           </div>
         </div>`;
+      document.getElementById("apanel-min").onclick = () => { modal.style.display = "none"; };
       document.getElementById("apanel-close").onclick = () => modal.remove();
       document.getElementById("apanel-player-search").oninput = () => renderApanelPlayers(coop.apanelOnline || []);
       document.getElementById("apanel-cmd-send").onclick = () => {
@@ -5658,6 +5729,9 @@
         } else if (msg.type === "apanel_err") {
           const errEl = document.getElementById("apanel-err");
           if (errEl) errEl.textContent = msg.error || "Ошибка";
+        } else if (msg.type === "tab_list") {
+          coop.tabPlayers = msg.players || [];
+          if (tabOverlay.style.display !== "none") renderTabList(coop.tabPlayers);
         } else if (msg.type === "apanel_result") {
           const outEl = document.getElementById("apanel-out");
           if (outEl) outEl.textContent = msg.message || "OK";
