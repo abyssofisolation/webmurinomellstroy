@@ -29,10 +29,16 @@ module.exports = async function runCombat(id, e, h) {
   async function kill(type, weapon, useGuest) {
     await gotoZone(type === 'guy' ? 'shops_plaza' : 'yard1');
     const before = await living(type);
-    const target = before.enemies.find(x => x.type === type && x.alive && x.id);
+    const target = before.enemies.filter(x => x.type === type && x.alive && x.id).sort((a, b) => a.x - b.x)[0];
     const attacker = useGuest ? guest : host;
     const attackerNick = attacker === a ? 'qabot1' : 'qabot2';
     // Babkas are anchored to their benches; arrange the attacker near the target.
+    if (type === 'guy') {
+      const others = before.enemies.filter(x => x.type === 'guy' && x.alive && x.id && x.id !== target.id);
+      for (const other of others) {
+        await host.evaluate(id => window.__test.fixture({ enemy: { id, x: 1800, aggro: false } }), other.id);
+      }
+    }
     await host.evaluate(target => window.__test.fixture({ enemy: { id: target.id, hp: 1, koTimer: 0, respawnTimer: 0, spawnTimer: 0, biteCooldown: 100 } }), target);
     await attacker.evaluate(({ target, weapon }) => {
       const t = window.__test;
@@ -43,7 +49,12 @@ module.exports = async function runCombat(id, e, h) {
     await poll(pair, ss => ss.every(s => entity(s, target.id)?.hp === 1), 5000, `${type}/${weapon} fixture converges`);
     const beforeIds = new Set(before.enemies.filter(x => x.type === type).map(x => x.id));
     for (let i = 0; i < 5; i++) {
-      await attacker.evaluate(() => window.__test.shoot());
+      await attacker.evaluate((tid) => {
+        const t = window.__test;
+        const cur = t.snapshot().enemies.find(x => x.id === tid);
+        if (cur) t.aim(cur.x, cur.y - (cur.type === 'dog' ? 28 : cur.type === 'babka' ? 33 : 45));
+        t.shoot();
+      }, target.id);
       await wait(700);
       const now = await snap(host);
       if (entity(now, target.id)?.hp === 0) break;
