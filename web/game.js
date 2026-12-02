@@ -5485,7 +5485,7 @@
     if (!authed) {
       modal.innerHTML = `
         <div style="background:#1e293b;border:1px solid #334155;border-radius:10px;padding:20px;width:320px;">
-          <h3 style="margin:0 0 12px;">🛡️ Вход в /apanel</h3>
+          <h3 style="margin:0 0 12px;"><span class="mi">admin_panel_settings</span> Вход в /apanel</h3>
           <input id="apanel-pass" type="password" placeholder="Админ-пароль" style="width:100%;padding:8px;border-radius:6px;border:1px solid #334155;background:#0f172a;color:#fff;margin-bottom:8px;box-sizing:border-box;" />
           <div id="apanel-err" style="color:#fb7185;font-size:13px;min-height:18px;margin-bottom:8px;"></div>
           <div style="display:flex;gap:8px;justify-content:flex-end;">
@@ -5501,8 +5501,8 @@
       modal.innerHTML = `
         <div style="background:#1e293b;border:1px solid #334155;border-radius:10px;padding:18px;width:620px;max-width:95vw;max-height:85vh;overflow:auto;">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-            <h3 style="margin:0;">🛡️ Панель администратора (/apanel)</h3>
-            <button id="apanel-close" style="padding:6px 10px;border:none;border-radius:6px;background:#fb7185;color:#0f172a;font-weight:700;cursor:pointer;">✕</button>
+            <h3 style="margin:0;"><span class="mi">admin_panel_settings</span> Панель администратора (/apanel)</h3>
+            <button id="apanel-close" style="padding:6px 10px;border:none;border-radius:6px;background:#fb7185;color:#0f172a;font-weight:700;cursor:pointer;"><span class="mi">close</span></button>
           </div>
           <div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;">
             <button class="ap-tab" data-tab="players" style="padding:5px 10px;border:none;border-radius:5px;background:#38bdf8;color:#0f172a;font-weight:700;cursor:pointer;">Игроки</button>

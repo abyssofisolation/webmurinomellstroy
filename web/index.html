@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>MellstroyUniverse</title>
   <link rel="icon" type="image/png" href="assets/favicon.png" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400..700,0..1,-50..200" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -21,7 +22,7 @@
         </div>
 
         <div id="hp-pill" class="hud-pill hp-pill">
-          <span class="hp-heart">❤</span>
+          <span class="hp-heart"><span class="mi">favorite</span></span>
           <div class="hp-track">
             <div id="hp-fill" class="hp-fill"></div>
           </div>
@@ -39,7 +40,7 @@
         </div>
 
         <div id="zone-pill" class="hud-pill zone-pill">МУРИНО • ДВОР КОРПУС 1</div>
-        <div id="coop-pill" class="hud-pill coop-pill">⚪ СОЛО</div>
+        <div id="coop-pill" class="hud-pill coop-pill"><span class="mi">radio_button_unchecked</span> СОЛО</div>
       </div>
 
       <div class="hud-right">
@@ -57,17 +58,17 @@
       <button class="quick-slot-btn quick-slot-weapon" data-qslot="0" type="button" title="Слот 1 (Клавиша 1): Оружие">
         <span class="quick-slot-key">1</span>
         <span class="quick-slot-tag">ОРУЖИЕ</span>
-        <span class="quick-slot-content" id="qslot-content-0"><span class="quick-slot-empty">🔫</span></span>
+        <span class="quick-slot-content" id="qslot-content-0"><span class="quick-slot-empty"><span class="mi">my_location</span></span></span>
         <span class="quick-slot-qty" id="qslot-qty-0"></span>
       </button>
       <button class="quick-slot-btn" data-qslot="1" type="button" title="Слот 2 (Клавиша 2): Любой предмет">
         <span class="quick-slot-key">2</span>
-        <span class="quick-slot-content" id="qslot-content-1"><span class="quick-slot-empty">➕</span></span>
+        <span class="quick-slot-content" id="qslot-content-1"><span class="quick-slot-empty"><span class="mi">add</span></span></span>
         <span class="quick-slot-qty" id="qslot-qty-1"></span>
       </button>
       <button class="quick-slot-btn" data-qslot="2" type="button" title="Слот 3 (Клавиша 3): Любой предмет">
         <span class="quick-slot-key">3</span>
-        <span class="quick-slot-content" id="qslot-content-2"><span class="quick-slot-empty">➕</span></span>
+        <span class="quick-slot-content" id="qslot-content-2"><span class="quick-slot-empty"><span class="mi">add</span></span></span>
         <span class="quick-slot-qty" id="qslot-qty-2"></span>
       </button>
     </div>
@@ -79,7 +80,7 @@
     <div id="boss-bar-wrap" class="boss-bar-wrap hidden">
       <div class="boss-header">
         <img src="assets/lit_arena_logo.png" alt="Lit Arena" class="boss-logo" />
-        <span id="boss-name">👑 КОРОЛЬ LIT ENERGY</span>
+        <span id="boss-name"><span class="mi">workspace_premium</span> КОРОЛЬ LIT ENERGY</span>
         <span id="boss-hp-text">2000/2000</span>
       </div>
       <div class="boss-hp-track">
@@ -92,7 +93,7 @@
       <div class="boss-dialog-card">
         <img id="boss-dialog-portrait" src="assets/litvin_p1.png" alt="Литвин" class="boss-dialog-portrait" />
         <div class="boss-dialog-body">
-          <div class="boss-dialog-speaker">👑 ЛИТВИН • КОРОЛЬ LIT ENERGY</div>
+          <div class="boss-dialog-speaker"><span class="mi">workspace_premium</span> ЛИТВИН • КОРОЛЬ LIT ENERGY</div>
           <p id="boss-dialog-text"></p>
           <div class="boss-dialog-actions">
             <button id="boss-dialog-next" type="button">ДАЛЕЕ →</button>
@@ -110,7 +111,7 @@
     </div>
 
     <!-- Interact Prompt Button (for entering Подъезд / Квартира) -->
-    <button id="interact-btn" class="interact-btn hidden" type="button">🚪 ВОЙТИ (E)</button>
+    <button id="interact-btn" class="interact-btn hidden" type="button"><span class="mi">meeting_room</span> ВОЙТИ (E)</button>
 
     <!-- Mobile / Touch Controls -->
     <div id="joystick-zone" aria-label="Джойстик">
@@ -120,18 +121,18 @@
     </div>
 
     <button id="skill-bratva-btn" class="skill-btn hidden" type="button" aria-label="Призывать братву">
-      <span class="skill-emoji">🐺</span>
+      <span class="skill-emoji"><span class="mi">groups</span></span>
       <span class="skill-text">БРАТВА (Q)</span>
       <span id="skill-bratva-cd" class="skill-cd hidden">20</span>
     </button>
 
     <button id="skill-teleport-btn" class="skill-btn skill-tp hidden" type="button" aria-label="Телепорт по локациям">
-      <span class="skill-emoji">🌀</span>
+      <span class="skill-emoji"><span class="mi">bolt</span></span>
       <span class="skill-text">ТЕЛЕПОРТ (V)</span>
     </button>
 
     <button id="punch-btn" type="button" aria-label="Удар">
-      <span class="punch-emoji">👊</span>
+      <span class="punch-emoji"><span class="mi">sports_mma</span></span>
       <span class="punch-text">НА!</span>
     </button>
 
@@ -168,17 +169,17 @@
 
         <div class="wizard-actions">
           <button id="buy-bratva-btn" type="button">БРАТВА • 200 $F</button>
-          <button id="buy-teleport-btn" class="tp-buy-btn" type="button">🌀 ТЕЛЕПОРТ • 500 $F</button>
+          <button id="buy-teleport-btn" class="tp-buy-btn" type="button"><span class="mi">bolt</span> ТЕЛЕПОРТ • 500 $F</button>
           <button id="close-wizard-btn" class="secondary-btn" type="button">ПОЗЖЕ</button>
         </div>
-        <div class="wizard-tp-note">🌀 Скилл <b>«Телепорт (V)»</b> за <b>500 $F</b> мгновенно переносит в любую локацию Мурино и Мытищ!</div>
+        <div class="wizard-tp-note"><span class="mi">bolt</span> Скилл <b>«Телепорт (V)»</b> за <b>500 $F</b> мгновенно переносит в любую локацию Мурино и Мытищ!</div>
       </div>
     </div>
 
     <!-- Wizard Teleport Location Selector Overlay -->
     <div id="teleport-overlay" class="overlay hidden">
       <div class="overlay-card wizard-card tp-overlay-card">
-        <div class="badge-tag wizard-tag">🌀 МАГИЯ ДЕДА • ТЕЛЕПОРТАЦИЯ</div>
+        <div class="badge-tag wizard-tag"><span class="mi">bolt</span> МАГИЯ ДЕДА • ТЕЛЕПОРТАЦИЯ</div>
         <h3>ВЫБЕРИ ЛОКАЦИЮ ДЛЯ ТЕЛЕПОРТА</h3>
         <div id="teleport-grid" class="tp-grid"></div>
         <button id="close-teleport-btn" class="secondary-btn" type="button">ЗАКРЫТЬ [ESC]</button>
@@ -193,7 +194,7 @@
           <div id="tajik-portrait-wrap" class="tajik-portrait-wrap">
             <img id="tajik-portrait" src="assets/tajik_idle.png" alt="Продавец" class="tajik-portrait" />
             <button id="tajik-hand-hotspot" class="tajik-hand-hotspot" type="button" tabindex="-1" title="Поздороваться" aria-label="Поздороваться"></button>
-            <span id="tajik-hand-hint" class="tajik-hand-hint">🤝 Поздороваться</span>
+            <span id="tajik-hand-hint" class="tajik-hand-hint"><span class="mi">handshake</span> Поздороваться</span>
           </div>
           <div class="tajik-speech-box">
             <h3>РУСТАМ • «ВСЁ СВЕЖЕЕ, БРАТ»</h3>
@@ -208,18 +209,18 @@
 
         <div id="gunsmith-range-panel" class="gunsmith-range-panel hidden">
           <div class="grp-top">
-            <span id="grp-level-badge" class="grp-badge">🎯 ТИР • УР. 0 / 20</span>
+            <span id="grp-level-badge" class="grp-badge"><span class="mi">gps_fixed</span> ТИР • УР. 0 / 20</span>
             <span id="grp-xp-text" class="grp-xp">0 / 900 XP</span>
           </div>
           <div class="grp-bar-track">
             <div id="grp-bar-fill" class="grp-bar-fill"></div>
           </div>
           <div id="grp-stats-text" class="grp-stats">Урон: +0% • Шанс крита: 0% • Крит-урон: +30%</div>
-          <button id="open-range-btn" class="grp-btn" type="button">🎯 ПРОКАЧАТЬ УРОН ОРУЖИЯ (ТИР • 20 $F)</button>
+          <button id="open-range-btn" class="grp-btn" type="button"><span class="mi">gps_fixed</span> ПРОКАЧАТЬ УРОН ОРУЖИЯ (ТИР • 20 $F)</button>
         </div>
 
         <div id="tajik-secret-shop" class="tajik-secret hidden">
-          <div class="secret-banner">🤫 СЕКРЕТНЫЙ ТОВАР ДЛЯ СВОИХ, БРАТ</div>
+          <div class="secret-banner"><span class="mi">visibility_off</span> СЕКРЕТНЫЙ ТОВАР ДЛЯ СВОИХ, БРАТ</div>
           <div class="tajik-secret-grid">
             <button id="buy-bucket-btn" class="tajik-item secret-item" type="button">
               <img src="assets/bucket.png" alt="Ведро" class="secret-icon flip-y" />
@@ -238,7 +239,7 @@
               <span class="item-price">1 500 $F</span>
             </button>
             <button id="buy-key-btn" class="tajik-item secret-item" type="button">
-              <span class="item-emoji">🗝️</span>
+              <span class="item-emoji"><span class="mi">key</span></span>
               <div>
                 <div class="item-title">Ключ от Приоры</div>
                 <div class="item-desc">От тачки за аркой</div>
@@ -261,11 +262,11 @@
         <div class="mc-inv-top">
           <div class="mc-armor-col">
             <button id="inv-helmet-slot" class="mc-slot mc-armor-slot" type="button" title="Голова (Шлем)">
-              <span class="mc-placeholder">🪖</span>
+              <span class="mc-placeholder"><span class="mi">military_tech</span></span>
             </button>
-            <div class="mc-slot mc-armor-slot"><span class="mc-placeholder">👕</span></div>
-            <div class="mc-slot mc-armor-slot"><span class="mc-placeholder">👖</span></div>
-            <div class="mc-slot mc-armor-slot"><span class="mc-placeholder">🥾</span></div>
+            <div class="mc-slot mc-armor-slot"><span class="mc-placeholder"><span class="mi">checkroom</span></span></div>
+            <div class="mc-slot mc-armor-slot"><span class="mc-placeholder"><span class="mi">straighten</span></span></div>
+            <div class="mc-slot mc-armor-slot"><span class="mc-placeholder"><span class="mi">hiking</span></span></div>
           </div>
 
           <div class="mc-player-box">
@@ -273,10 +274,10 @@
           </div>
 
           <div class="mc-right-panel">
-            <div class="mc-title">🎒 ПАКЕТ МУРИНЦА</div>
-            <div id="mc-armor-stat" class="mc-stat-box">🛡️ Броня: 0%</div>
-            <div id="mc-key-stat" class="mc-stat-box">🗝️ Ключ Приоры: Нет</div>
-            <div id="mc-job-stat" class="mc-stat-box">💼 Работа: Безработный</div>
+            <div class="mc-title"><span class="mi">backpack</span> ПАКЕТ МУРИНЦА</div>
+            <div id="mc-armor-stat" class="mc-stat-box"><span class="mi">shield</span> Броня: 0%</div>
+            <div id="mc-key-stat" class="mc-stat-box"><span class="mi">key</span> Ключ Приоры: Нет</div>
+            <div id="mc-job-stat" class="mc-stat-box"><span class="mi">work</span> Работа: Безработный</div>
             <div id="mc-tip-text" class="mc-tip">ЛКМ — использовать • Перетащи / ПКМ — в слот 1–3</div>
             <button id="close-inv-btn" class="mc-close-btn" type="button">ЗАКРЫТЬ (C)</button>
           </div>
@@ -287,7 +288,7 @@
           <div class="murino-hotbar-title">БЫСТРЫЕ СЛОТЫ (КЛАВИШИ 1–3 • 1-Й ТОЛЬКО ОРУЖИЕ)</div>
           <div id="mc-hotbar-grid" class="murino-hotbar-3"></div>
         </div>
-        <div id="mc-range-stat" class="mc-stat-box" style="margin-top:8px;">🎯 Стрельба (Тир): Ур. 0/20 (+0% урон • 0% крит)</div>
+        <div id="mc-range-stat" class="mc-stat-box" style="margin-top:8px;"><span class="mi">gps_fixed</span> Стрельба (Тир): Ур. 0/20 (+0% урон • 0% крит)</div>
       </div>
     </div>
 
@@ -304,31 +305,31 @@
           <h2>НАСТРОЙКИ ЗВУКА</h2>
 
           <div class="setting-row">
-            <label for="vol-music">🎵 Музыка</label>
+            <label for="vol-music"><span class="mi">music_note</span> Музыка</label>
             <input id="vol-music" type="range" min="0" max="100" value="55" />
             <span id="vol-music-val">55%</span>
           </div>
 
           <div class="setting-row">
-            <label for="vol-sfx">💥 Эффекты (удары, стрельба, собака)</label>
+            <label for="vol-sfx"><span class="mi">graphic_eq</span> Эффекты (удары, стрельба, собака)</label>
             <input id="vol-sfx" type="range" min="0" max="100" value="85" />
             <span id="vol-sfx-val">85%</span>
           </div>
 
           <div class="setting-row">
-            <label for="vol-voice">🗣 Голоса и фразы (парни, «НА!»)</label>
+            <label for="vol-voice"><span class="mi">record_voice_over</span> Голоса и фразы (парни, «НА!»)</label>
             <input id="vol-voice" type="range" min="0" max="100" value="100" />
             <span id="vol-voice-val">100%</span>
           </div>
 
           <div class="setting-row toggle-row">
-            <label for="auto-aim-chk">🎯 Автонаведение на врагов</label>
+            <label for="auto-aim-chk"><span class="mi">gps_fixed</span> Автонаведение на врагов</label>
             <input id="auto-aim-chk" type="checkbox" checked />
           </div>
         </div>
 
         <div id="tab-panel-codes" class="hidden">
-          <div class="badge-tag promo-badge">🎁 ПРОМОКОДЫ И БОНУСЫ</div>
+          <div class="badge-tag promo-badge"><span class="mi">redeem</span> ПРОМОКОДЫ И БОНУСЫ</div>
           <h2>ВВЕДИ КОД</h2>
           <p class="promo-desc">Активируй промокод и сразу получи бонусные Фоллары на счёт.</p>
 
@@ -354,7 +355,7 @@
 
     <!-- Wildberries PVZ Shift HUD & Scanner Mini-Game -->
     <div id="wb-shift-hud" class="wb-shift-hud hidden">
-      <button id="wb-end-shift-btn" type="button">🚪 ЗАКОНЧИТЬ СМЕНУ</button>
+      <button id="wb-end-shift-btn" type="button"><span class="mi">meeting_room</span> ЗАКОНЧИТЬ СМЕНУ</button>
       <div id="wb-shift-info" class="wb-shift-info">ПВЗ WB • Смена</div>
     </div>
 
@@ -383,7 +384,7 @@
       </div>
 
       <button id="wb-punch-client-btn" class="wb-punch-client-btn hidden" type="button">
-        <span>👊</span>
+        <span><span class="mi">sports_mma</span></span>
         <span>НАБИТЬ ЕБАЛО</span>
       </button>
     </div>
@@ -402,7 +403,7 @@
             </p>
             <div class="wb-club-box">
               <div class="wb-club-head">
-                <span id="wb-level-badge">⭐ WB КЛУБ • Ур. 0 / 15</span>
+                <span id="wb-level-badge"><span class="mi">star</span> WB КЛУБ • Ур. 0 / 15</span>
                 <span id="wb-xp-text">0 / 100 XP</span>
               </div>
               <div class="wb-xp-track">
@@ -414,16 +415,16 @@
         </div>
 
         <div class="wb-actions-row">
-          <button id="wb-hire-btn" type="button">💼 УСТРОИТЬСЯ • ВЗНОС 500 $F</button>
-          <button id="wb-pickup-btn" class="secondary-btn" type="button">📦 ПОЛУЧИТЬ ПОСЫЛКУ</button>
+          <button id="wb-hire-btn" type="button"><span class="mi">work</span> УСТРОИТЬСЯ • ВЗНОС 500 $F</button>
+          <button id="wb-pickup-btn" class="secondary-btn" type="button"><span class="mi">inventory_2</span> ПОЛУЧИТЬ ПОСЫЛКУ</button>
           <button id="wb-close-btn" class="secondary-btn" type="button">УЙТИ (ESC)</button>
         </div>
 
-        <div class="wb-section-title">📋 ЗАДАНИЯ ЧЮПЕПА (КОПИ ОПЫТ WB КЛУБА)</div>
+        <div class="wb-section-title"><span class="mi">assignment</span> ЗАДАНИЯ ЧЮПЕПА (КОПИ ОПЫТ WB КЛУБА)</div>
         <div id="wb-quests-list" class="wb-quests-list"></div>
 
         <details class="wb-perks-details">
-          <summary>🏆 Награды уровней WB Клуба (1–15 уровни)</summary>
+          <summary><span class="mi">emoji_events</span> Награды уровней WB Клуба (1–15 уровни)</summary>
           <div id="wb-perks-grid" class="wb-perks-grid"></div>
         </details>
       </div>
@@ -437,7 +438,7 @@
         <div class="range-hud-bar">
           <div class="range-hud-left">
             <div class="range-lvl-row">
-              <span id="range-lvl-badge">🎯 УР. 0 / 20</span>
+              <span id="range-lvl-badge"><span class="mi">gps_fixed</span> УР. 0 / 20</span>
               <span id="range-xp-label">0 / 900 XP</span>
             </div>
             <div class="range-xp-track"><div id="range-xp-fill" class="range-xp-fill"></div></div>
@@ -455,7 +456,7 @@
 
           <div class="range-hud-right">
             <div id="range-ammo-label" class="range-ammo">АК-47 • 30 / 30 [R]</div>
-            <button id="range-exit-btn" class="range-exit-btn" type="button">🚪 УЙТИ (ESC)</button>
+            <button id="range-exit-btn" class="range-exit-btn" type="button"><span class="mi">meeting_room</span> УЙТИ (ESC)</button>
           </div>
         </div>
 
@@ -472,10 +473,10 @@
             </div>
           </div>
           <div class="range-rules-list">
-            <div>🎯 <b>Лоб / Голова Фога:</b> +4 / +3 XP &nbsp;•&nbsp; ❤️ <b>Сердце:</b> +2 XP &nbsp;•&nbsp; 🧥 <b>Корпус:</b> +1 XP</div>
-            <div>⛓️ <b>3 цепи</b> в разную дальность и стороны &nbsp;•&nbsp; ⏱️ Новая мишень каждые <b>0.5 сек</b> &nbsp;•&nbsp; Макс. <b>3 пропуска</b></div>
+            <div><span class="mi">gps_fixed</span> <b>Лоб / Голова Фога:</b> +4 / +3 XP &nbsp;•&nbsp; <span class="mi">favorite</span> <b>Сердце:</b> +2 XP &nbsp;•&nbsp; <span class="mi">checkroom</span> <b>Корпус:</b> +1 XP</div>
+            <div><span class="mi">link</span> <b>3 цепи</b> в разную дальность и стороны &nbsp;•&nbsp; <span class="mi">timer</span> Новая мишень каждые <b>0.5 сек</b> &nbsp;•&nbsp; Макс. <b>3 пропуска</b></div>
           </div>
-          <button id="range-start-btn" class="range-primary-btn" type="button">🔫 ПОНЯЛ, К РУБЕЖУ!</button>
+          <button id="range-start-btn" class="range-primary-btn" type="button"><span class="mi">my_location</span> ПОНЯЛ, К РУБЕЖУ!</button>
         </div>
 
         <!-- Result / Failed dialog -->
@@ -490,8 +491,8 @@
           </div>
           <div id="range-end-stats" class="range-end-stats"></div>
           <div class="range-end-actions">
-            <button id="range-retry-btn" class="range-primary-btn" type="button">🎯 ЕЩЁ ЗАХОД (20 $F)</button>
-            <button id="range-close-btn" class="secondary-btn" type="button">🚪 ВЕРНУТЬСЯ В ПОДВАЛ</button>
+            <button id="range-retry-btn" class="range-primary-btn" type="button"><span class="mi">gps_fixed</span> ЕЩЁ ЗАХОД (20 $F)</button>
+            <button id="range-close-btn" class="secondary-btn" type="button"><span class="mi">meeting_room</span> ВЕРНУТЬСЯ В ПОДВАЛ</button>
           </div>
         </div>
       </div>
@@ -501,9 +502,9 @@
     <div id="casino-overlay" class="overlay casino-overlay hidden">
       <div class="casino-shell">
         <div class="casino-topbar">
-          <div class="casino-badge">🎰 ВСЕ ОТ ФОГА • СЛОТ-АВТОМАТ</div>
-          <div class="casino-balance-pill">💰 <span id="casino-balance">0</span> $F</div>
-          <button id="casino-exit-btn" class="secondary-btn casino-exit-btn" type="button">✕ ВЫЙТИ [ESC]</button>
+          <div class="casino-badge"><span class="mi">casino</span> ВСЕ ОТ ФОГА • СЛОТ-АВТОМАТ</div>
+          <div class="casino-balance-pill"><span class="mi">payments</span> <span id="casino-balance">0</span> $F</div>
+          <button id="casino-exit-btn" class="secondary-btn casino-exit-btn" type="button"><span class="mi">close</span> ВЫЙТИ [ESC]</button>
         </div>
 
         <div class="casino-stage">
@@ -525,7 +526,7 @@
           <div class="casino-cabinet-wrap" id="casino-cabinet-wrap">
             <canvas id="casino-canvas" width="560" height="752"></canvas>
             <video id="casino-mell-video" class="casino-mell-video hidden" playsinline preload="auto"></video>
-            <div id="casino-lever-hint" class="casino-lever-hint">👇 ТЯНИ РЫЧАГ</div>
+            <div id="casino-lever-hint" class="casino-lever-hint"><span class="mi">south</span> ТЯНИ РЫЧАГ</div>
           </div>
 
           <!-- Right Controls & Live Result -->
@@ -554,7 +555,7 @@
     <div id="casino-jackpot-overlay" class="casino-jackpot-overlay hidden">
       <canvas id="casino-jackpot-fx"></canvas>
       <video id="casino-jackpot-video" playsinline preload="auto" src="assets/casino_jackpot.mp4"></video>
-      <div class="casino-jackpot-banner">🚨 ДЖЕКПОТ 777 • x100 • ТЫ СОРВАЛ КУШ! 🚨</div>
+      <div class="casino-jackpot-banner"><span class="mi">celebration</span> ДЖЕКПОТ 777 • x100 • ТЫ СОРВАЛ КУШ! <span class="mi">celebration</span></div>
       <div class="casino-jackpot-payout" id="casino-jackpot-payout">+0 $F</div>
       <button id="casino-jackpot-skip" class="casino-jackpot-skip hidden" type="button">ПРОДОЛЖИТЬ →</button>
     </div>
@@ -573,7 +574,7 @@
             </p>
           </div>
         </div>
-        <button id="casino-fog-ok-btn" class="range-primary-btn" type="button">💸 ЗАБРАТЬ БАБКИ И ИГРАТЬ ДАЛЬШЕ</button>
+        <button id="casino-fog-ok-btn" class="range-primary-btn" type="button"><span class="mi">payments</span> ЗАБРАТЬ БАБКИ И ИГРАТЬ ДАЛЬШЕ</button>
       </div>
     </div>
 
@@ -584,7 +585,7 @@
         <div class="myt-artur-title">АРТУР: «HI!» <span id="myt-artur-timer">5.0с</span></div>
         <div class="myt-artur-sub">Ответь вежливо, иначе он уничтожит тебя своим рюкзаком бесконечности!</div>
       </div>
-      <button id="myt-artur-reply-btn" class="myt-artur-reply-btn" type="button">👋 ПРИВЕТ, АРТУР! [R]</button>
+      <button id="myt-artur-reply-btn" class="myt-artur-reply-btn" type="button"><span class="mi">waving_hand</span> ПРИВЕТ, АРТУР! [R]</button>
     </div>
 
     <!-- Mytishchi NPC & Edge Dialog Overlay (Frutiger Aero) -->
@@ -606,7 +607,7 @@
     <!-- "Ya Pomylsya!" Animated Shower Video Overlay -->
     <div id="pomylsya-video-overlay" class="pomylsya-video-overlay hidden">
       <div class="pomylsya-video-card">
-        <div class="pomylsya-video-badge">🫧 ВИДЕО • Я ПОМЫЛСЯ!</div>
+        <div class="pomylsya-video-badge"><span class="mi">bubble_chart</span> ВИДЕО • Я ПОМЫЛСЯ!</div>
         <canvas id="pomylsya-video-canvas" width="280" height="320"></canvas>
         <div id="pomylsya-video-caption" class="pomylsya-video-caption">Я ПОМЫЛСЯ! +20 $F</div>
       </div>

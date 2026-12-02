@@ -4,7 +4,19 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Mellstroy Murino — Админ-панель & RCON</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400..700,0..1,-50..200" />
   <style>
+    .mi {
+      font-family: 'Material Symbols Rounded';
+      font-weight: normal;
+      font-style: normal;
+      font-size: 1.15em;
+      line-height: 1;
+      display: inline-block;
+      vertical-align: -0.18em;
+      user-select: none;
+      font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
     :root {
       --bg: #0f172a;
       --card: #1e293b;
@@ -74,7 +86,7 @@
 </head>
 <body>
   <div class="container">
-    <h1>🛡️ Админ-панель & RCON — Мурино</h1>
+    <h1><span class="mi">admin_panel_settings</span> Админ-панель & RCON — Мурино</h1>
 
     <div id="login-card" class="card">
       <h2>Вход (moderator / admin / root)</h2>
@@ -99,7 +111,7 @@
       </div>
 
       <div class="card">
-        <h2>💻 RCON-консоль</h2>
+        <h2><span class="mi">terminal</span> RCON-консоль</h2>
         <div id="rcon-output">Готово. Примеры: /players, /say Привет, /kick Ник причина, /ban Ник причина, /mute Ник 5 флуд</div>
         <form id="rcon-form" class="row">
           <input id="rcon-cmd" style="flex: 1;" placeholder="/say Всем привет!" />
@@ -109,19 +121,19 @@
 
       <div class="grid">
         <div class="card">
-          <h2>🟢 Онлайн-игроки</h2>
+          <h2><span class="mi" style="color:var(--ok)">circle</span> Онлайн-игроки</h2>
           <table id="tbl-online"><thead><tr><th>ID</th><th>Ник</th><th>Роль</th><th>IP</th><th>Зона</th></tr></thead><tbody></tbody></table>
         </div>
         <div class="card">
-          <h2>🚫 Активные баны</h2>
+          <h2><span class="mi" style="color:var(--danger)">block</span> Активные баны</h2>
           <table id="tbl-bans"><thead><tr><th>Ник</th><th>IP</th><th>Причина</th><th>Кем</th></tr></thead><tbody></tbody></table>
         </div>
         <div class="card">
-          <h2>🔇 Активные муты</h2>
+          <h2><span class="mi" style="color:var(--danger)">volume_off</span> Активные муты</h2>
           <table id="tbl-mutes"><thead><tr><th>Ник</th><th>Причина</th><th>Кем</th></tr></thead><tbody></tbody></table>
         </div>
         <div class="card">
-          <h2>📜 Журнал действий</h2>
+          <h2><span class="mi">history</span> Журнал действий</h2>
           <table id="tbl-audit"><thead><tr><th>Кто</th><th>Действие</th><th>Цель</th><th>Причина</th></tr></thead><tbody></tbody></table>
         </div>
       </div>
