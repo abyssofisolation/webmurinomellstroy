@@ -6000,20 +6000,21 @@
 
       const target = findAutoAimTarget();
       let aimAngle = Math.atan2(p.facingY, p.facingX);
+      let pivotX = p.x + (p.facingX >= 0 ? 16 : -16);
+      const pivotY = p.y - 68;
       if (target) {
-        const pivotX = p.x + (target.x >= p.x ? 16 : -16);
-        const pivotY = p.y - 68;
+        pivotX = p.x + (target.x >= p.x ? 16 : -16);
         aimAngle = Math.atan2(target.y - pivotY, target.x - pivotX);
-        p.facingX = Math.cos(aimAngle);
+        p.facingX = target.x >= p.x ? Math.abs(Math.cos(aimAngle)) : -Math.abs(Math.cos(aimAngle));
         p.facingY = Math.sin(aimAngle);
       }
       p.aimAngle = aimAngle;
 
       const nx = Math.cos(aimAngle);
       const ny = Math.sin(aimAngle);
-      const pivotX = p.x + (nx >= 0 ? 16 : -16);
-      const pivotY = p.y - 68;
-      const barrelLen = isAk ? 40 : 25;
+      if (!target) pivotX = p.x + (nx >= 0 ? 16 : -16);
+      const maxBarrel = isAk ? 40 : 25;
+      const barrelLen = target ? Math.min(maxBarrel, Math.max(4, Math.hypot(target.x - pivotX, target.y - pivotY) - 6)) : maxBarrel;
       const muzzleX = pivotX + nx * barrelLen;
       const muzzleY = pivotY + ny * barrelLen;
 
