@@ -119,13 +119,15 @@ async function scenario(id,e) {
   let seed=0x128391, revivals=[0,0,0], aliveSamples=[0,0,0], nextCompare=0, comparisons=0;
   const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/2**32;};
   const regroup = async () => {
-   for (const p of bots) {
-    const st = await snap(p);
-    if (st.zone !== 'yard1' || st.transition) {
-     await p.evaluate(() => { window.__test.move(0, 0); window.__test.zone('yard1', 200, 520); });
+   for (const p of bots) await p.evaluate(() => window.__test.move(0, 0));
+   await poll(async () => {
+    const ss = await Promise.all(bots.map(snap));
+    for (let i = 0; i < bots.length; i++) {
+     if (ss[i].self.dead) await bots[i].evaluate(() => window.__test.respawn());
+     else if (!ss[i].transition && ss[i].zone !== 'yard1') await bots[i].evaluate(() => window.__test.zone('yard1', 200, 520));
     }
-   }
-   await poll(() => Promise.all(bots.map(snap)), ss => ss.every(s => s.zone === 'yard1' && !s.transition), 15000, 'soak regroup in yard1');
+    return ss;
+   }, ss => ss.every(s => !s.self.dead && !s.transition && s.zone === 'yard1'), 20000, 'soak regroup in yard1');
   };
   while(Date.now()-begin<duration) {
    const current=await Promise.all(bots.map(snap));
