@@ -114,26 +114,27 @@ async function scenario(id,e) {
  if(id===13) return require('./network')(id,e,{bot,snap,converge,poll,wait,check,remote,Blocked,blocked});
  if(id===14) {
   const bots=[await bot(e,1),await bot(e,2),await bot(e,3)]; const sessions=[];
-  for(const p of bots) { const c=await p.context().newCDPSession(p); await c.send('Performance.enable'); sessions.push(c); }
+  for(const p of bots) { const c=await p.context().newCDPSession(p); await c.send('Performance.enable'); sessions.push(c); await p.evaluate(()=>window.__test.weapon('pm')); }
   const samples=[], duration=Number(process.env.QA_SOAK_MS||600000), begin=Date.now();
-  let seed=0x128391, revivals=[0,0,0], aliveSamples=[0,0,0], nextCompare=0, comparisons=0;
+  let seed=0x128391, revivals=[0,0,0], aliveSamples=[0,0,0], nextCompare=0, comparisons=0, zoneToggle=0;
   const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/2**32;};
-  const regroup = async () => {
+  const regroup = async (targetZone='yard1') => {
    for (const p of bots) await p.evaluate(() => window.__test.move(0, 0));
    await poll(async () => {
     const ss = await Promise.all(bots.map(snap));
     for (let i = 0; i < bots.length; i++) {
      if (ss[i].self.dead) await bots[i].evaluate(() => window.__test.respawn());
-     else if (!ss[i].transition && ss[i].zone !== 'yard1') await bots[i].evaluate(() => window.__test.zone('yard1', 200, 520));
+     else if (!ss[i].transition && ss[i].zone !== targetZone) await bots[i].evaluate((z) => window.__test.zone(z, 200, 520), targetZone);
     }
     return ss;
-   }, ss => ss.every(s => !s.self.dead && !s.transition && s.zone === 'yard1'), 20000, 'soak regroup in yard1');
+   }, ss => ss.every(s => !s.self.dead && !s.transition && s.zone === targetZone), 20000, `soak regroup in ${targetZone}`);
   };
   while(Date.now()-begin<duration) {
    const current=await Promise.all(bots.map(snap));
    for(let i=0;i<bots.length;i++) {
     if(current[i].self.dead) {await bots[i].evaluate(()=>window.__test.respawn());revivals[i]++;}
-    const angle=Math.floor(random()*8)*Math.PI/4, shot=random()<0.5;
+    if((current[i].self.ammo||0)<20) await bots[i].evaluate(()=>window.__test.weapon('pm'));
+    const angle=Math.floor(random()*8)*Math.PI/4, shot=random()<0.7;
     await bots[i].evaluate(([x,y,fire])=>{const t=window.__test;t.move(x,y);if(fire)t.shoot();else t.punch();},[Math.cos(angle),Math.sin(angle),shot]);
    }
    await wait(Math.min(5000,Math.max(1,duration-(Date.now()-begin))));
@@ -146,7 +147,7 @@ async function scenario(id,e) {
    check(states.every(s=>s.connected && s.authenticated),'bot disconnected during soak');
    check(!e.errors.length,`browser error: ${e.errors[0]}`);
    check(e.proc.exitCode===null,'server exited during soak');
-   if(Date.now()-begin>=nextCompare && states.every(s=>!s.self.dead)) {await regroup();await converge(bots[0],bots[1]);await converge(bots[0],bots[2]);comparisons++;nextCompare=Date.now()-begin+30000;}
+   if(Date.now()-begin>=nextCompare && states.every(s=>!s.self.dead)) {const tz=(zoneToggle++%2===0)?'yard1':'shops_plaza';await regroup(tz);await converge(bots[0],bots[1]);await converge(bots[0],bots[2]);comparisons++;nextCompare=Date.now()-begin+30000;}
   }
   for(const p of bots) await p.evaluate(()=>window.__test.move(0,0));
   await regroup();
