@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>MellstroyUniverse</title>
   <link rel="icon" type="image/png" href="assets/favicon.png" />
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=20261204c" />
 </head>
 <body>
   <div id="game-root">
@@ -44,6 +44,7 @@
 
       <div class="hud-right">
         <div class="hud-pill pc-hint">WASD — идти • Пробел/ЛКМ — удар • E — войти • C — инвентарь • 1–3 — слоты • Esc — пауза</div>
+        <button id="milk-phone-btn" class="hud-btn milk-phone-hud-btn hidden" type="button" title="Телефон для заказов WB" aria-label="Телефон">📱</button>
         <button id="bgm-btn" class="hud-btn" type="button" title="Фоновая музыка (Вкл/Выкл)" aria-label="Фоновая музыка">🎵</button>
         <button id="promo-btn" class="hud-btn promo-hud-btn" type="button" title="Вкладка кодов (промокоды)" aria-label="Коды">🎁</button>
         <button id="inv-btn" class="hud-btn" type="button" title="Инвентарь (C)" aria-label="Инвентарь (C)">🎒</button>
@@ -51,6 +52,13 @@
         <button id="pause-btn" class="hud-btn" type="button" aria-label="Настройки и пауза">⚙️</button>
       </div>
     </div>
+
+    <!-- Left Quests Tab Button -->
+    <button id="quests-tab-btn" class="quests-left-tab hidden" type="button" title="Открыть окно всех квестов" aria-label="Квесты">
+      <span class="quests-tab-ico">📜</span>
+      <span class="quests-tab-label">КВЕСТЫ</span>
+      <span id="milk-journal-count" class="quests-tab-badge hidden">0/6</span>
+    </button>
 
     <!-- Bottom 3 Quick Slots (1: Weapon, 2-3: Anything) -->
     <div id="quick-hotbar-hud" class="quick-hotbar-hud hidden">
@@ -74,6 +82,7 @@
 
     <!-- Center Zone Banner -->
     <div id="zone-banner" class="hidden">МУРИНО • ДВОР КОРПУС 1</div>
+    <div id="milk-wave-hud" class="milk-wave-hud hidden">⚔️ ОБОРОНА ПЕСОЧНИЦЫ • ВОЛНА 1/5</div>
 
     <!-- Boss Health Bar (King Lit Energy) -->
     <div id="boss-bar-wrap" class="boss-bar-wrap hidden">
@@ -248,6 +257,8 @@
           </div>
         </div>
 
+        <div id="milk-merchant-actions" class="myt-dialog-actions hidden" style="margin-top: 10px;"></div>
+
         <div class="wizard-actions" style="margin-top: 12px;">
           <button id="gunsmith-thought-btn" class="hidden" type="button">ДАЛЕЕ →</button>
           <button id="close-tajik-btn" class="secondary-btn" type="button">УЙТИ (ESC)</button>
@@ -416,6 +427,7 @@
         <div class="wb-actions-row">
           <button id="wb-hire-btn" type="button">💼 УСТРОИТЬСЯ • ВЗНОС 500 $F</button>
           <button id="wb-pickup-btn" class="secondary-btn" type="button">📦 ПОЛУЧИТЬ ПОСЫЛКУ</button>
+          <button id="wb-milk-fuse-btn" class="myt-action-btn green hidden" type="button">⚡ ЗАБРАТЬ ПРЕДОХРАНИТЕЛЬ (QR)</button>
           <button id="wb-close-btn" class="secondary-btn" type="button">УЙТИ (ESC)</button>
         </div>
 
@@ -590,25 +602,101 @@
     <!-- Mytishchi NPC & Edge Dialog Overlay (Frutiger Aero) -->
     <div id="myt-dialog-overlay" class="overlay hidden">
       <div class="overlay-card myt-dialog-card">
-        <div id="myt-dialog-tag" class="badge-tag myt-aero-tag">МЫТИЩИ • FRUTIGER AERO</div>
+        <div class="myt-dialog-top">
+          <div id="myt-dialog-tag" class="badge-tag myt-aero-tag">МЫТИЩИ • FRUTIGER AERO</div>
+          <span id="myt-dialog-progress" class="dlg-progress hidden">1 / 3</span>
+        </div>
         <div class="myt-dialog-head">
           <img id="myt-dialog-portrait" src="assets/mytishchi_cloud_portrait.jpg" alt="Персонаж" class="myt-dialog-portrait" />
-          <div>
+          <div class="myt-dialog-text-col">
             <h2 id="myt-dialog-title">МОЙДОДЫР</h2>
             <p id="myt-dialog-speech"></p>
           </div>
         </div>
         <div id="myt-dialog-actions" class="myt-dialog-actions"></div>
-        <button id="myt-dialog-close-btn" class="secondary-btn" type="button">ЗАКРЫТЬ [ESC]</button>
+        <div class="myt-dialog-footer">
+          <button id="myt-dialog-next-btn" class="myt-action-btn myt-next-btn hidden" type="button">ДАЛЕЕ →</button>
+          <button id="myt-dialog-close-btn" class="secondary-btn" type="button">ЗАКРЫТЬ [ESC]</button>
+        </div>
       </div>
     </div>
 
     <!-- "Ya Pomylsya!" Animated Shower Video Overlay -->
     <div id="pomylsya-video-overlay" class="pomylsya-video-overlay hidden">
       <div class="pomylsya-video-card">
-        <div class="pomylsya-video-badge">🫧 ВИДЕО • Я ПОМЫЛСЯ!</div>
+        <div class="pomylsya-video-badge">✨ ВИДЕО • Я ПОМЫЛСЯ!</div>
         <canvas id="pomylsya-video-canvas" width="280" height="320"></canvas>
         <div id="pomylsya-video-caption" class="pomylsya-video-caption">Я ПОМЫЛСЯ! +20 $F</div>
+      </div>
+    </div>
+
+    <!-- All Quests Journal Overlay -->
+    <div id="milk-journal-overlay" class="overlay hidden">
+      <div class="milk-card">
+        <div class="badge-tag myt-aero-tag">ЖУРНАЛ ЗАДАНИЙ • МУРИНО И МЫТИЩИ</div>
+        <h2 style="margin-top:6px">📜 ВСЕ КВЕСТЫ</h2>
+        <div id="milk-journal-list"></div>
+        <div style="display:flex;justify-content:center;margin-top:8px">
+          <button id="milk-journal-close-btn" class="secondary-btn" type="button">ЗАКРЫТЬ [ESC]</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Fog Pantograph Auction Overlay -->
+    <div id="milk-auction-overlay" class="overlay hidden">
+      <div class="milk-card dark-theme">
+        <div class="badge-tag danger-tag">АУКЦИОН У ФОГА • ТОЛПА ПРОТИВ ТЕБЯ</div>
+        <h2 style="margin-top:6px">🔨 БИТВА ЗА ПАНТОГРАФ ТРАМВАЯ</h2>
+        <div class="milk-auction-stage">
+          <div class="milk-podium">
+            <img src="assets/quest_pantograph.png" alt="Пантограф" />
+            <div style="font-size:12px;color:#cbd5e1">ТЕКУЩАЯ СТАВКА:</div>
+            <div id="milk-auction-bid-val" class="milk-bid-val">1200 $F</div>
+            <div id="milk-auction-leader" style="font-size:12px;color:#fbbf24;font-weight:700">Старт торгов</div>
+          </div>
+          <div>
+            <div style="font-size:12px;color:#94a3b8;margin-bottom:6px;font-weight:700">УЧАСТНИКИ СО ВСЕЙ КАРТЫ:</div>
+            <div id="milk-auction-crowd" class="milk-crowd-grid"></div>
+            <div id="milk-auction-log" class="milk-auction-log"></div>
+          </div>
+        </div>
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:10px">
+          <button id="milk-auction-bid-btn" class="myt-choice-btn-legend" type="button" disabled>⏳ Ждём ставок толпы...</button>
+          <button id="milk-auction-close-btn" class="secondary-btn" type="button">ВЫЙТИ [ESC]</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Smartphone Overlay (Home: WB & Fog Auctions) -->
+    <div id="milk-phone-overlay" class="overlay hidden">
+      <div class="milk-phone-shell">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:12px;color:#cbd5e1">
+          <span>📶 5G • Мурино-Мобайл</span>
+          <span>🔋 98%</span>
+        </div>
+        <div id="milk-phone-screen" class="milk-phone-screen">
+          <div id="milk-phone-body"></div>
+        </div>
+        <div style="display:flex;justify-content:center;margin-top:12px">
+          <button id="milk-phone-close-btn" class="secondary-btn" type="button">УБРАТЬ ТЕЛЕФОН [ESC]</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Kadyrov Tesla vs Rented Priora Drag Race Overlay -->
+    <div id="milk-race-overlay" class="overlay hidden">
+      <div class="milk-race-card">
+        <div class="badge-tag danger-tag">ГОНКА ЗА АКБ • ПРИОРА VS TESLA КАДЫРОВА</div>
+        <h2 style="margin-top:4px">🏁 УЛИЧНЫЙ ЗАЕЗД • МУРИНО: ПРОСПЕКТ</h2>
+        <div id="milk-race-stage" class="milk-race-stage">
+          <canvas id="milk-race-canvas" width="960" height="420"></canvas>
+        </div>
+        <div id="milk-race-status" style="text-align:center;font-weight:900;font-size:14px;color:#fef08a;margin:4px 0">
+          Быстро кликай по трассе (или жми Пробел) и лови «НИТРО»!
+        </div>
+        <div style="display:flex;justify-content:center;margin-top:8px">
+          <button id="milk-race-close-btn" class="secondary-btn" type="button">СДАТЬСЯ / ВЫЙТИ [ESC]</button>
+        </div>
       </div>
     </div>
 
@@ -673,8 +761,10 @@
     </div>
   </div>
 
-  <script src="audio_fx.js"></script>
-  <script src="effects.js"></script>
-  <script src="game.js"></script>
+  <script src="audio_fx.js?v=20261204c"></script>
+  <script src="effects.js?v=20261204c"></script>
+  <script src="dialog_system.js?v=20261204c"></script>
+  <script src="milk_quest.js?v=20261204e"></script>
+  <script src="game.js?v=20261204c"></script>
 </body>
 </html>

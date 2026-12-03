@@ -18,9 +18,9 @@
     { id: "gunsmith_basement", name: "🔫 Подвал Кадырова", sub: "Тир • Оружейник", x: 220, y: 540, sound: "heavy" },
     { id: "playground_yard", name: "🛝 Двор с площадкой", sub: "Тайная Приора • Путь на завод", x: 1480, y: 520 },
     { id: "lit_arena", name: "⚡ Завод Литвина", sub: "Босс • Lit Energy", x: 240, y: 540, sound: "heavy" },
-    { id: "mytishchi", name: "🫧 Мытищи", sub: "Frutiger Aero • Аэро-Бар • Большой Мытя", x: 460, y: 585, requiresBoss: true },
-    { id: "him_grad", name: "🧴 Хим град", sub: "Прачечная Мойдодыра • Артур • Гига Мытя", x: 260, y: 590, requiresBoss: true },
-    { id: "granitsa", name: "🚧 Граница", sub: "Зона грязней • Ловля в Чистолов", x: 240, y: 550, requiresBoss: true },
+    { id: "mytishchi", name: "🫧 Мытищи", sub: "Frutiger Aero • Вышка • Пузырегенератор • Автомойка", x: 460, y: 585, requiresBoss: true },
+    { id: "him_grad", name: "🧴 Хим град", sub: "Прачечная Мойдодыра • Лифт в Кабинет • Гига Мытя", x: 260, y: 590, requiresBoss: true },
+    { id: "granitsa", name: "🚧 Граница", sub: "Зона грязней • Общага на границе", x: 240, y: 550, requiresBoss: true },
     { id: "dorm_yard", name: "🎓 Общага универа", sub: "Общежитие №3", x: 1150, y: 520, requiresBoss: true },
     { id: "army_base", name: "🪖 Воинская часть", sub: "КПП • Прапорщик", x: 300, y: 520, requiresBoss: true },
   ];
@@ -50,7 +50,7 @@
 
   const VEGGIE_CATALOG = [
     { id: "melon", name: "Дыня", emoji: "🍈", price: 15, heal: 22, kind: "food" },
-    { id: "cucumber", name: "Огурцы", emoji: "🥒", price: 8, heal: 10, kind: "food" },
+    { id: "cucumber", name: "Огурцы", emoji: "🥒", img: "assets/quest_cucumber.png", price: 8, heal: 10, kind: "food" },
     { id: "tomato", name: "Помидоры", emoji: "🍅", price: 9, heal: 12, kind: "food" },
     { id: "carrot", name: "Морковка", emoji: "🥕", price: 7, heal: 10, kind: "food" },
     { id: "cabbage", name: "Капуста", emoji: "🥬", price: 10, heal: 14, kind: "food" },
@@ -149,6 +149,7 @@
   const bossHpFill = document.getElementById("boss-hp-fill");
   const bossHpText = document.getElementById("boss-hp-text");
   const bossDialogOverlay = document.getElementById("boss-dialog-overlay");
+  const bossDialogCard = bossDialogOverlay ? bossDialogOverlay.querySelector(".boss-dialog-card") : null;
   const bossDialogPortrait = document.getElementById("boss-dialog-portrait");
   const bossDialogText = document.getElementById("boss-dialog-text");
   const bossDialogNext = document.getElementById("boss-dialog-next");
@@ -193,6 +194,8 @@
   const skillBratvaCdEl = document.getElementById("skill-bratva-cd");
   const skillTeleportBtn = document.getElementById("skill-teleport-btn");
   const wizardOverlay = document.getElementById("wizard-overlay");
+  const wizardCard = wizardOverlay ? wizardOverlay.querySelector(".wizard-card") : null;
+  const wizardSpeechP = wizardOverlay ? wizardOverlay.querySelector(".wizard-speech p") : null;
   const buyBratvaBtn = document.getElementById("buy-bratva-btn");
   const buyTeleportBtn = document.getElementById("buy-teleport-btn");
   const closeWizardBtn = document.getElementById("close-wizard-btn");
@@ -200,6 +203,7 @@
   const teleportGrid = document.getElementById("teleport-grid");
   const closeTeleportBtn = document.getElementById("close-teleport-btn");
   const tajikOverlay = document.getElementById("tajik-overlay");
+  const tajikCard = tajikOverlay ? tajikOverlay.querySelector(".tajik-card") : null;
   const tajikTagEl = tajikOverlay ? tajikOverlay.querySelector(".tajik-tag") : null;
   const tajikTitleEl = tajikOverlay ? tajikOverlay.querySelector(".tajik-speech-box h3") : null;
   const tajikPortraitEl = document.getElementById("tajik-portrait");
@@ -207,6 +211,7 @@
   const tajikHandHint = document.getElementById("tajik-hand-hint");
   const tajikSpeechEl = document.getElementById("tajik-speech");
   const tajikShopGrid = document.getElementById("tajik-shop-grid");
+  const milkMerchantActions = document.getElementById("milk-merchant-actions");
   const tajikSecretShop = document.getElementById("tajik-secret-shop");
   const buyBucketBtn = document.getElementById("buy-bucket-btn");
   const buyPapakhaBtn = document.getElementById("buy-papakha-btn");
@@ -231,6 +236,7 @@
   const mcHotbarGrid = document.getElementById("mc-hotbar-grid");
   const closeInvBtn = document.getElementById("close-inv-btn");
   const wbChupapOverlay = document.getElementById("wb-chupap-overlay");
+  const wbCard = wbChupapOverlay ? wbChupapOverlay.querySelector(".wb-card") : null;
   const wbChupapSpeech = document.getElementById("wb-chupap-speech");
   const wbLevelBadge = document.getElementById("wb-level-badge");
   const wbXpText = document.getElementById("wb-xp-text");
@@ -238,6 +244,7 @@
   const wbActiveBonuses = document.getElementById("wb-active-bonuses");
   const wbHireBtn = document.getElementById("wb-hire-btn");
   const wbPickupBtn = document.getElementById("wb-pickup-btn");
+  const wbMilkFuseBtn = document.getElementById("wb-milk-fuse-btn");
   const wbCloseBtn = document.getElementById("wb-close-btn");
   const wbQuestsList = document.getElementById("wb-quests-list");
   const wbPerksGrid = document.getElementById("wb-perks-grid");
@@ -304,11 +311,14 @@
   const mytArturTimerEl = document.getElementById("myt-artur-timer");
   const mytArturReplyBtn = document.getElementById("myt-artur-reply-btn");
   const mytDialogOverlay = document.getElementById("myt-dialog-overlay");
+  const mytDialogCard = mytDialogOverlay ? mytDialogOverlay.querySelector(".myt-dialog-card") : null;
   const mytDialogTag = document.getElementById("myt-dialog-tag");
+  const mytDialogProgress = document.getElementById("myt-dialog-progress");
   const mytDialogPortrait = document.getElementById("myt-dialog-portrait");
   const mytDialogTitle = document.getElementById("myt-dialog-title");
   const mytDialogSpeech = document.getElementById("myt-dialog-speech");
   const mytDialogActions = document.getElementById("myt-dialog-actions");
+  const mytDialogNextBtn = document.getElementById("myt-dialog-next-btn");
   const mytDialogCloseBtn = document.getElementById("myt-dialog-close-btn");
   const pomylsyaVideoOverlay = document.getElementById("pomylsya-video-overlay");
   const pomylsyaVideoCanvas = document.getElementById("pomylsya-video-canvas");
@@ -407,8 +417,36 @@
     moydodyr: new Image(),
     borderMytya: new Image(),
     chistolov: new Image(),
-    mytCabinMyt: new Image(),
-    mytCabinMytLaugh: new Image(),
+    lifeguardMyt: new Image(),
+    lifeguardTower: new Image(),
+    lifeguardTowerFront: new Image(),
+    humanCarwash: new Image(),
+    humanCarwashFront: new Image(),
+    carwashBrush: new Image(),
+    foamStation: new Image(),
+    showerLift: new Image(),
+    showerLiftFront: new Image(),
+    cloudCalm: new Image(),
+    cloudShrug: new Image(),
+    cloudLaugh: new Image(),
+    gunsmithPortrait: new Image(),
+    questPantograph: new Image(),
+    questControllerDoor: new Image(),
+    questControllerHandle: new Image(),
+    questSandbox: new Image(),
+    questFuseRelay: new Image(),
+    questTractionMotor: new Image(),
+    questTramBattery: new Image(),
+    questKadyrovTesla: new Image(),
+    basementTesla: new Image(),
+    questCucumber: new Image(),
+    projSeedShell: new Image(),
+    projStone: new Image(),
+    janitorsCalm: [],
+    janitorsAngry: [],
+    canes: [],
+    shovels: [],
+    brooms: [],
     gryazenBig: new Image(),
     gryazny: [],
     bratva: [],
@@ -507,8 +545,47 @@
   sprites.moydodyr.src = "assets/moydodyr.png";
   sprites.borderMytya.src = "assets/border_mytya.png";
   sprites.chistolov.src = "assets/chistolov.png";
-  sprites.mytCabinMyt.src = "assets/mytishchi_cabin_myt.png";
-  sprites.mytCabinMytLaugh.src = "assets/mytishchi_cabin_myt_laugh.png";
+  sprites.lifeguardMyt.src = "assets/lifeguard_myt.png";
+  sprites.lifeguardTower.src = "assets/lifeguard_tower.png";
+  sprites.lifeguardTowerFront.src = "assets/lifeguard_tower_front.png";
+  sprites.humanCarwash.src = "assets/human_carwash.png";
+  sprites.humanCarwashFront.src = "assets/human_carwash_front.png";
+  sprites.carwashBrush.src = "assets/carwash_brush.png";
+  sprites.foamStation.src = "assets/foam_station.png";
+  sprites.showerLift.src = "assets/shower_lift.png";
+  sprites.showerLiftFront.src = "assets/shower_lift_front.png";
+  sprites.cloudCalm.src = "assets/cloud_calm.png";
+  sprites.cloudShrug.src = "assets/cloud_shrug.png";
+  sprites.cloudLaugh.src = "assets/cloud_laugh.png";
+  sprites.gunsmithPortrait.src = "assets/gunsmith_portrait.jpg";
+  sprites.questPantograph.src = "assets/quest_pantograph.png";
+  sprites.questControllerDoor.src = "assets/quest_controller_door.png";
+  sprites.questControllerHandle.src = "assets/quest_controller_handle.png";
+  sprites.questSandbox.src = "assets/quest_sandbox.png";
+  sprites.questFuseRelay.src = "assets/quest_fuse_relay.png";
+  sprites.questTractionMotor.src = "assets/quest_traction_motor.png";
+  sprites.questTramBattery.src = "assets/quest_tram_battery.png";
+  sprites.questKadyrovTesla.src = "assets/quest_kadyrov_tesla.png";
+  sprites.basementTesla.src = "assets/basement_tesla.png";
+  sprites.questCucumber.src = "assets/quest_cucumber.png";
+  sprites.projSeedShell.src = "assets/proj_seed_shell.png";
+  sprites.projStone.src = "assets/proj_stone.png";
+  for (let i = 1; i <= 5; i++) {
+    const jc = new Image(); jc.src = `assets/janitor_${i}_calm.png`;
+    sprites.janitorsCalm.push(jc);
+    const ja = new Image(); ja.src = `assets/janitor_${i}_angry.png`;
+    sprites.janitorsAngry.push(ja);
+    const cn = new Image(); cn.src = `assets/weapon_cane_${i}.png`;
+    sprites.canes.push(cn);
+  }
+  for (let i = 1; i <= 2; i++) {
+    const sh = new Image(); sh.src = `assets/weapon_shovel_${i}.png`;
+    sprites.shovels.push(sh);
+  }
+  for (let i = 1; i <= 3; i++) {
+    const br = new Image(); br.src = `assets/weapon_broom_${i}.png`;
+    sprites.brooms.push(br);
+  }
   sprites.gryazenBig.src = "assets/gryazen_big.png";
   for (let i = 1; i <= 4; i++) {
     const gimg = new Image();
@@ -709,6 +786,7 @@
     try { litvinMusicEl.pause(); litvinMusicEl.currentTime = 0; } catch (_) {}
     try { litvinIntroVoiceEl.pause(); litvinIntroVoiceEl.currentTime = 0; } catch (_) {}
     try { litvinVibeEl.pause(); litvinVibeEl.currentTime = 0; } catch (_) {}
+    if (window.MurinoDialog) window.MurinoDialog.forceReset("boss");
     if (bossDialogOverlay) bossDialogOverlay.classList.add("hidden");
   }
 
@@ -728,7 +806,7 @@
       mytPomylsyaEl.play().catch(() => {});
     } catch (_) {}
   }
-  const MURINO_NON_THEME_ZONES = new Set(["lit_arena", "mytishchi", "him_grad", "granitsa", "dorm_yard", "dorm_interior", "army_base", "army_barracks"]);
+  const MURINO_NON_THEME_ZONES = new Set(["lit_arena", "mytishchi", "him_grad", "granitsa", "dorm_yard", "dorm_interior", "army_base", "army_barracks", "cloud_office"]);
 
   function isMurinoThemeZone(zoneId) {
     return !MURINO_NON_THEME_ZONES.has(zoneId);
@@ -776,7 +854,7 @@
       } catch (_) {}
     }
 
-    const isMytMusicZone = state.zoneId === "mytishchi" || state.zoneId === "him_grad";
+    const isMytMusicZone = state.zoneId === "mytishchi" || state.zoneId === "him_grad" || state.zoneId === "cloud_office";
     const canPlayInTransition = !state.transition.active || state.transition.phase === "in";
     const shouldPlayMyt =
       state.started &&
@@ -1083,6 +1161,14 @@
     playTone(440, 0.16, "sawtooth", 0.08);
   }
 
+  const BABKA_NAMES = [
+    "Баба Клава",
+    "Зинаида Петровна",
+    "Баба Нюра",
+    "Галина Ивановна",
+    "Баба Люба",
+  ];
+
   const BABKA_LINES = [
     "НАРКОМАН!",
     "АХ ТЫ ИРОД!",
@@ -1106,6 +1192,8 @@
         hitFlash: 0, shakeTimer: 0,
         koTimer: 0, koAngle: 0, koVx: 0, koVy: 0, koOffsetX: 0, koOffsetY: 0,
         respawnTimer: 0, bubbleText: "", bubbleTimer: 0,
+        abilityCd: 2.6 + Math.random() * 1.4,
+        aggroTimer: 0,
         walkState: "seated",
         walkX: 0,
         walkY: 0,
@@ -1436,7 +1524,7 @@
       exits: [],
       doors: [
         { x: 102, y: 486, label: "НА УЛИЦУ", targetZone: "shops_plaza", spawnX: 2010, spawnY: 430, doorSound: "shop" },
-        { x: 480, y: 512, label: "ПОГОВОРИТЬ С ФОГОМ", action: "talk_fog_host" },
+        { x: 480, y: 512, label: "ПОГОВОРИТЬ С ФОГОМ", action: "talk_fog_host", requiresMilkQuest: true },
         { x: 1135, y: 525, label: "ИГРАТЬ В КАЗИНО (50–300 $F)", action: "open_casino" },
       ],
     },
@@ -1521,9 +1609,10 @@
       doors: [
         { x: 540, y: 552, label: "БОЛЬШОЙ МЫТЯ", action: "talk_big_myt" },
         { x: 760, y: 585, label: "МАГНИТОФОН (МУЗЫКА)", action: "toggle_myt_boombox" },
-        { x: 1120, y: 575, label: "СВЕРХ ОБЛАЧНАЯ СУЩНОСТЬ", action: "talk_cloud_entity" },
-        { x: 2160, y: 468, label: "АЭРО-БАР «МЫТИЩИ»", action: "talk_merchant", merchantId: "bar_myt" },
-        { x: 3420, y: 430, label: "ОБЩАГА УНИВЕРА", targetZone: "dorm_yard", spawnX: 165, spawnY: 520 },
+        { x: 1220, y: 470, label: "СПАСАТЕЛЬ НА ВЫШКЕ", action: "talk_lifeguard" },
+        { x: 1920, y: 468, label: "АЭРО-БАР «МЫТИЩИ»", action: "talk_merchant", merchantId: "bar_myt" },
+        { x: 2500, y: 476, label: "ПУЗЫРЕГЕНЕРАТОР", action: "activate_foam_station" },
+        { x: 3078, y: 512, label: "АВТОМОЙКА ДЛЯ ЛЮДЕЙ", action: "use_human_carwash" },
       ],
       exits: [
         {
@@ -1554,6 +1643,7 @@
       guys: [],
       doors: [
         { x: 640, y: 605, label: "МАГНИТОФОН (МУЗЫКА)", action: "toggle_myt_boombox" },
+        { x: 2475, y: 528, label: "ЛИФТ В КАБИНЕТ ОБЛАЧНОЙ СУЩНОСТИ", action: "enter_cloud_office" },
         { x: 2675, y: 532, label: "МОЙДОДЫР • ПРАЧЕЧНАЯ", action: "talk_moydodyr" },
         { x: 2932, y: 522, label: "ВАННА №1", action: "use_laundry_tub", tubIdx: 0 },
         { x: 3097, y: 522, label: "ВАННА №2", action: "use_laundry_tub", tubIdx: 1 },
@@ -1619,10 +1709,7 @@
       ],
       shops: [],
       priora: null,
-      guys: [
-        makeGuy(1, 1460, 510, "hammer", 18, 0.14),
-        makeGuy(0, 1940, 505, "pm", 17, 0.14),
-      ],
+      guys: [],
       doors: [
         { x: 1200, y: 405, label: "ВОЙТИ В ОБЩЕЖИТИЕ", targetZone: "dorm_interior", spawnX: 185, spawnY: 500, doorSound: "wood" },
       ],
@@ -1670,11 +1757,7 @@
       benches: [],
       shops: [],
       priora: null,
-      guys: [
-        makeGuy(0, 1520, 505, "pm", 20, 0.18),
-        makeGuy(2, 1860, 520, "ak", 24, 0.18),
-        makeGuy(1, 2090, 495, "hammer", 22, 0.18),
-      ],
+      guys: [],
       doors: [
         { x: 1045, y: 405, label: "ВОЙТИ В КАЗАРМУ", targetZone: "army_barracks", spawnX: 185, spawnY: 500, doorSound: "heavy" },
       ],
@@ -1703,6 +1786,7 @@
       merchant: { id: "prapor", x: 1320, y: 445, label: "ПРАПОР • ОРУЖЕЙКА" },
       doors: [
         { x: 185, y: 420, label: "НА ПЛАЦ", targetZone: "army_base", spawnX: 1045, spawnY: 435, doorSound: "heavy" },
+        { x: 1090, y: 425, label: "ДВЕРЬ С РУКОЯТКОЙ КОНТРОЛЛЕРА", action: "inspect_controller_door", requiresMilkQuest: true },
       ],
     },
     anteiku_cafe: {
@@ -1724,6 +1808,24 @@
       ],
       doors: [
         { x: 101, y: 525, label: "ВЫЙТИ НА ПРОСПЕКТ", targetZone: "avenue", spawnX: 2805, spawnY: 430, doorSound: "shop" },
+      ],
+    },
+    cloud_office: {
+      id: "cloud_office",
+      name: "☁️ КАБИНЕТ СВЕРХ ОБЛАЧНОЙ СУЩНОСТИ",
+      width: 1600,
+      fogDensity: 0,
+      interior: "cloud_office",
+      entrances: [],
+      lamps: [],
+      benches: [],
+      shops: [],
+      priora: null,
+      guys: [],
+      exits: [],
+      doors: [
+        { x: 220, y: 528, label: "ЛИФТ К МОЙДОДЫРУ (ХИМ ГРАД)", action: "exit_cloud_office" },
+        { x: 1080, y: 536, label: "СВЕРХ ОБЛАЧНАЯ СУЩНОСТЬ • ВАЖНЫЕ ДЕЛА", action: "talk_cloud_entity" },
       ],
     },
   };
@@ -1880,17 +1982,35 @@
     },
     myt: {
       dialogOpen: false,
+      activeDialogNpc: null,
       inBasin: false,
       boomboxMuted: false,
+      foamBurstTimer: 0,
+      carwashTimer: 0,
+      carwashCd: 0,
+      carwashRoamerActive: false,
+      lift: { active: false, timer: 0, targetZone: null, spawnX: 220, spawnY: 540, goingUp: true },
       arturGreeted: false,
       arturPending: false,
       arturTimer: 0,
       arturVoidAnim: 0,
       voiceCd: 0,
       artur: { x: 960, y: 598, dir: 1, minX: 520, maxX: 1680, speed: 68, walkPhase: 0 },
-      giga: { x: 2260, y: 596, dir: -1, minX: 1850, maxX: 3850, speed: 62, walkPhase: 0 },
+      giga: { x: 1480, y: 596, dir: 1, minX: 640, maxX: 3650, speed: 68, walkPhase: 0 },
+      roamers: [
+        { id: "r1", zone: "mytishchi", x: 2420, y: 516, dir: 1, speed: 78, variant: "swim_blue", mode: "goto_wash", timer: 2.5, phase: 0.4, cleanTimer: 0, washSpotX: 2945 },
+        { id: "r2", zone: "mytishchi", x: 980, y: 584, dir: 1, speed: 72, variant: "swim_blue", mode: "walk", timer: 4.5, phase: 1.7, cleanTimer: 0, washSpotX: 3085 },
+        { id: "r3", zone: "mytishchi", x: 3440, y: 565, dir: 1, speed: 74, variant: "swim_white", mode: "walk", timer: 5.5, phase: 2.9, cleanTimer: 12, washSpotX: 3190 },
+        { id: "r4", zone: "him_grad", x: 1220, y: 585, dir: -1, speed: 70, variant: "swim_white", mode: "walk", timer: 4.0, phase: 0.8, cleanTimer: 9, washSpotX: 3030 },
+        { id: "r5", zone: "him_grad", x: 2880, y: 562, dir: -1, speed: 75, variant: "swim_purple", mode: "walk", timer: 6.0, phase: 2.1, cleanTimer: 6, washSpotX: 3130 },
+        { id: "r6", zone: "him_grad", x: 3650, y: 572, dir: -1, speed: 68, variant: "swim_purple", mode: "walk", timer: 5.0, phase: 3.4, cleanTimer: 4, washSpotX: 2980 },
+        { id: "r7", zone: "him_grad", x: 640, y: 580, dir: 1, speed: 66, variant: "mini_big", mode: "walk", timer: 4.5, phase: 1.1, cleanTimer: 0, washSpotX: 3060 },
+        { id: "r8", zone: "mytishchi", x: 1740, y: 590, dir: -1, speed: 70, variant: "swim_blue", mode: "walk", timer: 5.2, phase: 4.2, cleanTimer: 10, washSpotX: 3160 },
+      ],
       capturedGryazny: [],
-      washedCount: 0,
+      washedCount: (() => {
+        try { return Number(localStorage.getItem("mellstroy_myt_washed_v1")) || 0; } catch (_) { return 0; }
+      })(),
       gryazny: [],
       gryazenSpawnTimer: 1.5,
       pomylsyaAnimTimer: 0,
@@ -2108,6 +2228,112 @@
     },
   };
 
+  // ===== NPC VISIBILITY MANAGER (NPCs remain visible on scene after dialogs) =====
+  const npcVis = {};
+
+  function getNpcEntry(id) {
+    if (!id) return { alpha: 1, mode: "idle", cooldown: 0 };
+    if (!npcVis[id]) {
+      npcVis[id] = { alpha: 1, mode: "idle", cooldown: 0 };
+    }
+    return npcVis[id];
+  }
+
+  function getNpcAlpha(id) {
+    return getNpcEntry(id).alpha;
+  }
+
+  function isNpcInteractive(id) {
+    const e = getNpcEntry(id);
+    return e.alpha > 0.25;
+  }
+
+  function setNpcAlphaFade(id, alpha, done) {
+    if (!id) return;
+    const e = getNpcEntry(id);
+    e.alpha = 1;
+    e.mode = "idle";
+    e.cooldown = 0;
+  }
+
+  function onNpcDialogClosed(id) {
+    if (!id) return;
+    const e = getNpcEntry(id);
+    e.alpha = 1;
+    e.mode = "idle";
+    e.cooldown = 0;
+  }
+
+  function getNpcAnchorX(id) {
+    switch (id) {
+      case "big_myt": return 540;
+      case "cloud_entity": return 1080;
+      case "lifeguard_myt": return 1220;
+      case "bar_myt": return 1920;
+      case "artur": return state.myt.artur.x;
+      case "giga_myt": return state.myt.giga.x;
+      case "moydodyr": return 2675;
+      case "border_mytya": return 4030;
+      case "wizard": return 278;
+      case "rustam": return 995;
+      case "chupap": return 515;
+      case "adam": return 520;
+      case "gunsmith": return 880;
+      case "tom": return 440;
+      case "flug": return 1065;
+      case "dorm": return 470;
+      case "prapor": return 1320;
+      case "litvin": return 1960;
+      case "fog_host": return 480;
+      default: return null;
+    }
+  }
+
+  function updateNpcVis(dt) {
+    const p = state.player;
+    for (const id of Object.keys(npcVis)) {
+      const e = npcVis[id];
+      if (e.mode === "hidden") {
+        if (SCENE_ONLY_NPCS.has(id)) continue;
+        e.cooldown -= dt;
+        const ax = getNpcAnchorX(id);
+        const farEnough = ax !== null && Math.abs(p.x - ax) > 220 && e.cooldown <= 1.6;
+        if (e.cooldown <= 0 || farEnough) {
+          e.mode = "fading_in";
+        }
+      } else if (e.mode === "fading_in") {
+        e.alpha = Math.min(1, e.alpha + dt * 2.4);
+        if (e.alpha >= 1) {
+          e.alpha = 1;
+          e.mode = "idle";
+        }
+      }
+    }
+  }
+
+  function resetZoneNpcs(zoneId) {
+    for (const id of Object.keys(npcVis)) {
+      if (id === "artur" && state.myt.arturGreeted) continue;
+      npcVis[id].alpha = 1;
+      npcVis[id].mode = "idle";
+      npcVis[id].cooldown = 0;
+    }
+    if (zoneId === "him_grad" && state.myt.arturGreeted) {
+      const ae = getNpcEntry("artur");
+      ae.alpha = 0;
+      ae.mode = "hidden";
+    }
+  }
+
+  function getNpcAlphaMap() {
+    return {
+      lifeguard_myt: getNpcAlpha("lifeguard_myt"),
+      bar_myt: getNpcAlpha("bar_myt"),
+      dorm: getNpcAlpha("dorm"),
+      prapor: getNpcAlpha("prapor"),
+    };
+  }
+
   const BOSS_DIALOG_LINES = [
     "Литвин Король LitEnergy: Еще 1 муринский глупец решил попробовать победить меня, что бы пройти в заветные мытищи где царствует мир и покой",
     "Ну попробуй раз уж пришел",
@@ -2160,6 +2386,29 @@
     state.litBoss.stage = "dialog";
     state.litBoss.dialogStep = step;
     if (bossDialogPortrait) bossDialogPortrait.src = "assets/litvin_p1.png";
+    if (window.MurinoDialog && bossDialogOverlay && bossDialogText) {
+      if (step === 0) {
+        window.MurinoDialog.startSession({
+          id: "boss",
+          overlayEl: bossDialogOverlay,
+          cardEl: bossDialogCard,
+          speechEl: bossDialogText,
+          nextBtn: bossDialogNext,
+          lines: BOSS_DIALOG_LINES,
+          charMs: 28,
+          alwaysShowNext: true,
+          revealActionsOnLastLine: false,
+          nextLabel: "ДАЛЕЕ →",
+          finishLabel: "НАЧАТЬ БОЙ!",
+          onComplete: () => {
+            if (state.litBoss && state.litBoss.stage === "dialog") {
+              startBossIntroVideo();
+            }
+          },
+        });
+      }
+      return;
+    }
     if (bossDialogText) bossDialogText.textContent = BOSS_DIALOG_LINES[step] || BOSS_DIALOG_LINES[0];
     if (bossDialogNext) bossDialogNext.textContent = step === 0 ? "ДАЛЕЕ →" : "НАЧАТЬ БОЙ!";
     if (bossDialogOverlay) bossDialogOverlay.classList.remove("hidden");
@@ -2187,6 +2436,7 @@
     b.stage = "video";
     b.stageTimer = 0;
     b.videoTimer = 0;
+    if (window.MurinoDialog) window.MurinoDialog.forceReset("boss");
     if (bossDialogOverlay) bossDialogOverlay.classList.add("hidden");
     try {
       litvinIntroVoiceEl.currentTime = 0;
@@ -2202,6 +2452,10 @@
     const b = state.litBoss;
     if (!b || b.stage !== "dialog") return;
     unlockAudio();
+    if (window.MurinoDialog) {
+      window.MurinoDialog.advance("boss");
+      return;
+    }
     if (b.dialogStep === 0) {
       showBossDialogStep(1);
     } else {
@@ -2459,6 +2713,7 @@
       follarsPillEl.classList.add("bump");
       setTimeout(() => follarsPillEl.classList.remove("bump"), 140);
     }
+    if (window.MurinoMilkQuest) window.MurinoMilkQuest.syncHud();
   }
 
   function updateHpHUD() {
@@ -2548,6 +2803,22 @@
         advanceBossDialog();
         return;
       }
+      if (state.myt.dialogOpen) {
+        if ((e.code === "Space" || e.code === "Enter") && window.MurinoDialog) {
+          window.MurinoDialog.advance("myt");
+        }
+        return;
+      }
+      if (state.tajikOpen || state.wizardOpen || state.wbOpen) {
+        if ((e.code === "Space" || e.code === "Enter") && window.MurinoDialog) {
+          const dlgId = state.tajikOpen ? "tajik" : state.wizardOpen ? "wizard" : "wb";
+          if (window.MurinoDialog.isTyping(dlgId)) {
+            window.MurinoDialog.advance(dlgId);
+          }
+        }
+        return;
+      }
+      if (state.paused || state.invOpen || state.teleportOpen || state.range.open || state.casino.open) return;
       if (!state.started) startGame();
       else if (state.dead) retryGame();
       else triggerAttack();
@@ -2705,6 +2976,7 @@
         buyTeleportBtn.disabled = false;
       }
     }
+    if (window.MurinoMilkQuest) window.MurinoMilkQuest.syncHud();
   }
 
   function buyTeleportSkill() {
@@ -2784,12 +3056,46 @@
 
   function openWizardDialog() {
     if (!state.started || state.dead || state.paused || state.wizardOpen || state.tajikOpen || state.wbOpen || state.invOpen || state.range.open || state.casino.open || state.myt.dialogOpen) return;
+    if (!isNpcInteractive("wizard")) return;
     state.wizardOpen = true;
+    keys.clear();
     syncBratvaHUD();
+    const wizText =
+      "«Слышь, внучок... Район тут дикий. За <b>200 Фолларов</b> передам тебе древний скилл: <b>«Призывать братву»</b>! Три ровных братка вылетают по кнопке, у каждого удар раз в <b>2 сек</b> и урон <b>3 HP</b>!»";
+    if (window.MurinoDialog && wizardOverlay && wizardSpeechP) {
+      window.MurinoDialog.startSession({
+        id: "wizard",
+        overlayEl: wizardOverlay,
+        cardEl: wizardCard,
+        speechEl: wizardSpeechP,
+        npcId: "wizard",
+        lines: [wizText],
+        charMs: 28,
+        revealActionsOnLastLine: false,
+        onNpcFade: setNpcAlphaFade,
+        onUnlockControls: () => {
+          state.wizardOpen = false;
+        },
+        onComplete: (id) => {
+          state.wizardOpen = false;
+          if (id) onNpcDialogClosed(id);
+        },
+      });
+      return;
+    }
     if (wizardOverlay) wizardOverlay.classList.remove("hidden");
   }
 
-  function closeWizardDialog() {
+  function closeWizardDialog(immediate = false) {
+    if (immediate) {
+      state.wizardOpen = false;
+      if (window.MurinoDialog) window.MurinoDialog.forceReset("wizard");
+      if (wizardOverlay) wizardOverlay.classList.add("hidden");
+      return;
+    }
+    if (window.MurinoDialog && window.MurinoDialog.close("wizard")) {
+      return;
+    }
     state.wizardOpen = false;
     if (wizardOverlay) wizardOverlay.classList.add("hidden");
   }
@@ -2979,6 +3285,32 @@
     }
     saveInv();
     return true;
+  }
+
+  function getInvQty(id) {
+    let total = 0;
+    for (const it of state.inv.items) {
+      if (it.id === id) total += it.qty || 1;
+    }
+    return total;
+  }
+
+  function removeInvItem(id, count = 1) {
+    let left = count;
+    for (let i = state.inv.items.length - 1; i >= 0 && left > 0; i--) {
+      const it = state.inv.items[i];
+      if (it.id !== id) continue;
+      const q = it.qty || 1;
+      if (q <= left) {
+        left -= q;
+        state.inv.items.splice(i, 1);
+      } else {
+        it.qty = q - left;
+        left = 0;
+      }
+    }
+    saveInv();
+    return left === 0;
   }
 
   function renderInvPreview() {
@@ -3380,13 +3712,20 @@
       return;
     }
     syncGunsmithRangePanel();
+    const gunsmithWithQuest =
+      mId === "gunsmith" && window.MurinoMilkQuest && window.MurinoMilkQuest.needsPraporAk()
+        ? [
+            { id: "ak_for_prapor", name: "АК-47 для Прапорщика", emoji: "🔫", img: "assets/gun_ak.png", price: 4000, desc: "Новенький автомат для квеста в казарме", kind: "food", stackable: false },
+            ...GUNSMITH_CATALOG,
+          ]
+        : GUNSMITH_CATALOG;
     const catalog =
       mId === "dorm"
         ? DORM_CATALOG
         : mId === "prapor"
         ? ARMY_CATALOG
         : mId === "gunsmith"
-        ? GUNSMITH_CATALOG
+        ? gunsmithWithQuest
         : mId === "litvin"
         ? LITVIN_CATALOG
         : mId === "adam"
@@ -3425,36 +3764,35 @@
         `;
         btn.addEventListener("click", () => {
           if (lockedByBoss) {
-            if (tajikSpeechEl) tajikSpeechEl.textContent = "«Сначала победи Литвина на заводе — тогда открою тебе тайные запасы Антейку.»";
+            setTajikSpeech("«Сначала победи Литвина на заводе — тогда открою тебе тайные запасы Антейку.»");
             return;
           }
           if (state.follars < v.price) {
-            if (tajikSpeechEl) {
-              tajikSpeechEl.textContent =
-                mId === "prapor"
-                  ? "«Боец, денег маловато! Набери Фолларов на плацу и возвращайся!»"
-                  : mId === "dorm"
-                  ? "«Студент, без Фолларов в кредит не даю! Иди заработай!»"
-                  : mId === "gunsmith"
-                  ? "«Брат, фолларов не хватает, дон! Набери денег и приходи — товар ждёт!»"
-                  : mId === "adam"
-                  ? "«На медаль не хватает фолларов! Заходи, как накопишь!»"
-                  : mId === "tom"
-                  ? "«Ох, дружок, на шоколад фолларов не хватает! Наскреби ещё немного!»"
-                  : mId === "flug"
-                  ? "«В «Антейку» в долг не наливают. Приходи с фолларами.»"
-                  : mId === "litvin"
-                  ? "«Братан, Lit Energy элитный продукт! Не хватает фолларов!»"
-                  : mId === "bar_myt"
-                  ? "«Эй, дорогой, освежиться у бассейна — не бесплатно! Подкопи фолларов!»"
-                  : "«Э, денег нету, брат! Иди фоллары собери, потом приходи, брат!»";
-            }
+            setTajikSpeech(
+              mId === "prapor"
+                ? "«Боец, денег маловато! Набери Фолларов на плацу и возвращайся!»"
+                : mId === "dorm"
+                ? "«Студент, без Фолларов в кредит не даю! Иди заработай!»"
+                : mId === "gunsmith"
+                ? "«Брат, фолларов не хватает, дон! Набери денег и приходи — товар ждёт!»"
+                : mId === "adam"
+                ? "«На медаль не хватает фолларов! Заходи, как накопишь!»"
+                : mId === "tom"
+                ? "«Ох, дружок, на шоколад фолларов не хватает! Наскреби ещё немного!»"
+                : mId === "flug"
+                ? "«В «Антейку» в долг не наливают. Приходи с фолларами.»"
+                : mId === "litvin"
+                ? "«Братан, Lit Energy элитный продукт! Не хватает фолларов!»"
+                : mId === "bar_myt"
+                ? "«Эй, дорогой, освежиться у бассейна — не бесплатно! Подкопи фолларов!»"
+                : "«Э, денег нету, брат! Иди фоллары собери, потом приходи, брат!»"
+            );
             return;
           }
           if (v.kind === "medal") {
             if (alreadyMedal) return;
             if (!addInvItem({ id: v.id, name: v.name, emoji: v.emoji, kind: "medal", stackable: false, qty: 1 })) {
-              if (tajikSpeechEl) tajikSpeechEl.textContent = "«Рюкзак полный! Освободи место для награды!»";
+              setTajikSpeech("«Рюкзак полный! Освободи место для награды!»");
               return;
             }
             state.follars -= v.price;
@@ -3462,14 +3800,14 @@
             updateFollarsHUD(false);
             if (window.MurinoAudio) window.MurinoAudio.playCashRegister(audioCtx, settings.sfxVol);
             else sfxMenuPickup();
-            if (tajikSpeechEl) tajikSpeechEl.textContent = `«Держи ${v.name}! Баффы к медалям завезём совсем скоро!»`;
+            setTajikSpeech(`«Держи ${v.name}! Баффы к медалям завезём совсем скоро!»`);
             renderTajikShop();
             return;
           }
           if (v.kind === "perm_weapon") {
             if (alreadyPermWeapon) return;
             if (!addInvItem({ id: v.id, name: v.name, emoji: v.emoji, img: v.img, weaponType: v.weaponType, stackable: false, qty: 1 })) {
-              if (tajikSpeechEl) tajikSpeechEl.textContent = "«Инвентарь полный, брат! Освободи место!»";
+              setTajikSpeech("«Инвентарь полный, брат! Освободи место!»");
               return;
             }
             state.follars -= v.price;
@@ -3480,12 +3818,11 @@
             updateWeaponHUD();
             if (window.MurinoAudio) window.MurinoAudio.playCashRegister(audioCtx, settings.sfxVol);
             else sfxMenuPickup();
-            if (tajikSpeechEl) {
-              tajikSpeechEl.textContent =
-                v.weaponType === "ak"
-                  ? "«Держи Калашников, брат! Он навсегда твой, дон — только патроны докупай!»"
-                  : "«Держи Макаров, брат! Надёжный ствол, навсегда в инвентаре, дон!»";
-            }
+            setTajikSpeech(
+              v.weaponType === "ak"
+                ? "«Держи Калашников, брат! Он навсегда твой, дон — только патроны докупай!»"
+                : "«Держи Макаров, брат! Надёжный ствол, навсегда в инвентаре, дон!»"
+            );
             renderTajikShop();
             return;
           }
@@ -3504,9 +3841,7 @@
             updateWeaponHUD();
             if (window.MurinoAudio) window.MurinoAudio.playCashRegister(audioCtx, settings.sfxVol);
             else sfxMenuPickup();
-            if (tajikSpeechEl) {
-              tajikSpeechEl.textContent = `«Вот тебе +${v.qty || 20} патронов (${v.weaponType === "ak" ? state.inv.ammoAk : state.inv.ammoPm} шт. всего), дон!»`;
-            }
+            setTajikSpeech(`«Вот тебе +${v.qty || 20} патронов (${v.weaponType === "ak" ? state.inv.ammoAk : state.inv.ammoPm} шт. всего), дон!»`);
             return;
           }
           if (v.kind === "helmet") {
@@ -3523,12 +3858,12 @@
             try { localStorage.setItem(STORAGE_KEY, String(state.follars)); } catch (_) {}
             updateFollarsHUD(false);
             if (window.MurinoAudio) window.MurinoAudio.playCashRegister(audioCtx, settings.sfxVol);
-            if (tajikSpeechEl) tajikSpeechEl.textContent = "«Настоящая стальная каска СШ-68! Минус 35% урона, держи марку!»";
+            setTajikSpeech("«Настоящая стальная каска СШ-68! Минус 35% урона, держи марку!»");
             renderTajikShop();
             return;
           }
           if (!addInvItem({ id: v.id, name: v.name, emoji: v.emoji, img: v.img || null, heal: v.heal, speedBuff: v.speedBuff || 0, nausea: v.nausea || 0, clearsNausea: Boolean(v.clearsNausea), kind: v.kind || "food", stackable: true, qty: 1 })) {
-            if (tajikSpeechEl) tajikSpeechEl.textContent = `«Рюкзак полный! Освободи место в инвентаре!»`;
+            setTajikSpeech("«Рюкзак полный! Освободи место в инвентаре!»");
             return;
           }
           state.follars -= v.price;
@@ -3539,22 +3874,21 @@
           if (mId === "flug" && tajikPortraitEl) {
             tajikPortraitEl.src = "assets/flug_thumb.png";
           }
-          if (tajikSpeechEl) {
-            tajikSpeechEl.textContent =
-              mId === "prapor"
-                ? `«Выдано со склада: ${v.name}. Приятного аппетита, боец!»`
-                : mId === "dorm"
-                ? `«Держи ${v.name}, только в коридоре не мусорь!»`
-                : mId === "tom"
-                ? `«Вот твой ${v.name}! Правда, партия немного залежалась в подсобке...»`
-                : mId === "flug"
-                ? `«Отличный выбор. Держи ${v.name}, приятного вечера в «Антейку». 👍»`
-                : mId === "litvin"
-                ? `«Держи ${v.name}! Настоящий кайф и чилл, как Литвин учил!»`
-                : mId === "bar_myt"
-                ? `«Держи прохладный ${v.name}! Идеальная свежесть прямо у бассейна Мытищ!»`
-                : `«Держи свежий ${v.name}, брат! Кушай на здоровье, брат!»`;
-          }
+          setTajikSpeech(
+            mId === "prapor"
+              ? `«Выдано со склада: ${v.name}. Приятного аппетита, боец!»`
+              : mId === "dorm"
+              ? `«Держи ${v.name}, только в коридоре не мусорь!»`
+              : mId === "tom"
+              ? `«Вот твой ${v.name}! Правда, партия немного залежалась в подсобке...»`
+              : mId === "flug"
+              ? `«Отличный выбор. Держи ${v.name}, приятного вечера в «Антейку». 👍»`
+              : mId === "litvin"
+              ? `«Держи ${v.name}! Настоящий кайф и чилл, как Литвин учил!»`
+              : mId === "bar_myt"
+              ? `«Держи прохладный ${v.name}! Идеальная свежесть прямо у бассейна Мытищ!»`
+              : `«Держи свежий ${v.name}, брат! Кушай на здоровье, брат!»`
+          );
         });
         tajikShopGrid.appendChild(btn);
       }
@@ -3578,39 +3912,45 @@
     }
   }
 
+  function setTajikSpeech(text, spring = true) {
+    if (window.MurinoDialog && window.MurinoDialog.setLine("tajik", text, { spring })) {
+      return;
+    }
+    if (tajikSpeechEl) tajikSpeechEl.textContent = text;
+  }
+
   function openTajikDialog(merchantId = "rustam") {
-    if (!state.started || state.dead || state.paused || state.wizardOpen || state.wbOpen || state.invOpen) return;
+    if (!state.started || state.dead || state.paused || state.wizardOpen || state.wbOpen || state.invOpen || state.myt.dialogOpen) return;
+    if (!isNpcInteractive(merchantId)) return;
     state.tajikOpen = true;
+    keys.clear();
     state.activeMerchant = merchantId;
     state.tajikSecretUnlocked = false;
     state.gunsmithDialogStep = 0;
     if (gunsmithThoughtBtn) gunsmithThoughtBtn.classList.add("hidden");
     if (closeTajikBtn) closeTajikBtn.textContent = "УЙТИ (ESC)";
 
+    let initialSpeech =
+      "«Салам алейкум, брат! Захади, сматри, у меня всё самый свежий с грядки, брат! Дыня, агурцы, памидор и кофе — бери любой, брат!»";
+
     if (merchantId === "dorm") {
       if (tajikTagEl) tajikTagEl.textContent = "ОБЩЕЖИТИЕ №3 • БУФЕТ НА ВАХТЕ";
       if (tajikTitleEl) tajikTitleEl.textContent = "ТЁТЯ ЗИНА • «СТУДЕНТАМ СКИДКА»";
       if (tajikPortraitEl) tajikPortraitEl.src = "assets/babka_1.png";
-      if (tajikSpeechEl) {
-        tajikSpeechEl.textContent =
-          "«Пропуск покажи! Ладно, проходи... Горячий Доширак, сосиски в тесте и чай с лимоном. И на кухне справа можно бесплатно отдохнуть!»";
-      }
+      initialSpeech =
+        "«Пропуск покажи! Ладно, проходи... Горячий Доширак, сосиски в тесте и чай с лимоном. И на кухне справа можно бесплатно отдохнуть!»";
     } else if (merchantId === "prapor") {
       if (tajikTagEl) tajikTagEl.textContent = "ВОИНСКАЯ ЧАСТЬ • ВЕЩЕВОЙ СКЛАД";
       if (tajikTitleEl) tajikTitleEl.textContent = "ПРАПОР ШМАТКО • «Ё-МОЁ!»";
       if (tajikPortraitEl) tajikPortraitEl.src = "assets/guy_2.png";
-      if (tajikSpeechEl) {
-        tajikSpeechEl.textContent =
-          "«Здравия желаю! На складе есть провизия и броня по бартеру за Фоллары: тушёнка ГОСТ, ИРП и стальная каска СШ-68 (-35% урона)!»";
-      }
+      initialSpeech =
+        "«Здравия желаю! На складе есть провизия и броня по бартеру за Фоллары: тушёнка ГОСТ, ИРП и стальная каска СШ-68 (-35% урона)!»";
     } else if (merchantId === "litvin") {
       if (tajikTagEl) tajikTagEl.textContent = "ЗАВОД LIT ENERGY • ЛАВКА ЧЕМПИОНА";
       if (tajikTitleEl) tajikTitleEl.textContent = "ЛИТВИН • «КОРОЛЬ LIT ENERGY»";
       if (tajikPortraitEl) tajikPortraitEl.src = "assets/litvin_p1.png";
-      if (tajikSpeechEl) {
-        tajikSpeechEl.textContent =
-          "«Красава, что одолел меня! Теперь весь ассортимент Lit Energy открыт для тебя. Баффы мощные, поэтому цены соответствующие!»";
-      }
+      initialSpeech =
+        "«Красава, что одолел меня! Теперь весь ассортимент Lit Energy открыт для тебя. Баффы мощные, поэтому цены соответствующие!»";
     } else if (merchantId === "gunsmith") {
       if (tajikTagEl) tajikTagEl.textContent = "МУРИНО • ПОДВАЛ ОРУЖЕЙНИКА";
       if (tajikTitleEl) tajikTitleEl.textContent = "РАМЗАН КАДЫРОВ-ДОН ОРУЖЕЙНИК";
@@ -3622,58 +3962,89 @@
           state.gunsmithUnlocked = true;
           try { localStorage.setItem(GUNSMITH_KEY, "1"); } catch (_) {}
         }
-        if (tajikSpeechEl) {
-          tajikSpeechEl.textContent = firstUnlock
-            ? "«Наконец-то пришёл нормальный парень, а не этот чухан! Покупай, не бойся — вот мой ассортимент, дон!»"
-            : "«Салам алейкум, брат! Заходи, выбирай ствол и патроны — всё чётко, дон!»";
-        }
+        initialSpeech = firstUnlock
+          ? "«Наконец-то пришёл нормальный парень, а не этот чухан! Покупай, не бойся — вот мой ассортимент, дон!»"
+          : "«Салам алейкум, брат! Заходи, выбирай ствол и патроны — всё чко, дон!»".replace("чко", "чётко");
       } else {
-        if (tajikSpeechEl) {
-          tajikSpeechEl.textContent =
-            "«Слышь, ты кто такой вообще?! Я с такими как ты не торгуюсь, дон! Иди отсюда, пока не огорчил.»";
-        }
+        initialSpeech =
+          "«Слышь, ты кто такой вообще?! Я с такими как ты не торгуюсь, дон! Иди отсюда, пока не огорчил.»";
         if (gunsmithThoughtBtn) gunsmithThoughtBtn.classList.remove("hidden");
       }
     } else if (merchantId === "adam") {
       if (tajikTagEl) tajikTagEl.textContent = "МУРИНО • ПОДВАЛ • ЛАВКА МЕДАЛЕЙ";
       if (tajikTitleEl) tajikTitleEl.textContent = "АДАМ КАДЫРОВ • «МАСТЕР НАГРАД»";
       if (tajikPortraitEl) tajikPortraitEl.src = "assets/adam_portrait.jpg";
-      if (tajikSpeechEl) {
-        tajikSpeechEl.textContent =
-          "«Салам! Я Адам Кадыров. У меня тут коллекция редких медалей и орденов — баффы к ним появятся позже, а пока можешь присмотреться или забрать в рюкзак!»";
-      }
+      initialSpeech =
+        "«Салам! Я Адам Кадыров. У меня тут коллекция редких медалей и орденов — баффы к ним появятся позже, а пока можешь присмотреться или забрать в рюкзак!»";
     } else if (merchantId === "tom") {
       if (tajikTagEl) tajikTagEl.textContent = "КОФЕЙНЯ «АНТЕЙКУ» • СТОЙКА ШОКОЛАДА";
       if (tajikTitleEl) tajikTitleEl.textContent = "ТОМ ПЁРЛ • ВЛАДЕЛЕЦ ШОКОЛАДНОЙ ЛАВКИ";
       if (tajikPortraitEl) tajikPortraitEl.src = "assets/tom_portrait.jpg";
-      if (tajikSpeechEl) {
-        tajikSpeechEl.textContent =
-          "«Хе-хей! Загляни ко мне за шоколадками — лечат отменно, правда состав тут... специфический муринский, может слегка подташнивать!»";
-      }
+      initialSpeech =
+        "«Хе-хей! Загляни ко мне за шоколадками — лечат отменно, правда состав тут... специфический муринский, может слегка подташнивать!»";
     } else if (merchantId === "flug") {
       if (tajikTagEl) tajikTagEl.textContent = "КОФЕЙНЯ «АНТЕЙКУ» • СТОЙКА БАРИСТА";
       if (tajikTitleEl) tajikTitleEl.textContent = "MR. FLUG • «ДОБРО ПОЖАЛОВАТЬ В АНТЕЙКУ»";
       if (tajikPortraitEl) tajikPortraitEl.src = "assets/flug_idle.png";
-      if (tajikSpeechEl) {
-        tajikSpeechEl.textContent = state.litBossDefeated
-          ? "«Здравствуй. Литвин пал, так что для тебя открыто всё меню «Антейку»: чёрный крепкий кофе, человеческое мясо и кровавое вино.»"
-          : "«Здравствуй. Я Mr. Flug. Сейчас могу предложить только чёрный крепкий кофе — особое меню откроется после победы над Литвиным.»";
-      }
+      initialSpeech = state.litBossDefeated
+        ? "«Здравствуй. Литвин пал, так что для тебя открыто всё меню «Антейку»: чёрный крепкий кофе, человеческое мясо и кровавое вино.»"
+        : "«Здравствуй. Я Mr. Flug. Сейчас могу предложить только чёрный крепкий кофе — особое меню откроется после победы над Литвиным.»";
     } else if (merchantId === "bar_myt") {
       if (tajikTagEl) tajikTagEl.textContent = "МЫТИЩИ • АЭРО-БАР У БАССЕЙНА";
       if (tajikTitleEl) tajikTitleEl.textContent = "БАРМЕН МЫТИЩ • «ЧИСТЫЙ ВАЙБ»";
       if (tajikPortraitEl) tajikPortraitEl.src = "assets/bar_barmen_portrait.jpg";
-      if (tajikSpeechEl) {
-        tajikSpeechEl.textContent =
-          "«Салют! Добро пожаловать в Аэро-Бар у самого бассейна Мытищ! Бери ледяной коктейль в стиле Frutiger Aero — мгновенно лечит, разгоняет и снимает любую тошноту!»";
-      }
+      initialSpeech =
+        "«Салют! Добро пожаловать в Аэро-Бар у самого бассейна Мытищ! Бери ледяной коктейль в стиле Frutiger Aero — мгновенно лечит, разгоняет и снимает любую тошноту!»";
     } else {
       if (tajikTagEl) tajikTagEl.textContent = "ЛАВКА В EBLANSHOP • ОВОЩИ И ФРУКТЫ";
-      if (tajikTitleEl) tajikTitleEl.textContent = "РУСТАМ • «ВСЁ СВЕЖЕЕ, БРАТ»";
+      if (tajikTitleEl) tajikTitleEl.textContent = "РУСЛАН (РУСТАМ) • «ВСЁ СВЕЖЕЕ, БРАТ»";
       if (tajikPortraitEl) tajikPortraitEl.src = "assets/tajik_idle.png";
-      if (tajikSpeechEl) {
-        tajikSpeechEl.textContent =
-          "«Салам алейкум, брат! Захади, сматри, у меня всё самый свежий с грядки, брат! Дыня, агурцы, памидор и кофе — бери любой, брат!»";
+    }
+    if (milkMerchantActions) {
+      milkMerchantActions.innerHTML = "";
+      milkMerchantActions.classList.add("hidden");
+      const mqApi = window.MurinoMilkQuest;
+      if (mqApi && mqApi.isQuestActive()) {
+        const mqState = mqApi.getState();
+        if (merchantId === "prapor" && !mqState.parts.controller) {
+          milkMerchantActions.classList.remove("hidden");
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "myt-action-btn green";
+          b.textContent = "🫡 ПОГОВОРИТЬ ПРО РУКОЯТКУ С ДВЕРИ (КВЕСТ)";
+          b.addEventListener("click", () => {
+            closeTajikDialog(true);
+            mqApi.openPraporQuestDialog();
+          });
+          milkMerchantActions.appendChild(b);
+        } else if (merchantId === "gunsmith" && state.gunsmithUnlocked && !mqState.parts.battery) {
+          milkMerchantActions.classList.remove("hidden");
+          if (!mqApi.isKadyrovGreeted()) {
+            const gb = document.createElement("button");
+            gb.type = "button";
+            gb.className = "myt-action-btn";
+            gb.textContent = "🤝 «САЛАМ АЛЕЙКУМ, РАМЗАН!» (ПОЗДОРОВАТЬСЯ)";
+            gb.addEventListener("click", () => {
+              mqApi.greetKadyrov();
+              setTajikSpeech("«Ваалейкум ассалам, брат! Уважаю вежливых! Слушай, у меня тут лишний трамвайный <b>АКБ</b> лежит... Арендуй Приору за 500 $F — обгонишь мою Теслу и он твой!»");
+              gb.remove();
+              const rb = document.createElement("button");
+              rb.type = "button";
+              rb.className = "myt-action-btn green";
+              rb.textContent = "🏎️ АРЕНДОВАТЬ ПРИОРУ У КАДЫРОВА (500 $F) И ПОГНАТЬ С ЕГО ТЕСЛОЙ!";
+              rb.addEventListener("click", () => mqApi.startDragRace());
+              milkMerchantActions.appendChild(rb);
+            });
+            milkMerchantActions.appendChild(gb);
+          } else {
+            const rb = document.createElement("button");
+            rb.type = "button";
+            rb.className = "myt-action-btn green";
+            rb.textContent = "🏎️ АРЕНДОВАТЬ ПРИОРУ У КАДЫРОВА (500 $F) И ПОГНАТЬ С ЕГО ТЕСЛОЙ!";
+            rb.addEventListener("click", () => mqApi.startDragRace());
+            milkMerchantActions.appendChild(rb);
+          }
+        }
       }
     }
     if (tajikHandHotspot) {
@@ -3683,6 +4054,28 @@
       tajikHandHint.style.display = merchantId === "rustam" ? "" : "none";
     }
     renderTajikShop();
+    if (window.MurinoDialog && tajikOverlay && tajikSpeechEl) {
+      window.MurinoDialog.startSession({
+        id: "tajik",
+        overlayEl: tajikOverlay,
+        cardEl: tajikCard,
+        speechEl: tajikSpeechEl,
+        npcId: merchantId,
+        lines: [initialSpeech],
+        charMs: 28,
+        revealActionsOnLastLine: false,
+        onNpcFade: setNpcAlphaFade,
+        onUnlockControls: () => {
+          state.tajikOpen = false;
+        },
+        onComplete: (id) => {
+          state.tajikOpen = false;
+          if (id) onNpcDialogClosed(id);
+        },
+      });
+      return;
+    }
+    if (tajikSpeechEl) tajikSpeechEl.textContent = initialSpeech;
     if (tajikOverlay) tajikOverlay.classList.remove("hidden");
   }
 
@@ -3804,6 +4197,10 @@
         wbHireBtn.disabled = state.wbShift.active;
       }
     }
+    if (wbMilkFuseBtn) {
+      const ready = Boolean(window.MurinoMilkQuest && window.MurinoMilkQuest.isWbReady());
+      wbMilkFuseBtn.classList.toggle("hidden", !ready);
+    }
 
     if (wbQuestsList) {
       wbQuestsList.innerHTML = "";
@@ -3903,32 +4300,74 @@
     }
   }
 
+  function setWbSpeech(text, spring = true) {
+    if (window.MurinoDialog && window.MurinoDialog.setLine("wb", text, { spring })) {
+      return;
+    }
+    if (wbChupapSpeech) wbChupapSpeech.textContent = text;
+  }
+
   function openWbChupapDialog(isFirstIntro = false) {
-    if (!state.started || state.dead || state.paused || state.wizardOpen || state.tajikOpen || state.invOpen || state.wbShift.active) return;
+    if (!state.started || state.dead || state.paused || state.wizardOpen || state.tajikOpen || state.invOpen || state.wbShift.active || state.myt.dialogOpen) return;
+    if (!isNpcInteractive("chupap")) return;
     state.wbOpen = true;
+    keys.clear();
     state.wb.introSeen = true;
     saveWb();
-    if (wbChupapSpeech) {
-      wbChupapSpeech.textContent = isFirstIntro
-        ? "«Здарова! Я Чюпеп Богданович — тут и начальник, и работник ПВЗ. У нас можно устроиться работать за стойкой (взнос 500 фолларов без паспорта и медкнижки) или забрать посылку, когда появится телефон для заказов!»"
-        : state.wb.hired
-        ? "«Ну чё, готов выйти на смену? Вставай за стойку, сканируй QR сверху вниз — тупых с чёрным экраном сразу вырубай!»"
-        : "«Паспорта и медкнижки у тебя нет, так что для работы неси 500 фолларов взнос. Зато потом смены — золотое дно!»";
-    }
+    const speech = isFirstIntro
+      ? "«Здарова! Я Чюпеп Богданович — тут и начальник, и работник ПВЗ. У нас можно устроиться работать за стойкой (взнос 500 фолларов без паспорта и медкнижки) или забрать посылку, когда появится телефон для заказов!»"
+      : state.wb.hired
+      ? "«Ну чё, готов выйти на смену? Вставай за стойку, сканируй QR сверху вниз — тупых с чёрным экраном сразу вырубай!»"
+      : "«Паспорта и медкнижки у тебя нет, так что для работы неси 500 фолларов взнос. Зато потом смены — золотое дно!»";
     renderWbChupapUI();
-    if (wbChupapOverlay) wbChupapOverlay.classList.remove("hidden");
     if (wbCdTimer) clearInterval(wbCdTimer);
     wbCdTimer = setInterval(() => {
       if (state.wbOpen) renderWbChupapUI();
     }, 1000);
+    if (window.MurinoDialog && wbChupapOverlay && wbChupapSpeech) {
+      window.MurinoDialog.startSession({
+        id: "wb",
+        overlayEl: wbChupapOverlay,
+        cardEl: wbCard,
+        speechEl: wbChupapSpeech,
+        npcId: "chupap",
+        lines: [speech],
+        charMs: 28,
+        revealActionsOnLastLine: false,
+        onNpcFade: setNpcAlphaFade,
+        onUnlockControls: () => {
+          state.wbOpen = false;
+          if (wbCdTimer) {
+            clearInterval(wbCdTimer);
+            wbCdTimer = null;
+          }
+        },
+        onComplete: (id) => {
+          state.wbOpen = false;
+          if (id) onNpcDialogClosed(id);
+        },
+      });
+      return;
+    }
+    if (wbChupapSpeech) wbChupapSpeech.textContent = speech;
+    if (wbChupapOverlay) wbChupapOverlay.classList.remove("hidden");
   }
 
-  function closeWbChupapDialog() {
-    state.wbOpen = false;
+  function closeWbChupapDialog(immediate = false) {
     if (wbCdTimer) {
       clearInterval(wbCdTimer);
       wbCdTimer = null;
     }
+    if (immediate) {
+      state.wbOpen = false;
+      if (window.MurinoDialog) window.MurinoDialog.forceReset("wb");
+      if (wbChupapOverlay) wbChupapOverlay.classList.add("hidden");
+      return;
+    }
+    if (window.MurinoDialog && window.MurinoDialog.close("wb")) {
+      return;
+    }
+    state.wbOpen = false;
     if (wbChupapOverlay) wbChupapOverlay.classList.add("hidden");
   }
 
@@ -4146,7 +4585,7 @@
   function startWbShift() {
     if (!state.wb.hired) {
       if (state.follars < 500) {
-        if (wbChupapSpeech) wbChupapSpeech.textContent = "«Брат, без паспорта и медкнижки нужен взнос 500 фолларов! Поднабей бабок во дворе и приходи!»";
+        setWbSpeech("«Брат, без паспорта и медкнижки нужен взнос 500 фолларов! Поднабей бабок во дворе и приходи!»");
         return;
       }
       state.follars -= 500;
@@ -4157,7 +4596,7 @@
       sfxBillPickup();
     }
 
-    closeWbChupapDialog();
+    closeWbChupapDialog(true);
     const sh = state.wbShift;
     sh.active = true;
     sh.earned = 0;
@@ -4323,13 +4762,22 @@
     }
   }
 
-  function closeTajikDialog() {
+  function closeTajikDialog(immediate = false) {
+    if (immediate) {
+      state.tajikOpen = false;
+      if (window.MurinoDialog) window.MurinoDialog.forceReset("tajik");
+      if (tajikOverlay) tajikOverlay.classList.add("hidden");
+      return;
+    }
+    if (window.MurinoDialog && window.MurinoDialog.close("tajik")) {
+      return;
+    }
     state.tajikOpen = false;
     if (tajikOverlay) tajikOverlay.classList.add("hidden");
   }
 
   function triggerDoorInteract() {
-    if (!state.started || state.dead || state.paused || state.wizardOpen || state.teleportOpen || state.tajikOpen || state.wbOpen || state.invOpen || state.range.open || state.casino.open || state.myt.dialogOpen || state.wbShift.active || state.transition.active || !state.nearDoor) return;
+    if (!state.started || state.dead || state.paused || state.wizardOpen || state.teleportOpen || state.tajikOpen || state.wbOpen || state.invOpen || state.range.open || state.casino.open || state.myt.dialogOpen || state.wbShift.active || state.transition.active || state.myt.lift.active || !state.nearDoor) return;
     const d = state.nearDoor;
     if (d.action === "talk_wizard") {
       openWizardDialog();
@@ -4340,6 +4788,10 @@
     } else if (d.action === "talk_merchant") {
       openTajikDialog(d.merchantId || "rustam");
     } else if (d.action === "talk_fog_host") {
+      if (window.MurinoMilkQuest && window.MurinoMilkQuest.isQuestActive() && !window.MurinoMilkQuest.getState().parts.pantograph) {
+        window.MurinoMilkQuest.openFogHostDialog();
+        return;
+      }
       const lines = [
         "«Крути слот справа, нищий — x100 сам себя не выбьет!»",
         "«Выпадет 3 Фога — сотку с тебя спишу без сдачи!»",
@@ -4349,6 +4801,14 @@
       const msg = lines[state.casino.fogHostSpeechIdx % lines.length];
       state.casino.fogHostSpeechIdx += 1;
       state.popups.push({ x: 480, y: 270, text: msg, color: "#fca5a5", age: 0, maxAge: 2.8 });
+    } else if (d.action === "inspect_controller_door") {
+      if (window.MurinoMilkQuest && window.MurinoMilkQuest.isQuestActive()) {
+        window.MurinoMilkQuest.inspectControllerDoor();
+      }
+    } else if (d.action === "inspect_sandbox") {
+      if (window.MurinoMilkQuest && window.MurinoMilkQuest.isQuestActive()) {
+        window.MurinoMilkQuest.startSandboxHeist();
+      }
     } else if (d.action === "open_casino") {
       openCasinoSlot();
     } else if (d.action === "talk_big_myt") {
@@ -4365,6 +4825,16 @@
       useLaundryTub(d.tubIdx);
     } else if (d.action === "talk_border_mytya") {
       openBorderMytyaDialog();
+    } else if (d.action === "talk_lifeguard") {
+      openLifeguardDialog();
+    } else if (d.action === "activate_foam_station") {
+      activateFoamStation();
+    } else if (d.action === "use_human_carwash") {
+      useHumanCarwash();
+    } else if (d.action === "enter_cloud_office") {
+      startShowerLift("cloud_office", 220, 560, true);
+    } else if (d.action === "exit_cloud_office") {
+      startShowerLift("him_grad", 2475, 560, false);
     } else if (d.action === "toggle_myt_boombox") {
       state.myt.boomboxMuted = !state.myt.boomboxMuted;
       syncMurinoTheme();
@@ -4672,8 +5142,15 @@
       }
       if (window.MurinoEffects) window.MurinoEffects.clearAll();
       state.started = false;
+      state.myt.lift.active = false;
+      state.myt.carwashRoamerActive = false;
       endWbShift(true);
-      closeWbChupapDialog();
+      closeWbChupapDialog(true);
+      closeTajikDialog(true);
+      closeWizardDialog(true);
+      closeMytDialog(true);
+      if (window.MurinoDialog) window.MurinoDialog.forceReset();
+      resetZoneNpcs("yard1");
       state.zoneId = "yard1";
       state.litBoss = null;
       state.player.x = 200;
@@ -4775,19 +5252,28 @@
   }
   if (buyBratvaBtn) buyBratvaBtn.addEventListener("click", buyBratvaSkill);
   if (buyTeleportBtn) buyTeleportBtn.addEventListener("click", buyTeleportSkill);
-  if (closeWizardBtn) closeWizardBtn.addEventListener("click", closeWizardDialog);
+  if (closeWizardBtn) closeWizardBtn.addEventListener("click", () => closeWizardDialog());
   if (closeTeleportBtn) closeTeleportBtn.addEventListener("click", closeTeleportDialog);
-  if (closeTajikBtn) closeTajikBtn.addEventListener("click", closeTajikDialog);
+  if (closeTajikBtn) closeTajikBtn.addEventListener("click", () => closeTajikDialog());
   if (wbHireBtn) wbHireBtn.addEventListener("click", startWbShift);
   if (wbPickupBtn) {
     wbPickupBtn.addEventListener("click", () => {
       sfxBillPickup();
-      if (wbChupapSpeech) {
-        wbChupapSpeech.textContent = "«Твоих заказов пока не поступало — скоро завезут мобилу, с которой можно будет заказать любой товар прямо сюда!»";
+      if (window.MurinoMilkQuest && window.MurinoMilkQuest.isWbReady()) {
+        window.MurinoMilkQuest.pickupWbFuse(() => closeWbChupapDialog());
+        return;
+      }
+      setWbSpeech("«Твоих заказов пока не поступало — закажи деталь через 📱 Телефон!»");
+    });
+  }
+  if (wbMilkFuseBtn) {
+    wbMilkFuseBtn.addEventListener("click", () => {
+      if (window.MurinoMilkQuest) {
+        window.MurinoMilkQuest.pickupWbFuse(() => closeWbChupapDialog());
       }
     });
   }
-  if (wbCloseBtn) wbCloseBtn.addEventListener("click", closeWbChupapDialog);
+  if (wbCloseBtn) wbCloseBtn.addEventListener("click", () => closeWbChupapDialog());
   if (wbEndShiftBtn) wbEndShiftBtn.addEventListener("click", () => endWbShift(false));
   if (wbPunchClientBtn) wbPunchClientBtn.addEventListener("click", punchDumbWbClient);
 
@@ -4921,10 +5407,9 @@
       state.tajikSecretUnlocked = true;
       if (tajikHandHint) tajikHandHint.style.display = "none";
       if (tajikPortraitEl) tajikPortraitEl.src = "assets/tajik_thumb.png";
-      if (tajikSpeechEl) {
-        tajikSpeechEl.textContent =
-          "«Ара брат, ты первый кто проявил вежливость и поздоровался со мной! Ты теперь мне как брат, покупай на здоровье и заходи еще!»";
-      }
+      setTajikSpeech(
+        "«Ара брат, ты первый кто проявил вежливость и поздоровался со мной! Ты теперь мне как брат, покупай на здоровье и заходи еще!»"
+      );
       renderTajikShop();
     });
   }
@@ -4933,10 +5418,9 @@
       if (state.activeMerchant !== "gunsmith") return;
       const pName = (state.playerName || (playerNameInput && playerNameInput.value) || "Игрок").trim() || "Игрок";
       if (tajikTitleEl) tajikTitleEl.textContent = `💭 ${pName} (В МЫСЛЯХ)`;
-      if (tajikSpeechEl) {
-        tajikSpeechEl.textContent =
-          `«${pName}: Похоже, мне нужно стать одним из них... Наверное, нужно приобрести папаху — и тогда он начнёт продавать мне оружие.»`;
-      }
+      setTajikSpeech(
+        `«${pName}: Похоже, мне нужно стать одним из них... Наверное, нужно приобрести папаху — и тогда он начнёт продавать мне оружие.»`
+      );
       gunsmithThoughtBtn.classList.add("hidden");
       if (closeTajikBtn) closeTajikBtn.textContent = "ПОНЯТНО (ESC)";
     });
@@ -4945,7 +5429,7 @@
     buyBucketBtn.addEventListener("click", () => {
       if (state.inv.helmet === "bucket" || state.inv.items.some((it) => it.id === "bucket")) return;
       if (state.follars < 2000) {
-        if (tajikSpeechEl) tajikSpeechEl.textContent = "«2 000 фолларов надо на ведро, брат! Не хватает, брат!»";
+        setTajikSpeech("«2 000 фолларов надо на ведро, брат! Не хватает, брат!»");
         return;
       }
       state.follars -= 2000;
@@ -4958,7 +5442,7 @@
       updateFollarsHUD(false);
       if (window.MurinoAudio) window.MurinoAudio.playCashRegister(audioCtx, settings.sfxVol);
       else sfxMenuPickup();
-      if (tajikSpeechEl) tajikSpeechEl.textContent = "«Держи крепкое ведро, брат! Надевай на голову — минус 20% урона даёт, брат!»";
+      setTajikSpeech("«Держи крепкое ведро, брат! Надевай на голову — минус 20% урона даёт, брат!»");
       renderTajikShop();
     });
   }
@@ -4966,11 +5450,11 @@
     buyPapakhaBtn.addEventListener("click", () => {
       if (state.inv.helmet === "papakha" || state.inv.items.some((it) => it.id === "papakha")) return;
       if (state.follars < 1500) {
-        if (tajikSpeechEl) tajikSpeechEl.textContent = "«1 500 фолларов надо на папаху, брат! Копи, брат!»";
+        setTajikSpeech("«1 500 фолларов надо на папаху, брат! Копи, брат!»");
         return;
       }
       if (!addInvItem({ id: "papakha", name: "Папаха", img: "assets/papakha.png", stackable: false, qty: 1 })) {
-        if (tajikSpeechEl) tajikSpeechEl.textContent = "«Рюкзак полный, брат! Освободи место!»";
+        setTajikSpeech("«Рюкзак полный, брат! Освободи место!»");
         return;
       }
       state.follars -= 1500;
@@ -4979,7 +5463,7 @@
       updateFollarsHUD(false);
       if (window.MurinoAudio) window.MurinoAudio.playCashRegister(audioCtx, settings.sfxVol);
       else sfxMenuPickup();
-      if (tajikSpeechEl) tajikSpeechEl.textContent = "«Держи настоящую папаху, брат! Надень её — и свои трогать не будут!»";
+      setTajikSpeech("«Держи настоящую папаху, брат! Надень её — и свои трогать не будут!»");
       renderTajikShop();
     });
   }
@@ -4987,7 +5471,7 @@
     buyKeyBtn.addEventListener("click", () => {
       if (state.inv.hasPrioraKey) return;
       if (state.follars < 40000) {
-        if (tajikSpeechEl) tajikSpeechEl.textContent = "«Ключ от чёткой Приоры стоит 40 000 фолларов, брат! Копи, брат!»";
+        setTajikSpeech("«Ключ от чёткой Приоры стоит 40 000 фолларов, брат! Копи, брат!»");
         return;
       }
       state.follars -= 40000;
@@ -4998,7 +5482,7 @@
       updateFollarsHUD(false);
       if (window.MurinoAudio) window.MurinoAudio.playCashRegister(audioCtx, settings.sfxVol);
       else sfxMenuPickup();
-      if (tajikSpeechEl) tajikSpeechEl.textContent = "«Ключ твой, брат! Иди в тупик к подъезду 555 — там посередине арка во двор, за ней Приора, брат!»";
+      setTajikSpeech("«Ключ твой, брат! Иди в тупик к подъезду 555 — там посередине арка во двор, за ней Приора, брат!»");
       renderTajikShop();
     });
   }
@@ -5035,7 +5519,16 @@
       else if (state.invOpen) closeInventory();
       else if (state.wizardOpen) closeWizardDialog();
       else if (state.teleportOpen) closeTeleportDialog();
-      else if (state.started && !state.dead) setPaused(!state.paused);
+      else if (
+        window.MurinoDialog &&
+        (window.MurinoDialog.isSessionClosing("myt") ||
+          window.MurinoDialog.isSessionClosing("tajik") ||
+          window.MurinoDialog.isSessionClosing("wb") ||
+          window.MurinoDialog.isSessionClosing("wizard") ||
+          window.MurinoDialog.isSessionClosing("boss"))
+      ) {
+        return;
+      } else if (state.started && !state.dead) setPaused(!state.paused);
     } else if (state.range.open) {
       if (e.code === "KeyR" && !e.repeat) startRangeReload();
       return;
@@ -5045,7 +5538,7 @@
         triggerCasinoSpin();
       }
       return;
-    } else if (state.myt.dialogOpen) {
+    } else if (state.myt.dialogOpen || state.tajikOpen || state.wizardOpen || state.wbOpen) {
       return;
     } else if (e.code === "KeyR" && !e.repeat && state.myt.arturPending) {
       replyToArtur();
@@ -5310,6 +5803,8 @@
       }, 420);
     }
     gameoverOverlay.classList.add("hidden");
+    if (window.MurinoDialog) window.MurinoDialog.forceReset();
+    resetZoneNpcs(state.zoneId);
     syncBratvaHUD();
     connectCoop();
     spawnZoneDog(state.zoneId);
@@ -5341,7 +5836,17 @@
     state.myt.arturGreeted = false;
     state.myt.arturTimer = 0;
     state.myt.inBasin = false;
-    closeMytDialog();
+    state.myt.foamBurstTimer = 0;
+    state.myt.carwashTimer = 0;
+    state.myt.carwashCd = 0;
+    state.myt.carwashRoamerActive = false;
+    state.myt.lift.active = false;
+    closeMytDialog(true);
+    closeWbChupapDialog(true);
+    closeTajikDialog(true);
+    closeWizardDialog(true);
+    if (window.MurinoDialog) window.MurinoDialog.forceReset();
+    resetZoneNpcs(state.zoneId);
     stopPomylsyaVideo();
     if (mytArturBar) mytArturBar.classList.add("hidden");
     gameoverOverlay.classList.add("hidden");
@@ -5407,6 +5912,17 @@
             bestDist = d;
             best = { x: bPos.x, y: bPos.y - 39, kind: "babka" };
           }
+        }
+      }
+    }
+    if (window.MurinoMilkQuest && window.MurinoMilkQuest.isWaveActive()) {
+      const we = window.MurinoMilkQuest.getNearestWaveEnemy(p.x, p.y, bestDist);
+      if (we) {
+        const wy = we.y - (we.kind === "babka" ? 42 : 56);
+        const d = Math.hypot(we.x - p.x, wy - (p.y - 68));
+        if (d < bestDist) {
+          bestDist = d;
+          best = { x: we.x, y: wy, kind: "milk_wave" };
         }
       }
     }
@@ -5594,6 +6110,12 @@
     babka.hp = Math.max(0, babka.hp - dmg);
     babka.hitFlash = 0.18;
     babka.shakeTimer = 0.26;
+    babka.aggroTimer = 16.0;
+    if (bench && bench.occupants) {
+      for (const occ of bench.occupants) {
+        if (occ.hp > 0) occ.aggroTimer = 16.0;
+      }
+    }
     babka.bubbleText = BABKA_LINES[Math.floor(Math.random() * BABKA_LINES.length)];
     babka.bubbleTimer = 1.4;
     if (!fromRemote && window.MurinoAudio) {
@@ -5776,7 +6298,9 @@
       state.dead = true;
       syncMurinoTheme();
       endWbShift(true);
-      closeWbChupapDialog();
+      closeWbChupapDialog(true);
+      closeTajikDialog(true);
+      closeWizardDialog(true);
       stopDogBarkLoop();
       stopPrioraMusic();
       stopLitvinAudio();
@@ -5788,7 +6312,10 @@
         window.MurinoAudio.stopMytishchiMusic();
       }
       if (mytArturBar) mytArturBar.classList.add("hidden");
-      closeMytDialog();
+      state.myt.lift.active = false;
+      state.myt.carwashRoamerActive = false;
+      closeMytDialog(true);
+      if (window.MurinoDialog) window.MurinoDialog.forceReset();
       stopPomylsyaVideo();
       closeTeleportDialog();
       syncBratvaHUD();
@@ -5845,6 +6372,13 @@
       }
     }
 
+    if (window.MurinoMilkQuest && window.MurinoMilkQuest.isWaveActive()) {
+      const we = window.MurinoMilkQuest.getNearestWaveEnemy(hitX, hitY + 38, hitRadius + 24);
+      if (we && window.MurinoMilkQuest.hitWaveEnemy(we, meleeDmg, nx, false)) {
+        hitSomething = true;
+      }
+    }
+
     const dog = state.dog;
     if (dog && dog.hp > 0 && dog.koTimer <= 0) {
       if (Math.hypot(hitX - dog.x, hitY - (dog.y - 28)) <= hitRadius + 14) {
@@ -5872,6 +6406,17 @@
 
   function startTransition(exitObj) {
     if (state.transition.active) return;
+    closeMytDialog(true);
+    state.myt.dialogOpen = false;
+    state.myt.activeDialogNpc = null;
+    if (document.activeElement && document.activeElement !== document.body && typeof document.activeElement.blur === "function") {
+      document.activeElement.blur();
+    }
+    if (window.MurinoMilkQuest) {
+      if (window.MurinoMilkQuest.stopCameraPan) window.MurinoMilkQuest.stopCameraPan();
+      if (window.MurinoMilkQuest.closeJournalOverlay) window.MurinoMilkQuest.closeJournalOverlay();
+      if (window.MurinoMilkQuest.closePhoneApp) window.MurinoMilkQuest.closePhoneApp();
+    }
     stopDogBarkLoop();
     stopPrioraMusic();
     stopLitvinAudio();
@@ -5916,6 +6461,8 @@
         ? 510
         : zone.interior === "dorm_interior" || zone.interior === "army_barracks"
         ? 395
+        : zone.interior === "cloud_office"
+        ? 435
         : zone.exteriorType === "mytishchi_aero"
         ? 462
         : zone.exteriorType === "him_grad" || zone.exteriorType === "granitsa"
@@ -5923,6 +6470,42 @@
         : 365;
     const maxY = zone.interior === "wb_pvz" ? 695 : 682;
     let y = Math.max(minY, Math.min(maxY, py));
+
+    if (zone.interior === "cloud_office") {
+      const box = { left: 938, right: 1222, top: 472, bottom: 534 };
+      if (x > box.left && x < box.right && y > box.top && y < box.bottom) {
+        const dLeft = Math.abs(x - box.left);
+        const dRight = Math.abs(box.right - x);
+        const dTop = Math.abs(y - box.top);
+        const dBot = Math.abs(box.bottom - y);
+        const m = Math.min(dLeft, dRight, dTop, dBot);
+        if (m === dBot) y = box.bottom;
+        else if (m === dTop) y = box.top;
+        else if (m === dLeft) x = box.left;
+        else x = box.right;
+      }
+    }
+
+    // Solid collider for the Shower Cabin Lift in Chim Grad and Sky Office
+    if (!(state.myt.lift && state.myt.lift.active)) {
+      const liftBox =
+        zone.id === "him_grad"
+          ? { left: 2398, right: 2552, top: 486, bottom: 546 }
+          : zone.interior === "cloud_office"
+          ? { left: 143, right: 297, top: 486, bottom: 546 }
+          : null;
+      if (liftBox && x > liftBox.left && x < liftBox.right && y > liftBox.top && y < liftBox.bottom) {
+        const dLeft = Math.abs(x - liftBox.left);
+        const dRight = Math.abs(liftBox.right - x);
+        const dTop = Math.abs(y - liftBox.top);
+        const dBot = Math.abs(liftBox.bottom - y);
+        const m = Math.min(dLeft, dRight, dTop, dBot);
+        if (m === dBot) y = liftBox.bottom;
+        else if (m === dTop) y = liftBox.top;
+        else if (m === dLeft) x = liftBox.left;
+        else x = liftBox.right;
+      }
+    }
 
     for (const b of zone.benches) {
       const left = b.x - b.w * 0.48 - 16;
@@ -6035,9 +6618,25 @@
       if (s.x > CANVAS_W) s.x -= CANVAS_W;
     }
 
-    if (!state.started || state.dead || state.paused || state.wizardOpen || state.teleportOpen || state.tajikOpen || state.wbOpen || state.invOpen || state.range.open || state.casino.open || state.myt.dialogOpen) return;
+    if (!state.started || state.dead || state.paused) return;
+    if (state.myt.dialogOpen && mytDialogOverlay && mytDialogOverlay.classList.contains("hidden")) {
+      state.myt.dialogOpen = false;
+      state.myt.activeDialogNpc = null;
+    }
+    updateNpcVis(dt);
+    if (window.MurinoMilkQuest) {
+      window.MurinoMilkQuest.updateCameraPan(dt);
+      const camOv = window.MurinoMilkQuest.getCameraOverride();
+      if (camOv) {
+        const tX = Math.max(0, Math.min(zone.width - CANVAS_W, camOv.x - CANVAS_W * 0.5));
+        state.cameraX += (tX - state.cameraX) * Math.min(1, dt * 4.5);
+        state.camZoom += (camOv.zoom - state.camZoom) * Math.min(1, dt * 3.8);
+        state.camFocusX += (camOv.x - state.camFocusX) * Math.min(1, dt * 4.2);
+        state.camFocusY += (camOv.y - state.camFocusY) * Math.min(1, dt * 4.2);
+      }
+    }
 
-    // Fade-to-black zone transition
+    // Fade-to-black zone transition MUST always progress even if any modal/dialog state was left open
     if (state.transition.active) {
       const tr = state.transition;
       if (tr.phase === "out") {
@@ -6048,6 +6647,14 @@
           state.zoneId = tr.targetZone;
           state.player.x = tr.spawnX;
           state.player.y = tr.spawnY;
+          state.camZoom = 1;
+          state.camFocusX = CANVAS_W * 0.5;
+          state.camFocusY = CANVAS_H * 0.5;
+          state.myt.dialogOpen = false;
+          state.myt.activeDialogNpc = null;
+          if (window.MurinoMilkQuest && window.MurinoMilkQuest.stopCameraPan) {
+            window.MurinoMilkQuest.stopCameraPan();
+          }
           state.bills = [];
           state.puddleSlowTimer = 0;
           state.weaponDrops = [];
@@ -6075,6 +6682,7 @@
             state.bratvaSummons[bi].x = Math.max(40, Math.min(newZone.width - 40, state.player.x + (bi - 1) * 60));
             state.bratvaSummons[bi].y = Math.max(380, Math.min(675, state.player.y + 18));
           }
+          resetZoneNpcs(state.zoneId);
           spawnZoneDog(state.zoneId);
           if (state.zoneId === "shops_plaza") {
             startPrioraMusicRandom();
@@ -6082,6 +6690,7 @@
           tr.phase = "in";
           syncMurinoTheme();
           showZoneBanner(newZone.name);
+          if (window.MurinoMilkQuest) window.MurinoMilkQuest.onEnterZone(state.zoneId);
         }
       } else {
         tr.alpha = Math.max(0, tr.alpha - dt * 3.4);
@@ -6092,7 +6701,22 @@
       }
     }
 
+    if (state.wizardOpen || state.teleportOpen || state.tajikOpen || state.wbOpen || state.invOpen || state.range.open || state.casino.open || state.myt.dialogOpen || (window.MurinoMilkQuest && window.MurinoMilkQuest.isOverlayOpen())) return;
+
     const p = state.player;
+    if (state.myt.lift && state.myt.lift.active && !state.transition.active) {
+      const lf = state.myt.lift;
+      const cabX = lf.goingUp ? 2475 : 220;
+      const cabY = 532;
+      p.x += (cabX - p.x) * Math.min(1, dt * 10);
+      p.y += (cabY - p.y) * Math.min(1, dt * 10);
+      p.isMoving = false;
+      lf.timer -= dt;
+      if (lf.timer <= 0) {
+        lf.active = false;
+        startTransition({ targetZone: lf.targetZone, spawnX: lf.spawnX, spawnY: lf.spawnY });
+      }
+    }
     // Respawn Litvin automatically when 60s cooldown finishes
     if (state.zoneId === "lit_arena" && !state.litBoss && !state.transition.active && Date.now() >= state.litBossRespawnAt) {
       spawnLitBoss("lit_arena");
@@ -6104,7 +6728,7 @@
     if (state.zoneId === "wb_pvz" && !state.wb.introSeen && !state.transition.active) {
       openWbChupapDialog(true);
     }
-    const bossLocked = isBossCutsceneLocked() || (state.wbShift.active && !state.wbShift.raidActive);
+    const bossLocked = isBossCutsceneLocked() || (state.wbShift.active && !state.wbShift.raidActive) || Boolean(state.myt.lift && state.myt.lift.active);
 
     let mx = joy.dx;
     let my = joy.dy;
@@ -6294,6 +6918,32 @@
     }
 
     // Door, Wizard, Tajik & Secret Priora proximity detection
+    const getDoorNpcId = (d) => {
+      if (!d) return null;
+      if (d.action === "talk_lifeguard") return "lifeguard_myt";
+      if (d.action === "talk_big_myt") return "big_myt";
+      if (d.action === "talk_cloud_entity") return "cloud_entity";
+      if (d.action === "talk_moydodyr") return "moydodyr";
+      if (d.action === "talk_border_mytya") return "border_mytya";
+      if (d.action === "talk_artur") return "artur";
+      if (d.action === "talk_giga_myt") return "giga_myt";
+      if (d.action === "talk_merchant") return d.merchantId || "rustam";
+      return null;
+    };
+    const resolveDoorPrompt = (d) => {
+      if (!d) return d;
+      if (d.action === "use_human_carwash") {
+        if (state.myt.carwashTimer > 0) {
+          return { ...d, label: `АВТОМОЙКА ДЛЯ ЛЮДЕЙ: МОЕТСЯ (${Math.ceil(state.myt.carwashTimer)}с)` };
+        }
+        if (state.myt.carwashCd > 0) {
+          return { ...d, label: `АВТОМОЙКА ПЕРЕЗАРЯДКА (${Math.ceil(state.myt.carwashCd)}с)` };
+        }
+      } else if (d.action === "activate_foam_station" && state.myt.foamBurstTimer > 0) {
+        return { ...d, label: `ПЕНОГЕНЕРАТОР АКТИВЕН (${Math.ceil(state.myt.foamBurstTimer)}с)` };
+      }
+      return d;
+    };
     state.nearDoor = null;
     if (!state.transition.active && !state.wbShift.active) {
       const pp = state.parkedPriora;
@@ -6311,11 +6961,11 @@
           }
         }
         state.nearDoor = archDoor || { x: p.x, y: p.y, label: "ВЫЙТИ ИЗ ПРИОРЫ", action: "toggle_priora" };
-      } else if (zone.chupap && !state.wbShift.active && (Math.hypot(p.x - zone.chupap.x, p.y - zone.chupap.y) < 235 || (p.x < 785 && p.y > 430))) {
+      } else if (zone.chupap && !state.wbShift.active && isNpcInteractive("chupap") && (Math.hypot(p.x - zone.chupap.x, p.y - zone.chupap.y) < 235 || (p.x < 785 && p.y > 430))) {
         state.nearDoor = { x: zone.chupap.x, y: zone.chupap.y, label: "ПОГОВОРИТЬ С ЧЮПЕПОМ", action: "talk_chupap" };
-      } else if (zone.tajik && Math.hypot(p.x - zone.tajik.x, p.y - zone.tajik.y) < 165) {
+      } else if (zone.tajik && isNpcInteractive("rustam") && Math.hypot(p.x - zone.tajik.x, p.y - zone.tajik.y) < 165) {
         state.nearDoor = { x: zone.tajik.x, y: zone.tajik.y, label: "ПОГОВОРИТЬ С ТАДЖИКОМ", action: "talk_tajik" };
-      } else if (state.zoneId === "lit_arena" && state.litBossDefeated && (!state.litBoss || state.litBoss.hp <= 0) && Math.hypot(p.x - 1960, p.y - 530) < 130) {
+      } else if (state.zoneId === "lit_arena" && state.litBossDefeated && (!state.litBoss || state.litBoss.hp <= 0) && isNpcInteractive("litvin") && Math.hypot(p.x - 1960, p.y - 530) < 130) {
         state.nearDoor = {
           x: 1960,
           y: 530,
@@ -6323,10 +6973,12 @@
           action: "talk_merchant",
           merchantId: "litvin",
         };
-      } else if (zone.merchants && zone.merchants.some((m) => Math.hypot(p.x - m.x, p.y - m.y) < 120)) {
-        const hitM = zone.merchants.reduce((best, m) =>
-          Math.hypot(p.x - m.x, p.y - m.y) < Math.hypot(p.x - best.x, p.y - best.y) ? m : best
-        );
+      } else if (zone.merchants && zone.merchants.some((m) => isNpcInteractive(m.id) && Math.hypot(p.x - m.x, p.y - m.y) < 120)) {
+        const hitM = zone.merchants
+          .filter((m) => isNpcInteractive(m.id))
+          .reduce((best, m) =>
+            Math.hypot(p.x - m.x, p.y - m.y) < Math.hypot(p.x - best.x, p.y - best.y) ? m : best
+          );
         state.nearDoor = {
           x: hitM.x,
           y: hitM.y,
@@ -6334,7 +6986,7 @@
           action: "talk_merchant",
           merchantId: hitM.id,
         };
-      } else if (zone.merchant && Math.hypot(p.x - zone.merchant.x, p.y - zone.merchant.y) < 130) {
+      } else if (zone.merchant && isNpcInteractive(zone.merchant.id) && Math.hypot(p.x - zone.merchant.x, p.y - zone.merchant.y) < 130) {
         state.nearDoor = {
           x: zone.merchant.x,
           y: zone.merchant.y,
@@ -6349,13 +7001,15 @@
           label: state.inv.hasPrioraKey ? "СЕСТЬ В ПРИОРУ" : "ПРИОРА (НУЖЕН КЛЮЧ)",
           action: "toggle_priora",
         };
-      } else if (zone.wizard && Math.hypot(p.x - zone.wizard.x, p.y - (zone.wizard.y + 18)) < 105) {
+      } else if (zone.wizard && isNpcInteractive("wizard") && Math.hypot(p.x - zone.wizard.x, p.y - (zone.wizard.y + 18)) < 105) {
         state.nearDoor = { x: zone.wizard.x, y: zone.wizard.y, label: "ПОГОВОРИТЬ С ДЕДОМ", action: "talk_wizard" };
       } else if (zone.id === "him_grad") {
         let laundryDoor = null;
         let bestDoorDist = 105;
         if (zone.doors && zone.doors.length > 0) {
           for (const d of zone.doors) {
+            const npcId = getDoorNpcId(d);
+            if (npcId && !isNpcInteractive(npcId)) continue;
             const dist = Math.hypot(p.x - d.x, p.y - d.y);
             if (dist < bestDoorDist) {
               bestDoorDist = dist;
@@ -6372,7 +7026,7 @@
                 }
                 laundryDoor = { ...d, label: tubLabel };
               } else {
-                laundryDoor = d;
+                laundryDoor = resolveDoorPrompt(d);
               }
             }
           }
@@ -6381,17 +7035,31 @@
         const dg = Math.hypot(p.x - state.myt.giga.x, p.y - state.myt.giga.y);
         if (laundryDoor) {
           state.nearDoor = laundryDoor;
-        } else if (da < 115) {
+        } else if (isNpcInteractive("artur") && da < 115) {
           state.nearDoor = { x: state.myt.artur.x, y: state.myt.artur.y, label: "АРТУР (ПОЗДОРОВАТЬСЯ)", action: "talk_artur" };
-        } else if (dg < 120) {
+        } else if (isNpcInteractive("giga_myt") && dg < 120) {
           state.nearDoor = { x: state.myt.giga.x, y: state.myt.giga.y, label: "ГИГА МЫТЯ • ОХРАННИК ЧИСТОЙ ЗОНЫ", action: "talk_giga_myt" };
+        }
+      }
+      if (!state.nearDoor && state.zoneId === "yard1" && window.MurinoMilkQuest && window.MurinoMilkQuest.isQuestActive() && !window.MurinoMilkQuest.getState().parts.sandbox && !window.MurinoMilkQuest.isWaveActive()) {
+        if (Math.hypot(p.x - 1615, p.y - 434) < 110) {
+          state.nearDoor = { x: 1615, y: 434, label: "ЗЕЛЁНЫЙ ЯЩИК С ПЕСКОМ", action: "inspect_sandbox" };
         }
       }
       if (!state.nearDoor && zone.doors && zone.doors.length > 0) {
         for (const d of zone.doors) {
           if (d.requiresBoss && !state.litBossDefeated) continue;
+          if (d.requiresMilkQuest) {
+            const mqApi = window.MurinoMilkQuest;
+            if (!mqApi || !mqApi.isQuestActive()) continue;
+            const mqSt = mqApi.getState();
+            if (d.action === "talk_fog_host" && mqSt.parts.pantograph) continue;
+            if (d.action === "inspect_controller_door" && mqSt.parts.controller) continue;
+          }
+          const npcId = getDoorNpcId(d);
+          if (npcId && !isNpcInteractive(npcId)) continue;
           if (Math.hypot(p.x - d.x, p.y - d.y) < 105) {
-            state.nearDoor = d;
+            state.nearDoor = resolveDoorPrompt(d);
             break;
           }
         }
@@ -6446,8 +7114,22 @@
             ? "🛁"
             : state.nearDoor.action === "talk_border_mytya"
             ? "😷"
+            : state.nearDoor.action === "talk_lifeguard"
+            ? "🚨"
+            : state.nearDoor.action === "activate_foam_station"
+            ? "✨"
+            : state.nearDoor.action === "use_human_carwash" ||
+              state.nearDoor.action === "enter_cloud_office" ||
+              state.nearDoor.action === "exit_cloud_office"
+            ? "🚿"
             : state.nearDoor.action === "talk_cloud_entity"
             ? "☁️"
+            : state.nearDoor.action === "talk_fog_host"
+            ? "🔨"
+            : state.nearDoor.action === "inspect_controller_door"
+            ? "🚪"
+            : state.nearDoor.action === "inspect_sandbox"
+            ? "📦"
             : state.nearDoor.action === "toggle_myt_boombox"
             ? "📻"
             : state.nearDoor.action === "pickup_capsule"
@@ -6507,6 +7189,13 @@
           target = { kind: "dog", ref: state.dog, x: state.dog.x, y: state.dog.y };
         }
       }
+      if (window.MurinoMilkQuest && window.MurinoMilkQuest.isWaveActive()) {
+        const we = window.MurinoMilkQuest.getNearestWaveEnemy(b.x, b.y, targetDist);
+        if (we) {
+          targetDist = Math.hypot(we.x - b.x, we.y - b.y);
+          target = { kind: "milk_wave", ref: we, x: we.x, y: we.y };
+        }
+      }
       if (!target) {
         for (const bench of zone.benches) {
           for (const bk of bench.occupants) {
@@ -6546,6 +7235,7 @@
           if (target.kind === "guy") damageGuy(target.ref, 3, kdir);
           else if (target.kind === "boss") damageLitBoss(3, kdir);
           else if (target.kind === "dog") damageDog(target.ref, 3, kdir, dy >= 0 ? 1 : -1);
+          else if (target.kind === "milk_wave" && window.MurinoMilkQuest) window.MurinoMilkQuest.hitWaveEnemy(target.ref, 3, kdir);
           else if (target.kind === "babka") damageBabka(target.ref, target.bench, 3, kdir);
           state.popups.push({
             x: target.x,
@@ -6572,6 +7262,7 @@
     }
 
     if (state.damageFlash > 0) state.damageFlash = Math.max(0, state.damageFlash - dt * 1.45);
+    if (window.MurinoMilkQuest) window.MurinoMilkQuest.updateSandboxWaves(dt);
 
     if (p.attackCooldown > 0) p.attackCooldown = Math.max(0, p.attackCooldown - dt);
     if (p.attackTimer > 0) {
@@ -6585,7 +7276,13 @@
     let targetZoom = 1.0;
     let targetFocusX = CANVAS_W * 0.5;
     let targetFocusY = CANVAS_H * 0.5;
-    if (state.litBoss && state.zoneId === "lit_arena" && state.litBoss.hp > 0) {
+    const camOv2 = window.MurinoMilkQuest ? window.MurinoMilkQuest.getCameraOverride() : null;
+    if (camOv2) {
+      targetCamX = Math.max(0, Math.min(zone.width - CANVAS_W, camOv2.x - CANVAS_W * 0.5));
+      targetZoom = camOv2.zoom;
+      targetFocusX = camOv2.x;
+      targetFocusY = camOv2.y;
+    } else if (state.litBoss && state.zoneId === "lit_arena" && state.litBoss.hp > 0) {
       const bs = state.litBoss.stage;
       if (bs === "cam_player") {
         targetCamX = Math.max(0, Math.min(zone.width - CANVAS_W, p.x - CANVAS_W * 0.5));
@@ -7102,6 +7799,8 @@
         if (b.hitFlash > 0) b.hitFlash = Math.max(0, b.hitFlash - dt);
         if (b.shakeTimer > 0) b.shakeTimer = Math.max(0, b.shakeTimer - dt);
         if (b.bubbleTimer > 0) b.bubbleTimer = Math.max(0, b.bubbleTimer - dt);
+        if (b.abilityCd > 0) b.abilityCd = Math.max(0, b.abilityCd - dt);
+        if (b.aggroTimer > 0) b.aggroTimer = Math.max(0, b.aggroTimer - dt);
         if (b.koTimer > 0) {
           b.koTimer = Math.max(0, b.koTimer - dt);
           b.koOffsetX += b.koVx * dt;
@@ -7143,12 +7842,74 @@
             b.walkX += (dx / dist) * spd * dt;
             b.walkY += (dy / dist) * spd * dt;
           }
+        } else if (b.hp > 0 && b.walkState === "seated" && (b.bType === 1 || b.bType === 2)) {
+          const bPos = getBabkaPos(b, bench);
+          const distP = Math.hypot(p.x - bPos.x, p.y - bPos.y);
+          const triggerOk = b.aggroTimer > 0
+            ? distP < 480
+            : (distP < 340 && (state.zoneId !== "yard1" || p.x > 260 || p.isMoving));
+          if (!state.dead && !state.transition.active && (b.abilityCd || 0) <= 0 && triggerOk) {
+            const bx = bPos.x;
+            const by = bPos.y - 54;
+            if (b.bType === 1) {
+              const baseAng = Math.atan2((p.y - 52) - by, p.x - bx);
+              for (const spread of [-0.14, 0, 0.14]) {
+                const ang = baseAng + spread;
+                state.bullets.push({
+                  fromPlayer: false,
+                  kind: "seed_shell",
+                  x: bx,
+                  y: by,
+                  vx: Math.cos(ang) * 365,
+                  vy: Math.sin(ang) * 365,
+                  dmg: 4,
+                  spin: 12,
+                  rot: ang,
+                  maxAge: 1.8,
+                  color: "#e2e8f0",
+                  age: 0,
+                });
+              }
+              b.abilityCd = 3.2 + Math.random() * 1.0;
+              b.bubbleText = "ТЬФУ! СЕМЕЧКИ!";
+              b.bubbleTimer = 1.2;
+              if (window.MurinoAudio) window.MurinoAudio.playBubblePop(audioCtx, settings.sfxVol * 0.8);
+            } else {
+              const gAcc = 280;
+              const flightT = Math.max(0.42, Math.min(0.82, distP / 430));
+              const vx = (p.x - bx) / flightT;
+              const vy = ((p.y - 52) - by - 0.5 * gAcc * flightT * flightT) / flightT;
+              state.bullets.push({
+                fromPlayer: false,
+                kind: "babka_stone",
+                x: bx,
+                y: by,
+                vx,
+                vy,
+                gravity: gAcc,
+                dmg: 9,
+                spin: 9.5,
+                rot: 0,
+                maxAge: 2.0,
+                color: "#94a3b8",
+                age: 0,
+              });
+              b.abilityCd = 4.4 + Math.random() * 1.2;
+              b.bubbleText = "ПОЛУЧАЙ КАМНЕМ!";
+              b.bubbleTimer = 1.3;
+            }
+          }
         }
       }
     }
 
-    // 3 Guys update (aggressive squad chase, hammer melee, faster shooting, 15s respawn)
-    const anyGuyAggro = zone.guys.some((gg) => gg.aggro && gg.hp > 0);
+    // 3 Guys update (Priora squad leashed strictly to Priora vicinity in shops_plaza, or WB raid)
+    const isPrioraGuardZone = state.zoneId === "shops_plaza" && Boolean(zone.priora);
+    const prioraX = isPrioraGuardZone ? zone.priora.x : 0;
+    const guardMinX = prioraX - 380;
+    const guardMaxX = prioraX + 380;
+    const playerNearPriora = !isPrioraGuardZone || Math.abs(p.x - prioraX) <= 440;
+    const anyGuyAggro = playerNearPriora && zone.guys.some((gg) => gg.aggro && gg.hp > 0);
     for (const g of zone.guys) {
       if (g.hitFlash > 0) g.hitFlash = Math.max(0, g.hitFlash - dt);
       if (g.shakeTimer > 0) g.shakeTimer = Math.max(0, g.shakeTimer - dt);
@@ -7178,8 +7939,16 @@
         const dy = p.y - g.y;
         const distToP = Math.hypot(dx, dy);
 
-        // Aggro when Mellstroy approaches within 560px or hits any squadmate (unless wearing Papakha!)
-        if (!g.aggro && state.inv.helmet !== "papakha" && (distToP < 560 || anyGuyAggro)) {
+        if (isPrioraGuardZone && (!playerNearPriora || state.inv.helmet === "papakha")) {
+          g.aggro = false;
+          const hdx = g.homeX - g.x;
+          const hdy = g.homeY - g.y;
+          const hdist = Math.hypot(hdx, hdy);
+          if (hdist > 4) {
+            g.x += (hdx / hdist) * 145 * dt;
+            g.y += (hdy / hdist) * 145 * dt;
+          }
+        } else if (!g.aggro && state.inv.helmet !== "papakha" && playerNearPriora && (distToP < (isPrioraGuardZone ? 460 : 560) || anyGuyAggro)) {
           g.aggro = true;
           if (g.voiceCooldown <= 0) {
             playGuyVoice(g.idx);
@@ -7192,8 +7961,12 @@
           const stopDist = g.weapon === "hammer" ? 42 : 185;
           if (distToP > stopDist && distToP > 1) {
             const spd = g.weapon === "hammer" ? 205 : 165;
-            g.x = Math.max(40, Math.min(zone.width - 40, g.x + (dx / distToP) * spd * dt));
-            g.y = Math.max(380, Math.min(675, g.y + (dy / distToP) * spd * dt));
+            const minX = isPrioraGuardZone ? guardMinX : 40;
+            const maxX = isPrioraGuardZone ? guardMaxX : zone.width - 40;
+            const minY = isPrioraGuardZone ? 405 : 380;
+            const maxY = isPrioraGuardZone ? 565 : 675;
+            g.x = Math.max(minX, Math.min(maxX, g.x + (dx / distToP) * spd * dt));
+            g.y = Math.max(minY, Math.min(maxY, g.y + (dy / distToP) * spd * dt));
           }
 
           if (g.weapon === "hammer") {
@@ -7252,10 +8025,15 @@
         state.bullets.splice(i, 1);
         continue;
       }
+      if (b.gravity) b.vy += b.gravity * dt;
       b.x += b.vx * dt;
       b.y += b.vy * dt;
       b.age += dt;
       if (b.spin) b.rot = (b.rot || 0) + b.spin * dt;
+      if (b.maxAge && b.age >= b.maxAge) {
+        state.bullets.splice(i, 1);
+        continue;
+      }
       if (b.kind === "mango_glob" && b.age >= b.maxFly) {
         const puddleFlavor = b.flavor || "mango";
         const px = b.targetX || b.x;
@@ -7312,6 +8090,13 @@
           damageDog(state.dog, b.dmg, b.vx >= 0 ? 1 : -1, 0, false, true);
           hit = true;
         }
+        if (!hit && window.MurinoMilkQuest && window.MurinoMilkQuest.isWaveActive()) {
+          const we = window.MurinoMilkQuest.getNearestWaveEnemy(b.x, b.y + 46, 58);
+          if (we) {
+            window.MurinoMilkQuest.hitWaveEnemy(we, b.dmg, b.vx >= 0 ? 1 : -1, true);
+            hit = true;
+          }
+        }
         if (!hit) {
           for (const bench of zone.benches) {
             for (const babka of bench.occupants) {
@@ -7363,6 +8148,18 @@
               window.MurinoEffects.spawnSodaSpray(p.x, py, puddleFlavor, 16, 210);
             }
             damagePlayer(b.dmg, `🥤 ${fMeta.name}!`, "burn");
+          } else if (b.kind === "seed_shell") {
+            if (window.MurinoEffects) {
+              window.MurinoEffects.spawnHitSparks(b.x, b.y, "#cbd5e1", 5);
+            }
+            damagePlayer(b.dmg, "🌻 ШЕЛУХА!", "hit");
+          } else if (b.kind === "babka_stone") {
+            if (window.MurinoEffects) {
+              window.MurinoEffects.spawnHitSparks(b.x, b.y, "#94a3b8", 10);
+            }
+            state.shakeTimer = 0.16;
+            state.shakePower = 5;
+            damagePlayer(b.dmg, "🪨 КАМНЕМ!", "hit");
           } else {
             if (b.canKey && window.MurinoEffects) {
               window.MurinoEffects.spawnSodaSpray(b.x, b.y, b.flavor || b.canKey, 12, 180);
@@ -7791,17 +8588,20 @@
       ctx.textAlign = "center";
       ctx.fillText("НА УЛИЦУ (E)", 102 - camX, 263);
       ctx.restore();
-      if (sprites.fogSuit.complete && sprites.fogSuit.naturalWidth > 0) {
+      const fogAlpha = getNpcAlpha("fog_host");
+      if (sprites.fogSuit.complete && sprites.fogSuit.naturalWidth > 0 && fogAlpha > 0.01) {
         const fx = 480 - camX;
         const fh = 96;
         const fw = (sprites.fogSuit.naturalWidth / sprites.fogSuit.naturalHeight) * fh;
         ctx.save();
+        ctx.globalAlpha *= fogAlpha;
         ctx.beginPath();
         ctx.rect(0, 0, CANVAS_W, 389);
         ctx.clip();
         ctx.drawImage(sprites.fogSuit, fx - fw / 2, 294, fw, fh);
         ctx.restore();
         ctx.save();
+        ctx.globalAlpha *= fogAlpha;
         ctx.fillStyle = "rgba(18, 10, 14, 0.92)";
         ctx.fillRect(fx - 76, 266, 152, 20);
         ctx.strokeStyle = "#ef4444";
@@ -7810,7 +8610,8 @@
         ctx.fillStyle = "#fecaca";
         ctx.font = "bold 11px Courier New";
         ctx.textAlign = "center";
-        ctx.fillText("ФОГ • ХОЗЯИН (E)", fx, 280);
+        const fogQuestOn = Boolean(window.MurinoMilkQuest && window.MurinoMilkQuest.isQuestActive() && !window.MurinoMilkQuest.getState().parts.pantograph);
+        ctx.fillText(fogQuestOn ? "ФОГ • АУКЦИОН (E)" : "ФОГ • ХОЗЯИН", fx, 280);
         ctx.restore();
       }
     } else if (zone.interior === "wb_pvz") {
@@ -7829,10 +8630,12 @@
         ctx.drawImage(sprites.litArenaBg, 0, 0, CANVAS_W, CANVAS_H);
       }
       if (state.litBossDefeated && (!state.litBoss || state.litBoss.hp <= 0)) {
+        const lAlpha = getNpcAlpha("litvin");
         const lx = 1960 - camX;
         const ly = 530;
-        if (lx > -160 && lx < CANVAS_W + 160) {
+        if (lAlpha > 0.01 && lx > -160 && lx < CANVAS_W + 160) {
           ctx.save();
+          ctx.globalAlpha *= lAlpha;
           ctx.fillStyle = "rgba(0,0,0,0.4)";
           ctx.beginPath();
           ctx.ellipse(lx, ly + 4, 42, 12, 0, 0, Math.PI * 2);
@@ -7892,9 +8695,18 @@
       ctx.fillText("НА УЛИЦУ (E)", 101 - camX, 268);
       ctx.restore();
     } else if (zone.interior === "dorm_interior" && window.MurinoEffects) {
-      window.MurinoEffects.drawDormInteriorBackdrop(ctx, camX, CANVAS_W, zone);
+      window.MurinoEffects.drawDormInteriorBackdrop(ctx, camX, CANVAS_W, zone, getNpcAlphaMap());
     } else if (zone.interior === "army_barracks" && window.MurinoEffects) {
-      window.MurinoEffects.drawArmyBarracksBackdrop(ctx, camX, CANVAS_W);
+      window.MurinoEffects.drawArmyBarracksBackdrop(
+        ctx,
+        camX,
+        CANVAS_W,
+        getNpcAlphaMap(),
+        sprites,
+        window.MurinoMilkQuest ? window.MurinoMilkQuest.getState() : null
+      );
+    } else if (zone.interior === "cloud_office" && window.MurinoEffects) {
+      window.MurinoEffects.drawCloudOfficeBackdrop(ctx, camX, CANVAS_W, CANVAS_H, zone, sprites, state.time);
     }
   }
 
@@ -7912,7 +8724,10 @@
       return;
     }
     if (zone.exteriorType === "mytishchi_aero" && window.MurinoEffects) {
-      window.MurinoEffects.drawMytishchiAeroBackdrop(ctx, camX, CANVAS_W, CANVAS_H, zone, sprites, state.time);
+      window.MurinoEffects.drawMytishchiAeroBackdrop(ctx, camX, CANVAS_W, CANVAS_H, zone, sprites, state.time, {
+        npcAlphas: getNpcAlphaMap(),
+        foamBurstTimer: state.myt.foamBurstTimer,
+      });
       return;
     }
     if (zone.exteriorType === "him_grad" && window.MurinoEffects) {
@@ -8249,7 +9064,7 @@
   }
 
   function drawTexturedGround(zone, camX) {
-    if (zone.interior === "eblan_shop" || zone.interior === "fog_shop" || zone.interior === "wb_pvz" || zone.interior === "lit_arena" || zone.interior === "gunsmith_basement" || zone.interior === "anteiku_cafe") return;
+    if (zone.interior === "eblan_shop" || zone.interior === "fog_shop" || zone.interior === "wb_pvz" || zone.interior === "lit_arena" || zone.interior === "gunsmith_basement" || zone.interior === "anteiku_cafe" || zone.interior === "cloud_office") return;
     if (zone.interior) {
       ctx.fillStyle =
         zone.interior === "entrance"
@@ -8533,6 +9348,18 @@
       ctx.fillStyle = "#dc2626";
       ctx.fillRect(drawPx - barW / 2 + 1, drawPy - drawH - 11 - walkBob, ((barW - 2) * babka.hp) / babka.maxHp, 5);
     }
+    if (babka.koTimer <= 0 && babka.hp > 0 && !babka.bubbleTimer && typeof BABKA_NAMES !== "undefined") {
+      const bName = BABKA_NAMES[babka.bType] || "Баба Клава";
+      ctx.save();
+      ctx.font = "bold 10px Courier New";
+      const tw = ctx.measureText(bName).width + 10;
+      ctx.fillStyle = "rgba(15, 23, 42, 0.72)";
+      ctx.fillRect(drawPx - tw / 2, drawPy - drawH - 22 - walkBob, tw, 14);
+      ctx.fillStyle = "#fed7aa";
+      ctx.textAlign = "center";
+      ctx.fillText(bName, drawPx, drawPy - drawH - 11 - walkBob);
+      ctx.restore();
+    }
 
     if (babka.bubbleTimer > 0 && babka.bubbleText) {
       ctx.save();
@@ -8603,9 +9430,13 @@
   }
 
   function drawWizardNpc(w, camX) {
+    const wAlpha = getNpcAlpha("wizard");
+    if (wAlpha <= 0.01) return;
     const sx = w.x - camX;
     if (sx < -160 || sx > CANVAS_W + 160) return;
 
+    ctx.save();
+    ctx.globalAlpha *= wAlpha;
     const bob = Math.sin(performance.now() * 0.004) * 3;
     const pulse = 0.65 + Math.sin(performance.now() * 0.005) * 0.35;
 
@@ -8630,12 +9461,11 @@
       ctx.drawImage(img, sx - drawW / 2, w.y - drawH + 8 + bob, drawW, drawH);
     }
 
-    ctx.save();
     ctx.font = "bold 11px Courier New";
     ctx.textAlign = "center";
     const tag = state.bratvaOwned && state.teleportOwned
-      ? "ДЕД-МАГ • ВСЕ СКИЛЛЫ ✓"
-      : "ДЕД-МАГ • СКИЛЛЫ (E)";
+      ? "ДЕД ИГНАТ • МАГ ✓"
+      : "ДЕД ИГНАТ • МАГ (E)";
     ctx.fillStyle = "rgba(24, 10, 42, 0.9)";
     ctx.fillRect(sx - 68, w.y - drawH - 22 + bob, 136, 20);
     ctx.strokeStyle = "#c084fc";
@@ -8684,10 +9514,14 @@
   }
 
   function drawChupapNpc(ch, camX) {
+    const cAlpha = state.wbShift.active ? 1 : getNpcAlpha("chupap");
+    if (cAlpha <= 0.01) return;
     const anim = getChupapAnimState(ch);
     const sx = anim.cx - camX;
     if (sx < -140 || sx > CANVAS_W + 140) return;
 
+    ctx.save();
+    ctx.globalAlpha *= cAlpha;
     ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
     ctx.beginPath();
     ctx.ellipse(sx, anim.cy + 4, 28 * anim.scale, 8 * anim.scale, 0, 0, Math.PI * 2);
@@ -8725,7 +9559,6 @@
       ctx.restore();
     }
 
-    ctx.save();
     ctx.font = "bold 11px Courier New";
     ctx.textAlign = "center";
     ctx.fillStyle = "rgba(24, 8, 38, 0.9)";
@@ -9272,6 +10105,34 @@
         ctx.arc(sx, b.y, 20, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
+      } else if (b.kind === "seed_shell") {
+        ctx.save();
+        ctx.translate(sx, b.y);
+        ctx.rotate(b.rot || 0);
+        if (sprites.projSeedShell && sprites.projSeedShell.complete && sprites.projSeedShell.naturalWidth > 0) {
+          ctx.drawImage(sprites.projSeedShell, -10, -10, 20, 20);
+        } else {
+          ctx.fillStyle = "#cbd5e1";
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 7, 3.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      } else if (b.kind === "babka_stone") {
+        ctx.save();
+        ctx.translate(sx, b.y);
+        ctx.rotate(b.rot || 0);
+        ctx.shadowColor = "rgba(0, 0, 0, 0.45)";
+        ctx.shadowBlur = 5;
+        if (sprites.projStone && sprites.projStone.complete && sprites.projStone.naturalWidth > 0) {
+          ctx.drawImage(sprites.projStone, -13, -13, 26, 26);
+        } else {
+          ctx.fillStyle = "#64748b";
+          ctx.beginPath();
+          ctx.arc(0, 0, 10, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
       } else {
         const speed = Math.hypot(b.vx, b.vy) || 1;
         const tx = sx - (b.vx / speed) * 22;
@@ -9423,11 +10284,15 @@
   function drawTajikStall(camX) {
     const cx = 980 - camX;
     const tx = 1108 - camX;
+    const rAlpha = getNpcAlpha("rustam");
     const tImg = sprites.tajikIdle;
-    if (tImg.complete && tImg.naturalWidth > 0) {
+    if (rAlpha > 0.01 && tImg.complete && tImg.naturalWidth > 0) {
       const th = 172;
       const tw = (tImg.naturalWidth / tImg.naturalHeight) * th;
+      ctx.save();
+      ctx.globalAlpha *= rAlpha;
       ctx.drawImage(tImg, tx - tw / 2, 196, tw, th);
+      ctx.restore();
     }
 
     ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
@@ -9801,6 +10666,9 @@
       drawList.push({ sortY: g.y, fn: () => drawDancingGuy(g, camX) });
     }
     drawMytishchiEntitiesToList(zone, camX, drawList);
+    if (window.MurinoMilkQuest) {
+      window.MurinoMilkQuest.drawYardEntities(ctx, camX, drawList);
+    }
     for (const bench of zone.benches) {
       drawList.push({ sortY: bench.y + 4, fn: () => drawBenchAndBabkas(bench, camX) });
       for (const babka of bench.occupants) {
@@ -9871,12 +10739,14 @@
       drawList.push({
         sortY: 488,
         fn: () => {
-          if (sprites.tomPearl.complete && sprites.tomPearl.naturalWidth > 0) {
+          const tAlpha = getNpcAlpha("tom");
+          if (tAlpha > 0.01 && sprites.tomPearl.complete && sprites.tomPearl.naturalWidth > 0) {
             const tx = 440 - camX;
             const ty = 472;
             const th = 104;
             const tw = (sprites.tomPearl.naturalWidth / sprites.tomPearl.naturalHeight) * th;
             ctx.save();
+            ctx.globalAlpha *= tAlpha;
             ctx.drawImage(sprites.tomPearl, tx - tw / 2, ty - th, tw, th);
             ctx.fillStyle = "rgba(28, 18, 14, 0.9)";
             ctx.fillRect(tx - 92, ty - th - 26, 184, 19);
@@ -9889,12 +10759,14 @@
             ctx.fillText("ТОМ ПЁРЛ • ШОКОЛАД", tx, ty - th - 13);
             ctx.restore();
           }
-          if (sprites.flugIdle.complete && sprites.flugIdle.naturalWidth > 0) {
+          const fAlpha = getNpcAlpha("flug");
+          if (fAlpha > 0.01 && sprites.flugIdle.complete && sprites.flugIdle.naturalWidth > 0) {
             const fx = 1065 - camX;
             const fy = 472;
             const fh = 140;
             const fw = (sprites.flugIdle.naturalWidth / sprites.flugIdle.naturalHeight) * fh;
             ctx.save();
+            ctx.globalAlpha *= fAlpha;
             ctx.drawImage(sprites.flugIdle, fx - fw / 2, fy - fh, fw, fh);
             ctx.fillStyle = "rgba(18, 12, 16, 0.92)";
             ctx.fillRect(fx - 76, fy - fh - 26, 152, 19);
@@ -9925,12 +10797,14 @@
       drawList.push({
         sortY: 545,
         fn: () => {
-          if (sprites.adam.complete && sprites.adam.naturalWidth > 0) {
+          const aAlpha = getNpcAlpha("adam");
+          if (aAlpha > 0.01 && sprites.adam.complete && sprites.adam.naturalWidth > 0) {
             const ax = 520 - camX;
             const ay = 545;
             const ah = 152;
             const aw = (sprites.adam.naturalWidth / sprites.adam.naturalHeight) * ah;
             ctx.save();
+            ctx.globalAlpha *= aAlpha;
             ctx.fillStyle = "rgba(0,0,0,0.54)";
             ctx.beginPath();
             ctx.ellipse(ax, ay + 2, 28, 9, 0, 0, Math.PI * 2);
@@ -9952,12 +10826,14 @@
       drawList.push({
         sortY: 545,
         fn: () => {
-          if (sprites.gunsmith.complete && sprites.gunsmith.naturalWidth > 0) {
+          const gAlpha = getNpcAlpha("gunsmith");
+          if (gAlpha > 0.01 && sprites.gunsmith.complete && sprites.gunsmith.naturalWidth > 0) {
             const gx = 880 - camX;
             const gy = 545;
             const gh = 156;
             const gw = (sprites.gunsmith.naturalWidth / sprites.gunsmith.naturalHeight) * gh;
             ctx.save();
+            ctx.globalAlpha *= gAlpha;
             ctx.fillStyle = "rgba(0,0,0,0.54)";
             ctx.beginPath();
             ctx.ellipse(gx, gy + 2, 28, 9, 0, 0, Math.PI * 2);
@@ -10048,7 +10924,7 @@
     r.reloadTimer = 0;
     r.fireCd = 0;
     r.mouseDown = false;
-    r.spawnTimer = 0.25;
+    r.spawnTimer = 0.22 + Math.random() * 0.25;
     r.nextRailIdx = 0;
     r.misses = 0;
     r.hits = 0;
@@ -10140,8 +11016,8 @@
 
   function tryEnterShootingRange(fromRetry = false) {
     if (state.follars < RANGE_ENTRY_COST) {
-      if (!fromRetry && tajikSpeechEl) {
-        tajikSpeechEl.textContent = `«Брат, вход в тир стоит ${RANGE_ENTRY_COST} фолларов, дон! Набери денег и заходи!»`;
+      if (!fromRetry) {
+        setTajikSpeech(`«Брат, вход в тир стоит ${RANGE_ENTRY_COST} фолларов, дон! Набери денег и заходи!»`);
       }
       return;
     }
@@ -10167,33 +11043,45 @@
     const activeCount = r.targets.filter((t) => !t.falling).length;
     if (activeCount >= 7) return;
 
-    // Pick among the 3 opposing chains, avoiding direct overlap on the same chain entrance
+    // Shuffle rail indices randomly each spawn (Fisher-Yates) and randomize entry direction
+    const railOrder = [0, 1, 2];
+    for (let i = railOrder.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = railOrder[i];
+      railOrder[i] = railOrder[j];
+      railOrder[j] = tmp;
+    }
+
     let pickedRail = null;
-    for (let attempt = 0; attempt < 3; attempt++) {
-      const idx = (r.nextRailIdx + attempt) % RANGE_RAILS.length;
+    let pickedDir = 1;
+    for (const idx of railOrder) {
       const rail = RANGE_RAILS[idx];
       const halfW = (300 * rail.scale) / 2;
-      const startX = rail.dir > 0 ? rail.clipX0 - halfW * 0.72 : rail.clipX1 + halfW * 0.72;
-      const crowded = r.targets.some((t) => !t.falling && t.railIdx === idx && Math.abs(t.x - startX) < 175 * rail.scale + 45);
-      if (!crowded) {
-        pickedRail = rail;
-        r.nextRailIdx = (idx + 1) % RANGE_RAILS.length;
-        break;
+      const dirs = Math.random() < 0.5 ? [1, -1] : [-1, 1];
+      for (const dir of dirs) {
+        const entryX = dir > 0 ? rail.clipX0 - halfW * 0.72 : rail.clipX1 + halfW * 0.72;
+        const crowded = r.targets.some((t) => !t.falling && t.railIdx === idx && Math.abs(t.x - entryX) < 175 * rail.scale + 55);
+        if (!crowded) {
+          pickedRail = rail;
+          pickedDir = dir;
+          break;
+        }
       }
+      if (pickedRail) break;
     }
     if (!pickedRail) return;
 
     const halfW = (300 * pickedRail.scale) / 2;
-    const startX = pickedRail.dir > 0 ? pickedRail.clipX0 - halfW * 0.85 : pickedRail.clipX1 + halfW * 0.85;
-    const endX = pickedRail.dir > 0 ? pickedRail.clipX1 + halfW * 0.92 : pickedRail.clipX0 - halfW * 0.92;
+    const startX = pickedDir > 0 ? pickedRail.clipX0 - halfW * 0.85 : pickedRail.clipX1 + halfW * 0.85;
+    const endX = pickedDir > 0 ? pickedRail.clipX1 + halfW * 0.92 : pickedRail.clipX0 - halfW * 0.92;
     r.targets.push({
       railIdx: pickedRail.idx,
       railY: pickedRail.railY,
       clipX0: pickedRail.clipX0,
       clipX1: pickedRail.clipX1,
-      dir: pickedRail.dir,
+      dir: pickedDir,
       scale: pickedRail.scale,
-      speed: pickedRail.speed * (0.94 + Math.random() * 0.14),
+      speed: pickedRail.speed * (0.82 + Math.random() * 0.36),
       xpMul: pickedRail.xpMul,
       x: startX,
       endX,
@@ -10397,7 +11285,7 @@
 
       r.spawnTimer -= dt;
       if (r.spawnTimer <= 0) {
-        r.spawnTimer = 0.5;
+        r.spawnTimer = 0.32 + Math.random() * 0.48;
         spawnRangeTarget();
       }
 
@@ -11509,17 +12397,20 @@
       c.stroke();
     }
 
-    // Clean smiling guy from the pool video ("Я помылся!")
+    // Clean smiling guy in wash-basin ("Я помылся!")
     const talkOpen = Math.floor(t * 9) % 2 === 0;
-    const frameImg = talkOpen ? sprites.mytCabinMytLaugh : sprites.mytCabinMyt;
+    const frameImg = sprites.mytSwimmerBlue;
     if (frameImg && frameImg.complete && frameImg.naturalWidth > 0) {
-      const fh = 205;
+      const fh = 195;
       const fw = (frameImg.naturalWidth / frameImg.naturalHeight) * fh;
       const bounceY = Math.abs(Math.sin(t * 10)) * 10;
       const tilt = Math.sin(t * 7) * 0.055;
+      const sx = talkOpen ? 1.04 : 0.97;
+      const sy = talkOpen ? 0.97 : 1.04;
       c.save();
       c.translate(cw / 2, ch - 22 - bounceY);
       c.rotate(tilt);
+      c.scale(sx, sy);
       c.drawImage(frameImg, -fw / 2, -fh, fw, fh);
       c.restore();
     }
@@ -11530,9 +12421,9 @@
     c.strokeStyle = "#0369a1";
     c.lineWidth = 5;
     const bannerY = 38 + Math.sin(t * 11) * 3;
-    c.strokeText("🫧 Я ПОМЫЛСЯ!", cw / 2, bannerY);
+    c.strokeText("✨ Я ПОМЫЛСЯ!", cw / 2, bannerY);
     c.fillStyle = "#ffffff";
-    c.fillText("🫧 Я ПОМЫЛСЯ!", cw / 2, bannerY);
+    c.fillText("✨ Я ПОМЫЛСЯ!", cw / 2, bannerY);
 
     c.font = "900 18px Tahoma, Arial";
     c.strokeStyle = "#065f46";
@@ -11663,6 +12554,7 @@
     state.follars += reward;
     state.myt.washedCount = (state.myt.washedCount || 0) + 1;
     try { localStorage.setItem(STORAGE_KEY, String(state.follars)); } catch (_) {}
+    try { localStorage.setItem("mellstroy_myt_washed_v1", String(state.myt.washedCount)); } catch (_) {}
     updateFollarsHUD(true);
     if (window.MurinoAudio) window.MurinoAudio.playCashRegister(audioCtx, settings.sfxVol);
     if (window.MurinoEffects) window.MurinoEffects.spawnHitSparks(tx, ty - 50, "#6ee7b7", 18);
@@ -11732,6 +12624,13 @@
     });
   }
 
+  function setMytSpeech(html, spring = true) {
+    if (window.MurinoDialog && window.MurinoDialog.setLine("myt", html, { spring })) {
+      return;
+    }
+    if (mytDialogSpeech) mytDialogSpeech.innerHTML = html;
+  }
+
   function openMoyDodyrDialog() {
     const hasTool = hasChistolovItem();
     const doneTubIdx = state.myt.tubs.findIndex((tb) => tb.done && tb.occupant);
@@ -11743,7 +12642,7 @@
         onClick: () => {
           const ok = giveChistolovItem(true);
           if (!ok) {
-            if (mytDialogSpeech) mytDialogSpeech.innerHTML = "«Инвентарь полон! Освободи 1 слот под Чистолов!»";
+            setMytSpeech("«Инвентарь полон! Освободи 1 слот под Чистолов!»");
             return;
           }
           if (window.MurinoAudio) window.MurinoAudio.playBubblePop(audioCtx, settings.sfxVol);
@@ -11787,8 +12686,11 @@
       tag: "ХИМ ГРАД • ПРАЧЕЧНАЯ МОЙДОДЫРА",
       portrait: "assets/moydodyr_portrait.jpg",
       title: "МОЙДОДЫР • НАЧАЛЬНИК ПРАЧЕЧНОЙ",
-      speech:
-        `«Здравствуй, чистюля! Здесь моя прачечная база <b>Frutiger Aero</b> — 3 ванны и 2 стиральные машины.<br />Бери мой <b>Чистолов</b>, выходи правее в зону <b>«Граница»</b> и лови грязней! Положи грязню в ванну на <b>15 секунд</b> — и получишь <b>20 $F</b> за обычного или <b>40 $F</b> за большого грязню.<br /><br />📦 В Чистолове сейчас: <b>${state.myt.capturedGryazny.length}/${MAX_CHISTOLOV_CAP}</b> • Отмыто всего: <b>${state.myt.washedCount || 0}</b>»`,
+      npcId: "moydodyr",
+      lines: [
+        "«Здравствуй, чистюля! Здесь моя прачечная база <b>Frutiger Aero</b> — 3 ванны и 2 стиральные машины.»",
+        `«Бери мой <b>Чистолов</b>, лови грязней на <b>«Границе»</b> и клади в ванну на <b>15 секунд</b> (+20 или +40 $F).<br />📦 В Чистолове: <b>${state.myt.capturedGryazny.length}/${MAX_CHISTOLOV_CAP}</b> • Отмыто всего: <b>${state.myt.washedCount || 0}</b>»`,
+      ],
       actions,
     });
   }
@@ -11799,11 +12701,13 @@
       tag: "ПОСТ №1 • ВЫХОД НА ГРАНИЦУ",
       portrait: "assets/border_mytya_portrait.jpg",
       title: "МЫТЯ-ПОГРАНИЧНИК",
-      speech:
-        "«Стой, путник! Впереди начинается <b>«Граница»</b> — пограничная полоса между чистыми Мытищами и <b>очень грязной общагой</b>.<br />Из-за стены туда постоянно лезут дикие <b>Грязни</b> (иногда даже огромные!). Будь предельно осторожен! " +
-        (hasTool
-          ? "Вижу, <b>Чистолов</b> у тебя уже есть — смело отлавливай их в пузырь и неси отмываться в ванны Мойдодыра!»"
-          : "Сначала обязательно загляни в прачечную левее и возьми <b>Чистолов</b> у <b>Мойдодыра</b>, иначе с голыми руками там делать нечего!»"),
+      npcId: "border_mytya",
+      lines: [
+        "«Стой, путник! Впереди начинается <b>«Граница»</b> — пограничная полоса между чистыми Мытищами и <b>очень грязной общагой</b>.»",
+        hasTool
+          ? "«Из-за стены лезут дикие <b>Грязни</b>! Вижу, <b>Чистолов</b> у тебя уже с собой — лови их в пузырь и неси отмываться в ванны Мойдодыра!»"
+          : "«Из-за стены лезут дикие <b>Грязни</b>! Сначала загляни в прачечную левее и возьми <b>Чистолов</b> у <b>Мойдодыра</b>!»",
+      ],
       actions: [
         {
           label: hasTool ? "⚠️ ПОНЯЛ, ИДУ НА ГРАНИЦУ!" : "🧼 ПОНЯЛ, СНАЧАЛА К МОЙДОДЫРУ!",
@@ -11871,19 +12775,37 @@
     });
   }
 
-  function closeMytDialog() {
+  function closeMytDialog(immediate = false) {
+    if (window.MurinoMilkQuest && window.MurinoMilkQuest.stopCameraPan) {
+      window.MurinoMilkQuest.stopCameraPan();
+    }
+    if (immediate) {
+      state.myt.dialogOpen = false;
+      state.myt.activeDialogNpc = null;
+      if (window.MurinoDialog) window.MurinoDialog.forceReset("myt");
+      if (mytDialogOverlay) mytDialogOverlay.classList.add("hidden");
+      return;
+    }
+    if (window.MurinoDialog && window.MurinoDialog.close("myt")) {
+      return;
+    }
     state.myt.dialogOpen = false;
+    state.myt.activeDialogNpc = null;
     if (mytDialogOverlay) mytDialogOverlay.classList.add("hidden");
   }
 
-  function showMytDialog({ tag, portrait, title, speech, actions }) {
+  function showMytDialog({ tag, portrait, title, speech, lines, npcId, actions }) {
     if (!mytDialogOverlay) return;
+    if (mytDialogCloseBtn) mytDialogCloseBtn.style.display = "";
+    if (window.MurinoDialog && window.MurinoDialog.isSessionClosing("myt")) {
+      window.MurinoDialog.forceReset("myt");
+    }
     state.myt.dialogOpen = true;
+    state.myt.activeDialogNpc = npcId || null;
     keys.clear();
     if (mytDialogTag) mytDialogTag.textContent = tag || "МЫТИЩИ • FRUTIGER AERO";
     if (mytDialogPortrait) mytDialogPortrait.src = portrait || "assets/mytishchi_cloud_portrait.jpg";
     if (mytDialogTitle) mytDialogTitle.textContent = title || "СВЕРХ ОБЛАЧНАЯ СУЩНОСТЬ";
-    if (mytDialogSpeech) mytDialogSpeech.innerHTML = speech || "";
     if (mytDialogActions) {
       mytDialogActions.innerHTML = "";
       for (const act of actions || []) {
@@ -11895,7 +12817,193 @@
         mytDialogActions.appendChild(b);
       }
     }
+    const dlgLines = Array.isArray(lines) && lines.length > 0 ? lines : [speech || ""];
+    if (window.MurinoDialog && mytDialogSpeech) {
+      window.MurinoDialog.startSession({
+        id: "myt",
+        overlayEl: mytDialogOverlay,
+        cardEl: mytDialogCard,
+        speechEl: mytDialogSpeech,
+        nextBtn: mytDialogNextBtn,
+        closeBtn: mytDialogCloseBtn,
+        actionsEl: mytDialogActions,
+        progressEl: mytDialogProgress,
+        npcId: npcId || null,
+        lines: dlgLines,
+        charMs: 28,
+        fadeOutMs: 420,
+        alwaysShowNext: true,
+        revealActionsOnLastLine: true,
+        nextLabel: "ДАЛЕЕ →",
+        finishLabel: "ЗАВЕРШИТЬ ✓",
+        onNpcFade: setNpcAlphaFade,
+        onUnlockControls: () => {
+          state.myt.dialogOpen = false;
+          if (window.MurinoMilkQuest && window.MurinoMilkQuest.stopCameraPan) {
+            window.MurinoMilkQuest.stopCameraPan();
+          }
+        },
+        onComplete: (doneNpcId) => {
+          state.myt.dialogOpen = false;
+          state.myt.activeDialogNpc = null;
+          if (window.MurinoMilkQuest && window.MurinoMilkQuest.stopCameraPan) {
+            window.MurinoMilkQuest.stopCameraPan();
+          }
+          if (doneNpcId) onNpcDialogClosed(doneNpcId);
+        },
+      });
+      return;
+    }
+    if (mytDialogSpeech) mytDialogSpeech.innerHTML = dlgLines[0] || "";
     mytDialogOverlay.classList.remove("hidden");
+  }
+
+  function openLifeguardDialog() {
+    showMytDialog({
+      tag: "ВЫШКА СПАСАТЕЛЯ • FRUTIGER AERO",
+      portrait: "assets/lifeguard_myt_portrait.jpg",
+      title: "СПАСАТЕЛЬ БАССЕЙНА №1",
+      npcId: "lifeguard_myt",
+      lines: [
+        "«Свисток наготове! Я дежурю на мыльной вышке-дозаторе у главного бассейна Мытищ.»",
+        "«Из помпы наверху в воду льётся стерильная белая пена <b>Frutiger Aero</b> — вода кристальная и сияет на солнце.»",
+        "«Если выдохся после дороги из Мурино — присаживайся у вышки, я поделюсь зарядом свежести!»",
+      ],
+      actions: [
+        {
+          label: "🚨 ПОЛУЧИТЬ СВЕЖЕСТЬ СПАСАТЕЛЯ (+15 HP)",
+          green: true,
+          onClick: () => {
+            state.player.hp = Math.min(state.player.maxHp, state.player.hp + 15);
+            state.nauseaTimer = 0;
+            updateHpHUD();
+            if (window.MurinoAudio) window.MurinoAudio.playMytSplash(audioCtx, settings.sfxVol);
+            closeMytDialog();
+            state.popups.push({
+              x: state.player.x,
+              y: state.player.y - 125,
+              text: "🚨 СПАСАТЕЛЬ ОСВЕЖИЛ! +15 HP",
+              color: "#38bdf8",
+              age: 0,
+              maxAge: 1.6,
+            });
+          },
+        },
+      ],
+    });
+  }
+
+  function activateFoamStation() {
+    if (state.myt.foamBurstTimer > 0.8) {
+      if (window.MurinoAudio) window.MurinoAudio.playBubblePop(audioCtx, settings.sfxVol);
+      state.popups.push({
+        x: 2500,
+        y: 350,
+        text: "✨ ПУЗЫРЕГЕНЕРАТОР УЖЕ НА ПОЛНОЙ МОЩНОСТИ!",
+        color: "#67e8f9",
+        age: 0,
+        maxAge: 1.4,
+      });
+      return;
+    }
+    state.myt.foamBurstTimer = 9.0;
+    state.player.hp = Math.min(state.player.maxHp, state.player.hp + 25);
+    state.nauseaTimer = 0;
+    state.puddleSlowTimer = 0;
+    updateHpHUD();
+    if (window.MurinoAudio) {
+      window.MurinoAudio.playFoamBurst(audioCtx, settings.sfxVol);
+    }
+    state.popups.push({
+      x: 2500,
+      y: 335,
+      text: "✨ ПУЗЫРЕГЕНЕРАТОР: РАДУЖНАЯ ТУРБО-ВОЛНА! +25 HP",
+      color: "#67e8f9",
+      age: 0,
+      maxAge: 2.0,
+    });
+  }
+
+  function useHumanCarwash() {
+    if (state.myt.carwashTimer > 0) {
+      state.popups.push({
+        x: 3078,
+        y: 370,
+        text: "🚿 МОЧАЛКИ КРУТЯТ! ПРОХОДИ ПОД СТРУЯМИ!",
+        color: "#7dd3fc",
+        age: 0,
+        maxAge: 1.4,
+      });
+      return;
+    }
+    if (state.myt.carwashCd > 0) {
+      if (window.MurinoAudio) window.MurinoAudio.playBubblePop(audioCtx, settings.sfxVol);
+      state.popups.push({
+        x: 3078,
+        y: 370,
+        text: `🚿 АВТОМОЙКА ПЕРЕЗАРЯЖАЕТСЯ (${Math.ceil(state.myt.carwashCd)}с)`,
+        color: "#bae6fd",
+        age: 0,
+        maxAge: 1.4,
+      });
+      return;
+    }
+    state.myt.carwashTimer = 4.2;
+    state.myt.carwashCd = 8.0;
+    state.player.hp = state.player.maxHp;
+    state.nauseaTimer = 0;
+    state.puddleSlowTimer = 0;
+    updateHpHUD();
+    state.follars += 5;
+    try {
+      localStorage.setItem(STORAGE_KEY, String(state.follars));
+    } catch (_) {}
+    updateFollarsHUD(true);
+    if (window.MurinoAudio) {
+      window.MurinoAudio.playCarwashCycle(audioCtx, settings.sfxVol);
+    }
+    state.popups.push({
+      x: 3078,
+      y: 238,
+      text: "🚿 АВТОМОЙКА ДЛЯ ЛЮДЕЙ: СТЕРИЛЬНАЯ ЧИСТОТА! +100 HP +5 $F",
+      color: "#34d399",
+      age: 0,
+      maxAge: 2.3,
+    });
+  }
+
+  function startShowerLift(targetZone, spawnX, spawnY, goingUp = true) {
+    if (state.transition.active || state.myt.lift.active) return;
+    closeMytDialog(true);
+    state.myt.dialogOpen = false;
+    state.myt.activeDialogNpc = null;
+    if (document.activeElement && document.activeElement !== document.body && typeof document.activeElement.blur === "function") {
+      document.activeElement.blur();
+    }
+    if (window.MurinoMilkQuest) {
+      if (window.MurinoMilkQuest.stopCameraPan) window.MurinoMilkQuest.stopCameraPan();
+      if (window.MurinoMilkQuest.closeJournalOverlay) window.MurinoMilkQuest.closeJournalOverlay();
+      if (window.MurinoMilkQuest.closePhoneApp) window.MurinoMilkQuest.closePhoneApp();
+    }
+    state.myt.lift = {
+      active: true,
+      timer: 0.68,
+      targetZone,
+      spawnX,
+      spawnY,
+      goingUp,
+    };
+    if (window.MurinoAudio && window.MurinoAudio.playShowerLift) {
+      window.MurinoAudio.playShowerLift(audioCtx, settings.sfxVol, goingUp);
+    }
+    state.popups.push({
+      x: goingUp ? 2475 : 220,
+      y: 365,
+      text: goingUp ? "🚿 ПОДЪЁМ В КАБИНЕТ ОБЛАЧНОЙ СУЩНОСТИ..." : "🚿 СПУСК К МОЙДОДЫРУ...",
+      color: "#67e8f9",
+      age: 0,
+      maxAge: 1.4,
+    });
   }
 
   function openBigMytDialog() {
@@ -11903,8 +13011,11 @@
       tag: "ЖИТЕЛЬ БАССЕЙНА • БОЛЬШОЙ МЫТЯ",
       portrait: "assets/mytishchi_big_myt_portrait.jpg",
       title: "БОЛЬШОЙ МЫТЯ",
-      speech:
-        "«Буль-буль… <b>Я помылся!</b> Плаваю тут в пузыре и кушаю вкусные <b>капсулы для стирки</b>.<br />Хочешь освежиться перед дальним заплывом — бери капсулы вдоль бассейна или у Сверх Облачной Сущности!»",
+      npcId: "big_myt",
+      lines: [
+        "«Буль-буль… <b>Я помылся!</b> Плаваю тут в пузыре и любуюсь новой <b>Вышкой спасателя</b> с белой пеной!»",
+        "«Правее по кромке бассейна гудит <b>Пузырегенератор</b> и вплотную пристроена <b>Автомойка для людей</b> — наши мыти обожают там отмываться под мочалками!»",
+      ],
       actions: [
         {
           label: "🫧 СКАЗАТЬ: «Я ПОМЫЛСЯ!» (+10 HP)",
@@ -11914,7 +13025,7 @@
             updateHpHUD();
             playMytPomylsyaSound();
             closeMytDialog();
-            state.popups.push({ x: state.player.x, y: state.player.y - 125, text: "🫧 Я ПОМЫЛСЯ! +10 HP", color: "#7dd3fc", age: 0, maxAge: 1.4 });
+            state.popups.push({ x: state.player.x, y: state.player.y - 125, text: "✨ Я ПОМЫЛСЯ! +10 HP", color: "#7dd3fc", age: 0, maxAge: 1.4 });
           },
         },
       ],
@@ -11922,19 +13033,27 @@
   }
 
   function openCloudEntityDialog() {
+    if (window.MurinoMilkQuest) {
+      window.MurinoMilkQuest.openCloudEntityDialog();
+      return;
+    }
     showMytDialog({
-      tag: "ВЕРХОВНОЕ БОЖЕСТВО • УПРАВЛЯЕТ МЫТИЩАМИ",
+      tag: "НЕБЕСНЫЙ КАБИНЕТ • СВЕРХ ОБЛАЧНАЯ СУЩНОСТЬ",
       portrait: "assets/mytishchi_cloud_portrait.jpg",
       title: "СВЕРХ ОБЛАЧНАЯ СУЩНОСТЬ",
-      speech:
-        "«Я — <b>Сверх Облачная Сущность</b>, управляющая городом Мытищи.<br />Здесь Большой Мытя отдыхает в бассейне, а справа лежит курортный <b>Хим град</b>, где гуляют <b>Артур</b> и <b>Гига Мытя</b>. Хочешь небесную капсулу для стирки?»",
+      npcId: "cloud_entity",
+      lines: [
+        "«Добро пожаловать в мой <b>Небесный Кабинет</b>! Прямо сейчас я подписываю важные дела по управлению Мытищами.»",
+        "«Под моим присмотром работает <b>Вышка спасателя</b> с пенным дозатором, <b>Пузырегенератор</b> и <b>Автомойка у бассейна</b> — туда сами приходят мыться все мыти!»",
+        "«Охранять чистый порядок я назначил <b>Гига Мытю</b> в <b>Хим Град</b>. Нужна фирменная небесная капсула для стирки?»",
+      ],
       actions: [
         {
           label: "☁️ ВЗЯТЬ КАПСУЛУ ДЛЯ СТИРКИ (40 $F)",
           green: true,
           onClick: () => {
             if (state.follars < 40) {
-              if (mytDialogSpeech) mytDialogSpeech.innerHTML = "«Для небесной капсулы нужно 40 фолларов!»";
+              setMytSpeech("«Для небесной капсулы нужно 40 фолларов!»");
               return;
             }
             state.follars -= 40;
@@ -11942,7 +13061,7 @@
             updateFollarsHUD(false);
             giveTidePod(1);
             if (window.MurinoAudio) window.MurinoAudio.playBubblePop(audioCtx, settings.sfxVol);
-            if (mytDialogSpeech) mytDialogSpeech.innerHTML = "«Капсула для стирки выдана! Восстанавливает +45 HP и снимает тошноту.»";
+            setMytSpeech("«Капсула для стирки выдана! Восстанавливает +45 HP и снимает тошноту.»");
           },
         },
       ],
@@ -11952,11 +13071,14 @@
   function openGigaMytDialog() {
     const gotBasin = hasBasinItem();
     showMytDialog({
-      tag: "ОХРАННИК ЧИСТОЙ ЗОНЫ • ГРАНИЦА МЫТИЩ",
+      tag: "ХИМ ГРАД • ОХРАННИК ЧИСТОЙ ЗОНЫ",
       portrait: "assets/mytishchi_giga_portrait.jpg",
-      title: "ГИГА МЫТЯ • ОХРАННИК ЧИСТОЙ ЗОНЫ",
-      speech:
-        "«Стой! Я — <b>Гига Мытя</b>, охранник Чистой Зоны Мытищ.<br />Вокруг царит гармония <b>Frutiger Aero</b> и идеальная чистота. Возьми мой фирменный <b>Защитный тазик</b> — в нём можно скользить по Мытищам как настоящий мыть!»",
+      title: "ГИГА МЫТЯ • ОХРАННИК ХИМ ГРАДА",
+      npcId: "giga_myt",
+      lines: [
+        "«Стой! Я — <b>Гига Мытя</b>. Сверх Облачная Сущность перевела меня из центра охранять порядок именно здесь, в <b>Хим Граде</b>!»",
+        "«Слева шумит наш чистый канал, справа у Мойдодыра работает душевой лифт в Кабинет, а впереди пост Граница. Бери мой <b>Защитный тазик</b>!»",
+      ],
       actions: [
         {
           label: gotBasin ? "🛁 СЕСТЬ / СЛЕЗТЬ С ТАЗИКА [B]" : "🛁 ПОЛУЧИТЬ ЗАЩИТНЫЙ ТАЗИК (БЕСПЛАТНО)",
@@ -11990,31 +13112,45 @@
       replyToArtur();
       return;
     }
+    const arturActions = [];
+    if (window.MurinoMilkQuest && window.MurinoMilkQuest.isQuestActive() && !window.MurinoMilkQuest.getState().parts.motor) {
+      arturActions.push({
+        label: "⚙️ СПРОСИТЬ ПРО ЭЛЕКТРОДВИГАТЕЛЬ",
+        gold: true,
+        onClick: () => {
+          if (window.MurinoMilkQuest) {
+            window.MurinoMilkQuest.openArturQuestDialog();
+          }
+        },
+      });
+    }
+    arturActions.push({
+      label: "👋 ПРИВЕТ, АРТУР!",
+      green: true,
+      onClick: () => {
+        if (!state.myt.arturGreeted) {
+          state.myt.arturGreeted = true;
+          giveTidePod(1);
+        }
+        if (window.MurinoAudio) window.MurinoAudio.playArturHi(audioCtx, settings.sfxVol);
+        closeMytDialog();
+        state.popups.push({
+          x: state.myt.artur.x, y: state.myt.artur.y - 140,
+          text: "👋 «ПРИВЕТ, АРТУР!» • ДЕРЖИ КАПСУЛУ!",
+          color: "#6ee7b7", age: 0, maxAge: 1.8,
+        });
+      },
+    });
     showMytDialog({
       tag: "КЕПКА С ПРОПЕЛЛЕРОМ • РЮКЗАК БЕСКОНЕЧНОСТИ",
       portrait: "assets/mytishchi_artur_portrait.jpg",
       title: "АРТУР",
-      speech:
-        "«<b>Hi!</b> Главное правило Мытищ: когда я говорю <i>„Hi!“</i>, ты обязан ответить <b>„Привет, Артур“</b> — иначе мой синий рюкзак бесконечности просто сотрёт тебя.»",
-      actions: [
-        {
-          label: "👋 ПРИВЕТ, АРТУР!",
-          green: true,
-          onClick: () => {
-            if (!state.myt.arturGreeted) {
-              state.myt.arturGreeted = true;
-              giveTidePod(1);
-            }
-            if (window.MurinoAudio) window.MurinoAudio.playArturHi(audioCtx, settings.sfxVol);
-            closeMytDialog();
-            state.popups.push({
-              x: state.myt.artur.x, y: state.myt.artur.y - 140,
-              text: "👋 «ПРИВЕТ, АРТУР!» • ДЕРЖИ КАПСУЛУ!",
-              color: "#6ee7b7", age: 0, maxAge: 1.8,
-            });
-          },
-        },
+      npcId: "artur",
+      lines: [
+        "«<b>Hi!</b> Главное правило Мытищ: когда я говорю <i>„Hi!“</i>, ты обязан ответить <b>„Привет, Артур“</b>…»",
+        "«…иначе мой синий рюкзак бесконечности просто сотрёт тебя с лица земли! Ну что, поздороваешься по-человечески?»",
       ],
+      actions: arturActions,
     });
   }
 
@@ -12074,6 +13210,9 @@
     updatePomylsyaVideo(dt);
     if (m.arturVoidAnim > 0) m.arturVoidAnim = Math.max(0, m.arturVoidAnim - dt);
     if (m.voiceCd > 0) m.voiceCd = Math.max(0, m.voiceCd - dt);
+    if (m.foamBurstTimer > 0) m.foamBurstTimer = Math.max(0, m.foamBurstTimer - dt);
+    if (m.carwashTimer > 0) m.carwashTimer = Math.max(0, m.carwashTimer - dt);
+    if (m.carwashCd > 0) m.carwashCd = Math.max(0, m.carwashCd - dt);
 
     // Tick all 3 laundry bathtubs in Chim Grad (15s wash cycle -> 20 $F normal / 40 $F big + "Я помылся!")
     if (m.tubs) {
@@ -12155,7 +13294,7 @@
         state.popups.push({
           x: sw.x,
           y: sw.y - 105,
-          text: "🫧 Я ПОМЫЛСЯ!",
+          text: "✨ Я ПОМЫЛСЯ!",
           color: "#e0f2fe",
           age: 0,
           maxAge: 1.5,
@@ -12168,17 +13307,18 @@
       const a = m.artur;
       const g = m.giga;
       const distArtur = Math.hypot(p.x - a.x, p.y - a.y);
+      const arturActive = isNpcInteractive("artur");
 
-      if (!m.dialogOpen && !m.arturPending && m.arturVoidAnim <= 0 && distArtur > 115) {
+      if (arturActive && !m.dialogOpen && !m.arturPending && m.arturVoidAnim <= 0 && distArtur > 115) {
         a.x += a.dir * a.speed * dt;
         a.walkPhase += dt * 7.5;
         if (a.x >= a.maxX) { a.x = a.maxX; a.dir = -1; }
         if (a.x <= a.minX) { a.x = a.minX; a.dir = 1; }
-      } else {
+      } else if (arturActive) {
         a.dir = p.x >= a.x ? 1 : -1;
       }
 
-      if (!m.arturGreeted && !m.arturPending && distArtur < 235) {
+      if (arturActive && !m.arturGreeted && !m.arturPending && distArtur < 235) {
         m.arturPending = true;
         m.arturTimer = 5.5;
         if (window.MurinoAudio) window.MurinoAudio.playArturHi(audioCtx, settings.sfxVol);
@@ -12201,21 +13341,237 @@
       }
 
       const distGiga = Math.hypot(p.x - g.x, p.y - g.y);
-      if (!m.dialogOpen && distGiga > 120) {
+      const gigaActive = isNpcInteractive("giga_myt");
+      if (gigaActive && !m.dialogOpen && distGiga > 120) {
         g.x += g.dir * g.speed * dt;
         g.walkPhase += dt * 5.8;
         if (g.x >= g.maxX) { g.x = g.maxX; g.dir = -1; }
         if (g.x <= g.minX) { g.x = g.minX; g.dir = 1; }
-      } else {
+      } else if (gigaActive) {
         g.dir = p.x >= g.x ? 1 : -1;
       }
     } else if (m.arturPending) {
       m.arturPending = false;
       if (mytArturBar) mytArturBar.classList.add("hidden");
     }
+
+    updateMytRoamers(dt);
+  }
+
+  function updateMytRoamers(dt) {
+    const m = state.myt;
+    if (!m.roamers || !m.roamers.length) return;
+    let anyoneWashing = false;
+
+    for (const r of m.roamers) {
+      if (r.cleanTimer > 0) r.cleanTimer = Math.max(0, r.cleanTimer - dt);
+
+      // Keep Mytishchi roamers outside the pool water while walking past it (x < 2740 -> y >= 578)
+      if (r.zone === "mytishchi" && r.mode !== "washing" && r.x < 2735 && r.y < 576) {
+        r.y = Math.min(586, r.y + 70 * dt);
+      }
+      // Keep Chim Grad roamers from walking straight through the solid Shower Cabin Lift
+      if (r.zone === "him_grad" && r.x >= 2365 && r.x <= 2585 && r.y < 558) {
+        r.y = Math.min(562, r.y + 70 * dt);
+      }
+
+      if (r.zone === "mytishchi" && r.mode === "goto_wash") {
+        // Approach right beside the pool-side carwash entrance (x=2758..3398, y=508)
+        const entryX = r.x <= 3078 ? 2762 : 3394;
+        const needEntryFirst = r.y > 542 && (r.x < 2750 || r.x > 3405);
+        const targetX = needEntryFirst ? entryX : r.washSpotX;
+        const targetY = needEntryFirst ? 572 : 508;
+        const dx = targetX - r.x;
+        const dy = targetY - r.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 10) {
+          if (needEntryFirst) {
+            r.x = entryX;
+          } else {
+            r.mode = "washing";
+            r.timer = 3.6 + Math.random() * 1.4;
+            r.dir = Math.random() < 0.5 ? 1 : -1;
+            if (state.zoneId === "mytishchi" && window.MurinoAudio && Math.abs(r.x - state.player.x) < 420) {
+              window.MurinoAudio.playBubblePop(audioCtx, settings.sfxVol * 0.8);
+            }
+          }
+        } else {
+          r.x += (dx / dist) * r.speed * dt;
+          r.y += (dy / dist) * (r.speed * 0.85) * dt;
+          r.dir = dx >= 0 ? 1 : -1;
+          r.phase += dt * 7.2;
+        }
+        continue;
+      }
+
+      if (r.zone === "mytishchi" && r.mode === "washing") {
+        anyoneWashing = true;
+        r.phase += dt * 11.5;
+        r.timer -= dt;
+        // Gently rock left/right under the spinning carwash brushes!
+        r.x = r.washSpotX + Math.sin(r.phase * 0.45) * 18;
+        r.y = 508;
+        if (r.timer <= 0) {
+          r.cleanTimer = 26;
+          r.mode = "leaving_wash";
+          r.timer = 2.0;
+          r.dir = 1;
+          if (state.zoneId === "mytishchi") {
+            const shouts = ["✨ Я ПОМЫЛСЯ!", "✨ МОЧАЛКИ — КАЙФ!", "🚿 ЧИСТОТА 100%!"];
+            state.popups.push({
+              x: r.x,
+              y: r.y - 110,
+              text: shouts[Math.floor(Math.random() * shouts.length)],
+              color: "#67e8f9",
+              age: 0,
+              maxAge: 1.8,
+            });
+            if (window.MurinoAudio && Math.abs(r.x - state.player.x) < 420) {
+              window.MurinoAudio.playMytPomylsyaSound ? window.MurinoAudio.playMytPomylsyaSound() : window.MurinoAudio.playBubblePop(audioCtx, settings.sfxVol);
+            }
+          }
+        }
+        continue;
+      }
+
+      if (r.zone === "mytishchi" && r.mode === "leaving_wash") {
+        const exitDoorX = 3440;
+        const dx = exitDoorX - r.x;
+        const dy = 568 - r.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 14) {
+          r.mode = "walk";
+          r.timer = 5 + Math.random() * 6;
+          r.dir = Math.random() < 0.55 ? 1 : -1;
+        } else {
+          r.x += (dx / dist) * r.speed * dt;
+          r.y += (dy / dist) * (r.speed * 0.85) * dt;
+          r.dir = dx >= 0 ? 1 : -1;
+          r.phase += dt * 7.4;
+        }
+        continue;
+      }
+
+      // Standard wandering across multiple locations!
+      r.x += r.dir * r.speed * dt;
+      r.phase += dt * 6.8;
+      r.timer -= dt;
+      if (r.timer <= 0) {
+        r.timer = 4.0 + Math.random() * 5.0;
+        if (r.zone === "mytishchi" && r.cleanTimer <= 2 && Math.random() < 0.62) {
+          r.mode = "goto_wash";
+          continue;
+        }
+        if (Math.random() < 0.35) r.dir *= -1;
+      }
+
+      // Cross-zone travel strictly across Mytishchi locations (mytishchi <-> him_grad only; NEVER cloud_office or granitsa!)
+      if (r.zone === "mytishchi") {
+        if (r.x < 110) {
+          r.x = 110;
+          r.dir = 1;
+        } else if (r.x > 3660) {
+          r.zone = "him_grad";
+          r.x = 140;
+          r.y = 576;
+          r.dir = 1;
+        }
+      } else if (r.zone === "him_grad") {
+        if (r.x < 55) {
+          r.zone = "mytishchi";
+          r.x = 3540;
+          r.y = 578;
+          r.dir = -1;
+          if (r.cleanTimer <= 4) r.mode = "goto_wash";
+        } else if (r.x > 4160) {
+          r.x = 4160;
+          r.dir = -1;
+        }
+      } else {
+        r.zone = "mytishchi";
+        r.x = 1400;
+        r.y = 582;
+        r.dir = 1;
+      }
+    }
+
+    m.carwashRoamerActive = anyoneWashing;
   }
 
   function drawMytishchiEntitiesToList(zone, camX, drawList) {
+    // Roaming Myts walking across different zones and entering the pool-side Human Car Wash!
+    if (state.myt.roamers) {
+      for (const r of state.myt.roamers) {
+        if (r.zone !== zone.id) continue;
+        drawList.push({
+          sortY: r.y,
+          fn: () => {
+            const sx = r.x - camX;
+            if (sx < -130 || sx > CANVAS_W + 130) return;
+            const hop = r.mode === "washing"
+              ? Math.abs(Math.sin(r.phase)) * 6.5
+              : Math.abs(Math.sin(r.phase)) * 4.5;
+            const tilt = Math.sin(r.phase * 0.5) * 0.055;
+            const img =
+              r.variant === "swim_purple"
+                ? sprites.mytSwimmerPurple
+                : r.variant === "swim_white"
+                ? sprites.mytSwimmerWhite
+                : r.variant === "mini_big"
+                ? sprites.mytBigMyt
+                : sprites.mytSwimmerBlue;
+            if (!img || !img.complete || img.naturalWidth <= 0) return;
+            const h = r.variant === "mini_big" ? 104 : 96;
+            const w = (img.naturalWidth / img.naturalHeight) * h;
+
+            ctx.save();
+            // Ground shadow
+            ctx.fillStyle = "rgba(12, 36, 18, 0.30)";
+            ctx.beginPath();
+            ctx.ellipse(sx, r.y + 3, w * 0.36, 8.5, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Freshness aqua aura if recently washed in Human Car Wash
+            if (r.cleanTimer > 0) {
+              const fg = ctx.createRadialGradient(sx, r.y - h * 0.45, 6, sx, r.y - h * 0.45, h * 0.72);
+              fg.addColorStop(0, "rgba(103, 232, 249, 0.32)");
+              fg.addColorStop(1, "rgba(56, 189, 248, 0)");
+              ctx.fillStyle = fg;
+              ctx.beginPath();
+              ctx.arc(sx, r.y - h * 0.45, h * 0.72, 0, Math.PI * 2);
+              ctx.fill();
+            }
+
+            ctx.save();
+            ctx.translate(sx, r.y - hop);
+            ctx.rotate(tilt);
+            if (r.dir < 0) ctx.scale(-1, 1);
+            ctx.drawImage(img, -w / 2, -h + 8, w, h);
+            ctx.restore();
+
+            if (r.mode === "washing") {
+              for (let k = 0; k < 4; k++) {
+                const fx = sx + Math.sin(state.time * 8 + k * 1.7) * 26;
+                const fy = r.y - 24 - k * 16 + Math.cos(state.time * 6 + k) * 5;
+                ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+                ctx.beginPath();
+                ctx.arc(fx, fy, 7 + (k % 2) * 3, 0, Math.PI * 2);
+                ctx.fill();
+              }
+            } else if (r.cleanTimer > 14) {
+              ctx.fillStyle = "rgba(255, 255, 255, 0.90)";
+              ctx.font = "900 10px Tahoma, Arial";
+              ctx.textAlign = "center";
+              ctx.strokeStyle = "rgba(3, 105, 161, 0.8)";
+              ctx.lineWidth = 2.5;
+              ctx.strokeText("✨ СВЕЖИЙ МЫТЬ", sx, r.y - h - 4 - hop);
+              ctx.fillText("✨ СВЕЖИЙ МЫТЬ", sx, r.y - h - 4 - hop);
+            }
+            ctx.restore();
+          },
+        });
+      }
+    }
     // Swimming Myts from 2мыти.mp4 inside real basins + Myt-bubbles floating on pool!
     for (const sw of state.myt.poolSwimmers) {
       if (sw.zone !== zone.id) continue;
@@ -12376,16 +13732,19 @@
       });
     }
 
-    // Central Mytishchi characters (Big Myt & Supreme Cloud Entity)
+    // Central Mytishchi characters (Big Myt + Pool-side Human Car Wash with spinning brushes!)
     if (zone.id === "mytishchi") {
       // 1) Big Myt interactive greeter at pool edge x=540, y=552
       drawList.push({
         sortY: 552,
         fn: () => {
+          const bmAlpha = getNpcAlpha("big_myt");
+          if (bmAlpha <= 0.01) return;
           const sx = 540 - camX;
           if (sx < -160 || sx > CANVAS_W + 160) return;
           const bob = Math.sin(state.time * 3.1) * 4;
           ctx.save();
+          ctx.globalAlpha *= bmAlpha;
           ctx.fillStyle = "rgba(15, 42, 18, 0.34)";
           ctx.beginPath();
           ctx.ellipse(sx, 554, 56, 13, 0, 0, Math.PI * 2);
@@ -12408,39 +13767,49 @@
         },
       });
 
-      // 4) Supreme Cloud Entity ruling Mytishchi at x=1120, y=575
-      drawList.push({
-        sortY: 575,
-        fn: () => {
-          const sx = 1120 - camX;
-          if (sx < -190 || sx > CANVAS_W + 190) return;
-          const hover = Math.sin(state.time * 2.2) * 7;
-          ctx.save();
-          ctx.fillStyle = "rgba(15, 42, 18, 0.34)";
-          ctx.beginPath();
-          ctx.ellipse(sx, 578, 66, 14, 0, 0, Math.PI * 2);
-          ctx.fill();
-          if (sprites.mytCloudEntity.complete && sprites.mytCloudEntity.naturalWidth > 0) {
-            const h = 232;
-            const w = (sprites.mytCloudEntity.naturalWidth / sprites.mytCloudEntity.naturalHeight) * h;
-            ctx.drawImage(sprites.mytCloudEntity, sx - w / 2, 575 - h + hover, w, h);
-          }
-          ctx.fillStyle = "rgba(255, 255, 255, 0.94)";
-          ctx.fillRect(sx - 106, 575 - 260 + hover, 212, 22);
-          ctx.strokeStyle = "#6366f1";
-          ctx.lineWidth = 2;
-          ctx.strokeRect(sx - 106, 575 - 260 + hover, 212, 22);
-          ctx.fillStyle = "#312e81";
-          ctx.font = "900 11px Tahoma, Arial";
-          ctx.textAlign = "center";
-          ctx.fillText("СВЕРХ ОБЛАЧНАЯ СУЩНОСТЬ (E)", sx, 575 - 245 + hover);
-          ctx.restore();
-        },
-      });
+      // 2) Horizontal Flat Human Car Wash flush against the pool at x=3078 (left=2758, pool right=2750)!
+      const effectiveWashTimer = Math.max(state.myt.carwashTimer, state.myt.carwashRoamerActive ? 1.0 : 0);
+      if (window.MurinoEffects && window.MurinoEffects.drawHumanCarwash) {
+        drawList.push({
+          sortY: 454,
+          fn: () => window.MurinoEffects.drawHumanCarwash(ctx, camX, CANVAS_W, sprites, state.time, effectiveWashTimer),
+        });
+      }
+      if (window.MurinoEffects && window.MurinoEffects.drawHumanCarwashFront) {
+        drawList.push({
+          sortY: 548,
+          fn: () => window.MurinoEffects.drawHumanCarwashFront(ctx, camX, CANVAS_W, sprites, state.time, effectiveWashTimer),
+        });
+      }
     }
 
-    // Chim Grad characters: walking Artur & walking Giga Myt!
+    // Chim Grad attractions & characters: Shower Cabin Lift (near MoyDodyr) + walking Artur & Giga Myt!
     if (zone.id === "him_grad") {
+      const liftUpActive = Boolean(state.myt.lift && state.myt.lift.active && state.myt.lift.goingUp);
+      if (window.MurinoEffects && window.MurinoEffects.drawShowerLift) {
+        drawList.push({
+          sortY: 486,
+          fn: () => window.MurinoEffects.drawShowerLift(ctx, 2475, camX, 542, sprites, state.time, liftUpActive),
+        });
+      }
+      if (window.MurinoEffects && window.MurinoEffects.drawShowerLiftFront) {
+        drawList.push({
+          sortY: 542,
+          fn: () =>
+            window.MurinoEffects.drawShowerLiftFront(
+              ctx,
+              2475,
+              camX,
+              542,
+              sprites,
+              state.time,
+              "🚿 ДУШЕВОЙ ЛИФТ (E)",
+              "В Кабинет Облачной Сущности",
+              liftUpActive
+            ),
+        });
+      }
+
       const a = state.myt.artur;
       const g = state.myt.giga;
 
@@ -12448,11 +13817,14 @@
       drawList.push({
         sortY: a.y,
         fn: () => {
+          const artAlpha = getNpcAlpha("artur");
+          if (artAlpha <= 0.01) return;
           const sx = a.x - camX;
           if (sx < -150 || sx > CANVAS_W + 150) return;
           const stepBob = Math.abs(Math.sin(a.walkPhase)) * 5;
           const tilt = Math.sin(a.walkPhase) * 0.04;
           ctx.save();
+          ctx.globalAlpha *= artAlpha;
           if (state.myt.arturPending || state.myt.arturVoidAnim > 0) {
             const pulseR = 66 + Math.sin(state.time * 16) * 14;
             const vg = ctx.createRadialGradient(sx - 16, a.y - 70, 6, sx - 16, a.y - 70, pulseR);
@@ -12496,11 +13868,14 @@
       drawList.push({
         sortY: g.y,
         fn: () => {
+          const gigaAlpha = getNpcAlpha("giga_myt");
+          if (gigaAlpha <= 0.01) return;
           const sx = g.x - camX;
           if (sx < -180 || sx > CANVAS_W + 180) return;
           const stepBob = Math.abs(Math.sin(g.walkPhase)) * 4.5;
           const tilt = Math.sin(g.walkPhase) * 0.03;
           ctx.save();
+          ctx.globalAlpha *= gigaAlpha;
           ctx.fillStyle = "rgba(15, 42, 18, 0.36)";
           ctx.beginPath();
           ctx.ellipse(sx, g.y + 3, 72, 14, 0, 0, Math.PI * 2);
@@ -12542,11 +13917,14 @@
       drawList.push({
         sortY: 532,
         fn: () => {
+          const moyAlpha = getNpcAlpha("moydodyr");
+          if (moyAlpha <= 0.01) return;
           const sx = 2675 - camX;
           if (sx < -190 || sx > CANVAS_W + 190) return;
           const baseY = 532;
           const breath = Math.sin(state.time * 2.6) * 0.012;
           ctx.save();
+          ctx.globalAlpha *= moyAlpha;
 
           // Soft ambient shadow & individual contact shadows beneath both blue feet
           const ambG = ctx.createRadialGradient(sx, baseY + 2, 12, sx, baseY + 2, 68);
@@ -12600,10 +13978,13 @@
       drawList.push({
         sortY: 545,
         fn: () => {
+          const borderAlpha = getNpcAlpha("border_mytya");
+          if (borderAlpha <= 0.01) return;
           const sx = 4030 - camX;
           if (sx < -160 || sx > CANVAS_W + 160) return;
           const bob = Math.sin(state.time * 3.0 + 1.2) * 3;
           ctx.save();
+          ctx.globalAlpha *= borderAlpha;
           ctx.fillStyle = "rgba(15, 42, 18, 0.34)";
           ctx.beginPath();
           ctx.ellipse(sx, 548, 52, 12, 0, 0, Math.PI * 2);
@@ -12625,6 +14006,81 @@
           ctx.restore();
         },
       });
+    }
+
+    // Cloud Entity Sky Office ("Кабинет Сверх Облачной Сущности"): return shower lift + Supreme Cloud Entity behind boss desk!
+    if (zone.id === "cloud_office") {
+      const liftDownActive = Boolean(state.myt.lift && state.myt.lift.active && !state.myt.lift.goingUp);
+      if (window.MurinoEffects && window.MurinoEffects.drawShowerLift) {
+        drawList.push({
+          sortY: 486,
+          fn: () => window.MurinoEffects.drawShowerLift(ctx, 220, camX, 542, sprites, state.time, liftDownActive),
+        });
+      }
+      if (window.MurinoEffects && window.MurinoEffects.drawShowerLiftFront) {
+        drawList.push({
+          sortY: 542,
+          fn: () =>
+            window.MurinoEffects.drawShowerLiftFront(
+              ctx,
+              220,
+              camX,
+              542,
+              sprites,
+              state.time,
+              "🚿 ДУШЕВОЙ ЛИФТ (E)",
+              "Обратно в Хим Град (к Мойдодыру)",
+              liftDownActive
+            ),
+        });
+      }
+
+      // Supreme Cloud Entity seated/hovering behind the Frutiger Aero desk handling Mytishchi matters!
+      drawList.push({
+        sortY: 522,
+        fn: () => {
+          const ceAlpha = getNpcAlpha("cloud_entity");
+          if (ceAlpha <= 0.01) return;
+          const sx = 1080 - camX;
+          if (sx < -190 || sx > CANVAS_W + 190) return;
+          const hover = Math.sin(state.time * 2.1) * 5;
+          ctx.save();
+          ctx.globalAlpha *= ceAlpha;
+          const inCloudDialog = Boolean(state.myt.dialogOpen && state.myt.activeDialogNpc === "cloud_entity");
+          const cloudEmo = inCloudDialog && window.MurinoMilkQuest ? window.MurinoMilkQuest.getCloudEmotion() : "calm";
+          const cloudSpr = cloudEmo === "laugh" && sprites.cloudLaugh.complete && sprites.cloudLaugh.naturalWidth > 0
+            ? sprites.cloudLaugh
+            : cloudEmo === "shrug" && sprites.cloudShrug.complete && sprites.cloudShrug.naturalWidth > 0
+            ? sprites.cloudShrug
+            : sprites.cloudCalm.complete && sprites.cloudCalm.naturalWidth > 0
+            ? sprites.cloudCalm
+            : sprites.mytCloudEntity;
+          if (cloudSpr && cloudSpr.complete && cloudSpr.naturalWidth > 0) {
+            const h = 232;
+            const w = (cloudSpr.naturalWidth / cloudSpr.naturalHeight) * h;
+            ctx.drawImage(cloudSpr, sx - w / 2, 534 - h + hover, w, h);
+          }
+          ctx.fillStyle = "rgba(255, 255, 255, 0.94)";
+          ctx.beginPath();
+          ctx.roundRect(sx - 122, 534 - 260 + hover, 244, 24, 8);
+          ctx.fill();
+          ctx.strokeStyle = "#0284c7";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.fillStyle = "#0369a1";
+          ctx.font = "900 11px Tahoma, Arial";
+          ctx.textAlign = "center";
+          ctx.fillText("☁️ СВЕРХ ОБЛАЧНАЯ СУЩНОСТЬ (E)", sx, 534 - 244 + hover);
+          ctx.restore();
+        },
+      });
+
+      if (window.MurinoEffects && window.MurinoEffects.drawCloudOfficeDeskFront) {
+        drawList.push({
+          sortY: 536,
+          fn: () => window.MurinoEffects.drawCloudOfficeDeskFront(ctx, camX, CANVAS_W, state.time),
+        });
+      }
     }
 
     // Active Gryazny enemies roaming Granitsa ("Граница")
@@ -12679,7 +14135,25 @@
   }
 
   if (mytArturReplyBtn) mytArturReplyBtn.addEventListener("click", replyToArtur);
-  if (mytDialogCloseBtn) mytDialogCloseBtn.addEventListener("click", closeMytDialog);
+  if (mytDialogNextBtn) {
+    mytDialogNextBtn.addEventListener("click", () => {
+      if (window.MurinoDialog) window.MurinoDialog.advance("myt");
+    });
+  }
+  if (mytDialogCloseBtn) mytDialogCloseBtn.addEventListener("click", () => closeMytDialog());
+  function wireSpeechSkipClick(el, dlgId) {
+    if (!el) return;
+    el.addEventListener("click", () => {
+      if (window.MurinoDialog && window.MurinoDialog.isTyping(dlgId)) {
+        window.MurinoDialog.advance(dlgId);
+      }
+    });
+  }
+  wireSpeechSkipClick(mytDialogSpeech, "myt");
+  wireSpeechSkipClick(bossDialogText, "boss");
+  wireSpeechSkipClick(wizardSpeechP, "wizard");
+  wireSpeechSkipClick(tajikSpeechEl, "tajik");
+  wireSpeechSkipClick(wbChupapSpeech, "wb");
 
   const startLogoFloat = {
     init: false,
@@ -12832,28 +14306,80 @@
 
   let lastTime = performance.now();
   function frame(now) {
+    requestAnimationFrame(frame);
     const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
     lastTime = now;
     state.time = (state.time || 0) + dt;
-    updateStartFloatingLogo(dt);
-    const menuCovering =
-      !state.started &&
-      startOverlay &&
-      !startOverlay.classList.contains("hidden") &&
-      !startOverlay.classList.contains("start-leaving");
-    if (!menuCovering) {
-      if (state.casino.open) {
-        updateCasino(dt);
-        drawCasino();
-      } else if (state.range.open) {
-        updateShootingRange(dt);
-        drawShootingRange();
-      } else {
-        update(dt);
-        render();
+    try {
+      updateStartFloatingLogo(dt);
+      const menuCovering =
+        !state.started &&
+        startOverlay &&
+        !startOverlay.classList.contains("hidden") &&
+        !startOverlay.classList.contains("start-leaving");
+      if (!menuCovering) {
+        if (state.casino.open) {
+          updateCasino(dt);
+          drawCasino();
+        } else if (state.range.open) {
+          updateShootingRange(dt);
+          drawShootingRange();
+        } else {
+          update(dt);
+          render();
+        }
       }
+    } catch (err) {
+      console.error("Frame error:", err);
     }
-    requestAnimationFrame(frame);
+  }
+
+  if (window.MurinoMilkQuest) {
+    window.MurinoMilkQuest.init({
+      state,
+      sprites,
+      settings,
+      keys,
+      BABKA_NAMES,
+      get audioCtx() {
+        return audioCtx;
+      },
+      spendFollars(amount) {
+        if (state.follars < amount) return false;
+        state.follars -= amount;
+        try { localStorage.setItem(STORAGE_KEY, String(state.follars)); } catch (_) {}
+        updateFollarsHUD();
+        return true;
+      },
+      grantFollars(amount) {
+        state.follars += amount;
+        try { localStorage.setItem(STORAGE_KEY, String(state.follars)); } catch (_) {}
+        updateFollarsHUD();
+      },
+      pushPopup(x, y, text, color, maxAge) {
+        state.popups.push({
+          x,
+          y,
+          text,
+          color: color || "#fde047",
+          age: 0,
+          maxAge: maxAge || 1.35,
+        });
+      },
+      addInvItem,
+      removeInvItem,
+      getInvQty,
+      giveTidePod,
+      spawnFollarBills,
+      damagePlayer,
+      showMytDialog,
+      setMytSpeech,
+      closeMytDialog,
+      setTajikSpeech,
+      closeTajikDialog,
+      setNpcAlphaFade,
+      onNpcDialogClosed,
+    });
   }
 
   requestAnimationFrame(frame);

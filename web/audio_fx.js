@@ -725,6 +725,90 @@
     playOsc(ctx, sfxVol * 0.55, { type: "sine", f0: 1046.5, f1: 1318.5, dur: 0.16, delay: 0.11, peak: 0.11 });
   }
 
+  function playCarwashCycle(ctx, sfxVol) {
+    if (!ctx || sfxVol <= 0.001) return;
+    // Pressurized water jets + spinning soft brushes + bright Frutiger Aero chime
+    playNoiseBurst(ctx, sfxVol * 0.72, { dur: 0.65, delay: 0, filterType: "bandpass", freq: 1850, endFreq: 1150, q: 1.1, vol: 0.16 });
+    playNoiseBurst(ctx, sfxVol * 0.60, { dur: 0.85, delay: 0.35, filterType: "highpass", freq: 2200, endFreq: 1400, q: 0.9, vol: 0.14 });
+    playOsc(ctx, sfxVol * 0.55, { type: "sine", freq: 587.33, endFreq: 880, dur: 0.18, delay: 0.05, vol: 0.09 });
+    playOsc(ctx, sfxVol * 0.55, { type: "triangle", freq: 880, endFreq: 1174.66, dur: 0.22, delay: 0.18, vol: 0.09 });
+    playOsc(ctx, sfxVol * 0.60, { type: "sine", freq: 1174.66, endFreq: 1567.98, dur: 0.28, delay: 0.34, vol: 0.09 });
+  }
+
+  function playFoamBurst(ctx, sfxVol) {
+    if (!ctx || sfxVol <= 0.001) return;
+    // Whooshing foam jet + playful ascending soap bubble pops
+    playNoiseBurst(ctx, sfxVol * 0.7, { dur: 0.38, delay: 0, filterType: "bandpass", freq: 1100, endFreq: 2600, q: 1.4, vol: 0.17 });
+    for (let i = 0; i < 4; i++) {
+      playOsc(ctx, sfxVol * 0.6, { type: "sine", freq: 460 + i * 165, endFreq: 1020 + i * 210, dur: 0.09, delay: 0.06 + i * 0.075, vol: 0.11 });
+    }
+  }
+
+  function playShowerLift(ctx, sfxVol, goingUp = true) {
+    if (!ctx || sfxVol <= 0.001) return;
+    // Frutiger Aero crystal shower-elevator mist whoosh + harmonic ascending/descending chime
+    playNoiseBurst(ctx, sfxVol * 0.68, {
+      dur: 0.72,
+      delay: 0,
+      filterType: "bandpass",
+      freq: goingUp ? 850 : 2100,
+      endFreq: goingUp ? 2500 : 750,
+      q: 1.2,
+      vol: 0.16,
+    });
+    const notes = goingUp ? [523.25, 659.25, 783.99, 1046.5] : [1046.5, 783.99, 659.25, 523.25];
+    notes.forEach((f, idx) => {
+      playOsc(ctx, sfxVol * 0.65, {
+        type: "sine",
+        freq: f,
+        endFreq: f * (goingUp ? 1.03 : 0.98),
+        dur: 0.24,
+        delay: 0.06 + idx * 0.11,
+        vol: 0.10,
+      });
+    });
+  }
+
+  function playLegendaryReveal(ctx, vol) {
+    if (!ctx || vol <= 0.001) return;
+    const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+    notes.forEach((f, idx) => {
+      playOsc(ctx, vol, { type: "triangle", freq: f, endFreq: f, dur: 0.55, delay: idx * 0.055, vol: 0.13 });
+      playOsc(ctx, vol, { type: "sine", freq: f * 2, endFreq: f * 2, dur: 0.40, delay: idx * 0.055, vol: 0.06 });
+    });
+  }
+
+  function playAuctionGavel(ctx, vol) {
+    if (!ctx || vol <= 0.001) return;
+    playOsc(ctx, vol, { type: "triangle", freq: 185, endFreq: 72, dur: 0.12, delay: 0, vol: 0.24 });
+    playOsc(ctx, vol, { type: "triangle", freq: 195, endFreq: 75, dur: 0.14, delay: 0.14, vol: 0.24 });
+    playNoiseBurst(ctx, vol, { dur: 0.07, delay: 0, filterType: "lowpass", freq: 1100, vol: 0.14 });
+    playNoiseBurst(ctx, vol, { dur: 0.08, delay: 0.14, filterType: "lowpass", freq: 1100, vol: 0.14 });
+  }
+
+  function playRaceCountdownBeep(ctx, vol, isGo = false) {
+    if (!ctx || vol <= 0.001) return;
+    if (isGo) {
+      playOsc(ctx, vol, { type: "square", freq: 880, endFreq: 880, dur: 0.36, delay: 0, vol: 0.16 });
+      playOsc(ctx, vol, { type: "triangle", freq: 1318.5, endFreq: 1318.5, dur: 0.42, delay: 0, vol: 0.14 });
+    } else {
+      playOsc(ctx, vol, { type: "square", freq: 440, endFreq: 440, dur: 0.16, delay: 0, vol: 0.14 });
+    }
+  }
+
+  function playNitroBoost(ctx, vol) {
+    if (!ctx || vol <= 0.001) return;
+    playOsc(ctx, vol, { type: "sawtooth", freq: 260, endFreq: 980, dur: 0.34, delay: 0, vol: 0.12 });
+    playNoiseBurst(ctx, vol, { dur: 0.38, delay: 0, filterType: "bandpass", freq: 1400, q: 0.9, vol: 0.16 });
+  }
+
+  function playPrioraYeet(ctx, vol) {
+    if (!ctx || vol <= 0.001) return;
+    playNoiseBurst(ctx, vol, { dur: 0.10, delay: 0, filterType: "lowpass", freq: 950, vol: 0.26 });
+    playOsc(ctx, vol, { type: "triangle", freq: 160, endFreq: 48, dur: 0.18, delay: 0, vol: 0.26 });
+    playOsc(ctx, vol, { type: "sine", freq: 880, endFreq: 210, dur: 0.65, delay: 0.08, vol: 0.16 });
+  }
+
   window.MurinoAudio = {
     playMeleeHit,
     playBulletHit,
@@ -764,5 +848,13 @@
     playArturVoid,
     playBubblePop,
     playMytSplash,
+    playCarwashCycle,
+    playFoamBurst,
+    playShowerLift,
+    playLegendaryReveal,
+    playAuctionGavel,
+    playRaceCountdownBeep,
+    playNitroBoost,
+    playPrioraYeet,
   };
 })();
