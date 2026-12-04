@@ -2573,11 +2573,11 @@
     if (sprites && sprites.cloudOfficeBg && sprites.cloudOfficeBg.complete && sprites.cloudOfficeBg.naturalWidth > 0) {
       ctx.drawImage(sprites.cloudOfficeBg, -camX, 0, zone.width || canvasW, canvasH);
       // Subtle animated bubbles rising inside the central panoramic glass water column
-      const tubeX = 584 - camX;
+      const tubeX = 637 - camX;
       for (let i = 0; i < 14; i++) {
         const ph = (t * 0.34 + i / 14) % 1;
         const bx = tubeX + Math.sin(t * 2.1 + i * 1.9) * 14;
-        const by = 505 - ph * 465;
+        const by = 520 - ph * 435;
         drawIridescentBubble(ctx, bx, by, 2.5 + (i % 4), t, i, (1 - ph * 0.45) * 0.65);
       }
       // Subtle sunlit ambient soap bubbles drifting near upper windows

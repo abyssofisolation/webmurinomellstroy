@@ -1839,8 +1839,8 @@
       guys: [],
       exits: [],
       doors: [
-        { x: 145, y: 545, label: "ЛИФТ К МОЙДОДЫРУ (ХИМ ГРАД)", action: "exit_cloud_office" },
-        { x: 1005, y: 572, label: "СВЕРХ ОБЛАЧНАЯ СУЩНОСТЬ • ВАЖНЫЕ ДЕЛА", action: "talk_cloud_entity" },
+        { x: 195, y: 595, label: "ЛИФТ К МОЙДОДЫРУ (ХИМ ГРАД)", action: "exit_cloud_office" },
+        { x: 1005, y: 636, label: "СВЕРХ ОБЛАЧНАЯ СУЩНОСТЬ • ВАЖНЫЕ ДЕЛА", action: "talk_cloud_entity" },
       ],
     },
   };
@@ -2282,7 +2282,7 @@
   function getNpcAnchorX(id) {
     switch (id) {
       case "big_myt": return 540;
-      case "cloud_entity": return 1005;
+      case "cloud_entity": return 1068;
       case "lifeguard_myt": return 1220;
       case "bar_myt": return 1920;
       case "artur": return state.myt.artur.x;
@@ -4858,7 +4858,7 @@
     } else if (d.action === "use_human_carwash") {
       useHumanCarwash();
     } else if (d.action === "enter_cloud_office") {
-      startShowerLift("cloud_office", 145, 568, true);
+      startShowerLift("cloud_office", 195, 615, true);
     } else if (d.action === "exit_cloud_office") {
       startShowerLift("him_grad", 2475, 560, false);
     } else if (d.action === "toggle_myt_boombox") {
@@ -7072,7 +7072,7 @@
     let y = Math.max(minY, Math.min(maxY, py));
 
     if (zone.interior === "cloud_office") {
-      const box = { left: 760, right: 1200, top: 470, bottom: 566 };
+      const box = { left: 765, right: 1245, top: 470, bottom: 634 };
       if (x > box.left && x < box.right && y > box.top && y < box.bottom) {
         const dLeft = Math.abs(x - box.left);
         const dRight = Math.abs(box.right - x);
@@ -7092,7 +7092,7 @@
         zone.id === "him_grad"
           ? { left: 2398, right: 2552, top: 486, bottom: 546 }
           : zone.interior === "cloud_office"
-          ? { left: 45, right: 235, top: 475, bottom: 545 }
+          ? { left: 65, right: 325, top: 470, bottom: 590 }
           : null;
       if (liftBox && x > liftBox.left && x < liftBox.right && y > liftBox.top && y < liftBox.bottom) {
         const dLeft = Math.abs(x - liftBox.left);
@@ -8280,8 +8280,8 @@
     const p = state.player;
     if (state.myt.lift && state.myt.lift.active && !state.transition.active) {
       const lf = state.myt.lift;
-      const cabX = lf.goingUp ? 2475 : 140;
-      const cabY = lf.goingUp ? 532 : 526;
+      const cabX = lf.goingUp ? 2475 : 195;
+      const cabY = lf.goingUp ? 532 : 572;
       p.x += (cabX - p.x) * Math.min(1, dt * 10);
       p.y += (cabY - p.y) * Math.min(1, dt * 10);
       p.isMoving = false;
@@ -13657,7 +13657,7 @@
       window.MurinoAudio.playShowerLift(audioCtx, settings.sfxVol, goingUp);
     }
     state.popups.push({
-      x: goingUp ? 2475 : 140,
+      x: goingUp ? 2475 : 195,
       y: 365,
       text: goingUp ? "🚿 ПОДЪЁМ В КАБИНЕТ ОБЛАЧНОЙ СУЩНОСТИ..." : "🚿 СПУСК К МОЙДОДЫРУ...",
       color: "#67e8f9",
@@ -14677,18 +14677,18 @@
           drawList.push({
             sortY: 530,
             fn: () => {
-              const sx = 140 - camX;
+              const sx = 195 - camX;
               ctx.save();
-              const beamG = ctx.createLinearGradient(0, 295, 0, 520);
+              const beamG = ctx.createLinearGradient(0, 215, 0, 565);
               beamG.addColorStop(0, "rgba(165, 243, 252, 0.42)");
               beamG.addColorStop(0.5, "rgba(255, 255, 255, 0.35)");
               beamG.addColorStop(1, "rgba(56, 189, 248, 0.56)");
               ctx.fillStyle = beamG;
-              ctx.fillRect(sx - 56, 295, 112, 225);
+              ctx.fillRect(sx - 68, 215, 136, 350);
               for (let i = 0; i < 12; i++) {
                 const ph = (state.time * 1.9 + i / 12) % 1;
-                const bx = sx + Math.sin(state.time * 3.8 + i * 2.1) * 32;
-                const by = 514 - ph * 208;
+                const bx = sx + Math.sin(state.time * 3.8 + i * 2.1) * 38;
+                const by = 556 - ph * 320;
                 ctx.fillStyle = `rgba(224, 247, 255, ${(1 - ph) * 0.85})`;
                 ctx.beginPath();
                 ctx.arc(bx, by, 3.2 + (i % 3), 0, Math.PI * 2);
@@ -14730,7 +14730,7 @@
         fn: () => {
           const ceAlpha = getNpcAlpha("cloud_entity");
           if (ceAlpha <= 0.01) return;
-          const sx = 1005 - camX;
+          const sx = 1068 - camX;
           if (sx < -190 || sx > CANVAS_W + 190) return;
           const hover = Math.sin(state.time * 2.1) * 3.5;
           ctx.save();
@@ -14745,9 +14745,9 @@
             ? sprites.cloudCalm
             : sprites.mytCloudEntity;
           if (cloudSpr && cloudSpr.complete && cloudSpr.naturalWidth > 0) {
-            const h = 222;
+            const h = 248;
             const w = (cloudSpr.naturalWidth / cloudSpr.naturalHeight) * h;
-            ctx.drawImage(cloudSpr, sx - w / 2, 548 - h + hover, w, h);
+            ctx.drawImage(cloudSpr, sx - w / 2, 578 - h + hover, w, h);
           }
           if (!hasPhotoBg) {
             ctx.fillStyle = "rgba(255, 255, 255, 0.94)";
@@ -14768,7 +14768,7 @@
 
       if (window.MurinoEffects && window.MurinoEffects.drawCloudOfficeDeskFront) {
         drawList.push({
-          sortY: 560,
+          sortY: 630,
           fn: () => window.MurinoEffects.drawCloudOfficeDeskFront(ctx, camX, CANVAS_W, state.time, sprites),
         });
       }
