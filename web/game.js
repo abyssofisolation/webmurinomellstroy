@@ -2305,7 +2305,6 @@
     for (const id of Object.keys(npcVis)) {
       const e = npcVis[id];
       if (e.mode === "hidden") {
-        if (SCENE_ONLY_NPCS.has(id)) continue;
         e.cooldown -= dt;
         const ax = getNpcAnchorX(id);
         const farEnough = ax !== null && Math.abs(p.x - ax) > 220 && e.cooldown <= 1.6;
@@ -2324,15 +2323,9 @@
 
   function resetZoneNpcs(zoneId) {
     for (const id of Object.keys(npcVis)) {
-      if (id === "artur" && state.myt.arturGreeted) continue;
       npcVis[id].alpha = 1;
       npcVis[id].mode = "idle";
       npcVis[id].cooldown = 0;
-    }
-    if (zoneId === "him_grad" && state.myt.arturGreeted) {
-      const ae = getNpcEntry("artur");
-      ae.alpha = 0;
-      ae.mode = "hidden";
     }
   }
 
@@ -8237,24 +8230,8 @@
     }
 
     if (!state.started || state.dead || state.paused) return;
-    if (state.myt.dialogOpen && mytDialogOverlay && mytDialogOverlay.classList.contains("hidden")) {
-      state.myt.dialogOpen = false;
-      state.myt.activeDialogNpc = null;
-    }
-    updateNpcVis(dt);
-    if (window.MurinoMilkQuest) {
-      window.MurinoMilkQuest.updateCameraPan(dt);
-      const camOv = window.MurinoMilkQuest.getCameraOverride();
-      if (camOv) {
-        const tX = Math.max(0, Math.min(zone.width - CANVAS_W, camOv.x - CANVAS_W * 0.5));
-        state.cameraX += (tX - state.cameraX) * Math.min(1, dt * 4.5);
-        state.camZoom += (camOv.zoom - state.camZoom) * Math.min(1, dt * 3.8);
-        state.camFocusX += (camOv.x - state.camFocusX) * Math.min(1, dt * 4.2);
-        state.camFocusY += (camOv.y - state.camFocusY) * Math.min(1, dt * 4.2);
-      }
-    }
 
-    // Fade-to-black zone transition MUST always progress even if any modal/dialog state was left open
+    // Fade-to-black zone transition MUST always progress BEFORE any NPC/camera/modal checks
     if (state.transition.active) {
       const tr = state.transition;
       tr.elapsed = (tr.elapsed || 0) + dt;
@@ -8274,6 +8251,23 @@
         if (tr.phase === "out") completeZoneSwap(tr);
         tr.alpha = 0;
         tr.active = false;
+      }
+    }
+
+    if (state.myt.dialogOpen && mytDialogOverlay && mytDialogOverlay.classList.contains("hidden")) {
+      state.myt.dialogOpen = false;
+      state.myt.activeDialogNpc = null;
+    }
+    try { updateNpcVis(dt); } catch (err) { console.error("updateNpcVis error:", err); }
+    if (window.MurinoMilkQuest) {
+      window.MurinoMilkQuest.updateCameraPan(dt);
+      const camOv = window.MurinoMilkQuest.getCameraOverride();
+      if (camOv) {
+        const tX = Math.max(0, Math.min(zone.width - CANVAS_W, camOv.x - CANVAS_W * 0.5));
+        state.cameraX += (tX - state.cameraX) * Math.min(1, dt * 4.5);
+        state.camZoom += (camOv.zoom - state.camZoom) * Math.min(1, dt * 3.8);
+        state.camFocusX += (camOv.x - state.camFocusX) * Math.min(1, dt * 4.2);
+        state.camFocusY += (camOv.y - state.camFocusY) * Math.min(1, dt * 4.2);
       }
     }
 
