@@ -47,6 +47,8 @@ MIME_OVERRIDES = {
     ".ogg": "audio/ogg",
     ".mp4": "video/mp4",
     ".webm": "video/webm",
+    ".ttf": "font/ttf",
+    ".woff2": "font/woff2",
 }
 
 
@@ -77,7 +79,12 @@ class RangeGameHandler(SimpleHTTPRequestHandler):
 
     def end_headers(self) -> None:
         self.send_header("Accept-Ranges", "bytes")
-        self.send_header("Cache-Control", "public, max-age=3600")
+        ext = os.path.splitext(self.path.split("?", 1)[0])[1].lower()
+        if ext in ("", ".html", ".js", ".mjs", ".css", ".json"):
+            self.send_header("Cache-Control", "no-store, no-cache, must-revalidate")
+            self.send_header("Pragma", "no-cache")
+        else:
+            self.send_header("Cache-Control", "public, max-age=3600")
         super().end_headers()
 
     def send_head(self):  # type: ignore[override]
@@ -218,7 +225,11 @@ def main() -> None:
     storage_dir.mkdir(parents=True, exist_ok=True)
 
     srv, port = start_local_server(web_dir)
-    game_url = f"http://127.0.0.1:{port}/index.html"
+    try:
+        build_tag = int(web_dir.joinpath("game.js").stat().st_mtime)
+    except OSError:
+        build_tag = int(time.time())
+    game_url = f"http://127.0.0.1:{port}/index.html?b={build_tag}"
 
     try:
         import webview  # type: ignore

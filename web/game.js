@@ -5569,7 +5569,7 @@
           window.MurinoDialog.isSessionClosing("boss"))
       ) {
         return;
-      } else if (state.started && !state.dead) setPaused(!state.paused);
+      } else if (state.started && !state.dead && (state.paused || !state.transition.active)) setPaused(!state.paused);
     } else if (state.range.open) {
       if (e.code === "KeyR" && !e.repeat) startRangeReload();
       return;
@@ -6994,43 +6994,58 @@
 
   function startTransition(exitObj) {
     if (state.transition.active) return;
-    closeMytDialog(true);
-    state.myt.dialogOpen = false;
-    state.myt.activeDialogNpc = null;
-    if (document.activeElement && document.activeElement !== document.body && typeof document.activeElement.blur === "function") {
-      document.activeElement.blur();
-    }
-    if (window.MurinoMilkQuest) {
-      if (window.MurinoMilkQuest.stopCameraPan) window.MurinoMilkQuest.stopCameraPan();
-      if (window.MurinoMilkQuest.closeJournalOverlay) window.MurinoMilkQuest.closeJournalOverlay();
-      if (window.MurinoMilkQuest.closePhoneApp) window.MurinoMilkQuest.closePhoneApp();
-    }
-    stopDogBarkLoop();
-    stopPrioraMusic();
-    stopLitvinAudio();
-    try { if (!mytishchiThemeEl.paused) mytishchiThemeEl.pause(); } catch (_) {}
-    if (window.MurinoAudio) {
-      window.MurinoAudio.stopPrioraEngine();
-      window.MurinoAudio.stopFactoryAmbience();
-      window.MurinoAudio.stopStreetAmbience();
-      window.MurinoAudio.stopShopAmbience();
-      window.MurinoAudio.stopMytishchiMusic();
-      if (exitObj.doorSound) {
-        window.MurinoAudio.playDoorOpen(audioCtx, settings.sfxVol, exitObj.doorSound);
+    if (!exitObj || !exitObj.targetZone || !ZONES[exitObj.targetZone]) return;
+    state.teleportOpen = false;
+    if (teleportOverlay) teleportOverlay.classList.add("hidden");
+    state.invOpen = false;
+    if (inventoryOverlay) inventoryOverlay.classList.add("hidden");
+    state.wizardOpen = false;
+    state.tajikOpen = false;
+    state.wbOpen = false;
+    if (state.myt && state.myt.lift) state.myt.lift.active = false;
+    if (state.paused) setPaused(false);
+    try {
+      closeMytDialog(true);
+      state.myt.dialogOpen = false;
+      state.myt.activeDialogNpc = null;
+      if (document.activeElement && document.activeElement !== document.body && typeof document.activeElement.blur === "function") {
+        document.activeElement.blur();
       }
+      if (window.MurinoMilkQuest) {
+        if (window.MurinoMilkQuest.stopCameraPan) window.MurinoMilkQuest.stopCameraPan();
+        if (window.MurinoMilkQuest.closeJournalOverlay) window.MurinoMilkQuest.closeJournalOverlay();
+        if (window.MurinoMilkQuest.closePhoneApp) window.MurinoMilkQuest.closePhoneApp();
+      }
+      stopDogBarkLoop();
+      stopPrioraMusic();
+      stopLitvinAudio();
+      try { if (!mytishchiThemeEl.paused) mytishchiThemeEl.pause(); } catch (_) {}
+      if (window.MurinoAudio) {
+        window.MurinoAudio.stopPrioraEngine();
+        window.MurinoAudio.stopFactoryAmbience();
+        window.MurinoAudio.stopStreetAmbience();
+        window.MurinoAudio.stopShopAmbience();
+        window.MurinoAudio.stopMytishchiMusic();
+        if (exitObj.doorSound) {
+          window.MurinoAudio.playDoorOpen(audioCtx, settings.sfxVol, exitObj.doorSound);
+        }
+      }
+      state.myt.arturPending = false;
+      state.myt.arturTimer = 0;
+      if (mytArturBar) mytArturBar.classList.add("hidden");
+      if (window.MurinoEffects) window.MurinoEffects.clearAll();
+      if (!exitObj.doorSound) sfxTransition();
+    } catch (err) {
+      console.error("startTransition cleanup:", err);
     }
-    state.myt.arturPending = false;
-    state.myt.arturTimer = 0;
-    if (mytArturBar) mytArturBar.classList.add("hidden");
-    if (window.MurinoEffects) window.MurinoEffects.clearAll();
-    if (!exitObj.doorSound) sfxTransition();
     state.transition = {
       active: true,
       phase: "out",
       alpha: 0,
+      elapsed: 0,
       targetZone: exitObj.targetZone,
-      spawnX: exitObj.spawnX,
-      spawnY: exitObj.spawnY,
+      spawnX: Number.isFinite(exitObj.spawnX) ? exitObj.spawnX : 260,
+      spawnY: Number.isFinite(exitObj.spawnY) ? exitObj.spawnY : 540,
     };
   }
 
@@ -7192,7 +7207,7 @@
   }
 
   function updateZoneProjectiles(dt) {
-    if (!state.started || coop.spectating) return;
+    if (!state.started || coop.spectating || state.transition.active) return;
     if (!zoneNet.online() && gameplayPaused()) return;
     const zone = ZONES[state.zoneId], p = state.player;
     const bossLocked = isBossCutsceneLocked();
@@ -8148,9 +8163,66 @@
 
   }
 
+  function completeZoneSwap(tr) {
+    tr.phase = "in";
+    const newZone = ZONES[tr.targetZone] || ZONES.yard1;
+    const prevZoneId = state.zoneId;
+    const prevX = state.player.x;
+    state.zoneId = newZone.id;
+    state.player.x = Number.isFinite(tr.spawnX) ? tr.spawnX : 260;
+    state.player.y = Number.isFinite(tr.spawnY) ? tr.spawnY : 540;
+    state.camZoom = 1;
+    state.camFocusX = CANVAS_W * 0.5;
+    state.camFocusY = CANVAS_H * 0.5;
+    state.myt.dialogOpen = false;
+    state.myt.activeDialogNpc = null;
+    if (window.MurinoMilkQuest && window.MurinoMilkQuest.stopCameraPan) {
+      try { window.MurinoMilkQuest.stopCameraPan(); } catch (err) { console.error("Transition enter error:", err); }
+    }
+    state.bills = [];
+    state.puddleSlowTimer = 0;
+    state.weaponDrops = [];
+    state.bullets = [];
+    state.popups = [];
+    state.punchRings = [];
+    if (state.drivingPriora) {
+      if (newZone.interior) {
+        state.drivingPriora = false;
+        state.parkedPriora = {
+          zoneId: prevZoneId,
+          x: prevX,
+          y: 445,
+          facingX: state.player.facingX >= 0 ? 1 : -1,
+        };
+      } else {
+        if (!state.parkedPriora) {
+          state.parkedPriora = { zoneId: state.zoneId, x: state.player.x, y: state.player.y, facingX: 1 };
+        }
+        state.parkedPriora.zoneId = state.zoneId;
+        state.parkedPriora.x = state.player.x;
+        state.parkedPriora.y = state.player.y;
+      }
+    }
+    state.cameraX = Math.max(0, Math.min(newZone.width - CANVAS_W, state.player.x - CANVAS_W * 0.5));
+    for (let bi = 0; bi < state.bratvaSummons.length; bi++) {
+      state.bratvaSummons[bi].x = Math.max(40, Math.min(newZone.width - 40, state.player.x + (bi - 1) * 60));
+      state.bratvaSummons[bi].y = Math.max(380, Math.min(675, state.player.y + 18));
+    }
+    try { showZoneBanner(newZone.name); } catch (err) { console.error("Transition enter error:", err); }
+    try { resetZoneNpcs(state.zoneId); } catch (err) { console.error("Transition enter error:", err); }
+    try { spawnZoneDog(state.zoneId); } catch (err) { console.error("Transition enter error:", err); }
+    if (state.zoneId === "shops_plaza") {
+      try { startPrioraMusicRandom(); } catch (err) { console.error("Transition enter error:", err); }
+    }
+    try { syncMurinoTheme(); } catch (err) { console.error("Transition enter error:", err); }
+    if (window.MurinoMilkQuest && window.MurinoMilkQuest.onEnterZone) {
+      try { window.MurinoMilkQuest.onEnterZone(state.zoneId); } catch (err) { console.error("Transition enter error:", err); }
+    }
+  }
+
   function update(dt) {
     if (coop.spectating) return;
-    const zone = ZONES[state.zoneId];
+    const zone = ZONES[state.zoneId] || ZONES.yard1;
 
     for (const w of fogWisps) {
       w.x -= w.speed * dt;
@@ -8185,65 +8257,23 @@
     // Fade-to-black zone transition MUST always progress even if any modal/dialog state was left open
     if (state.transition.active) {
       const tr = state.transition;
+      tr.elapsed = (tr.elapsed || 0) + dt;
       if (tr.phase === "out") {
         tr.alpha = Math.min(1, tr.alpha + dt * 3.4);
         if (tr.alpha >= 1) {
-          const prevZoneId = state.zoneId;
-          const prevX = state.player.x;
-          state.zoneId = tr.targetZone;
-          state.player.x = tr.spawnX;
-          state.player.y = tr.spawnY;
-          state.camZoom = 1;
-          state.camFocusX = CANVAS_W * 0.5;
-          state.camFocusY = CANVAS_H * 0.5;
-          state.myt.dialogOpen = false;
-          state.myt.activeDialogNpc = null;
-          if (window.MurinoMilkQuest && window.MurinoMilkQuest.stopCameraPan) {
-            window.MurinoMilkQuest.stopCameraPan();
-          }
-          state.bills = [];
-          state.puddleSlowTimer = 0;
-          state.weaponDrops = [];
-          state.bullets = [];
-          state.popups = [];
-          state.punchRings = [];
-          const newZone = ZONES[state.zoneId];
-          if (state.drivingPriora) {
-            if (newZone.interior) {
-              state.drivingPriora = false;
-              state.parkedPriora = {
-                zoneId: prevZoneId,
-                x: prevX,
-                y: 445,
-                facingX: state.player.facingX >= 0 ? 1 : -1,
-              };
-            } else {
-              state.parkedPriora.zoneId = state.zoneId;
-              state.parkedPriora.x = state.player.x;
-              state.parkedPriora.y = state.player.y;
-            }
-          }
-          state.cameraX = Math.max(0, Math.min(newZone.width - CANVAS_W, state.player.x - CANVAS_W * 0.5));
-          for (let bi = 0; bi < state.bratvaSummons.length; bi++) {
-            state.bratvaSummons[bi].x = Math.max(40, Math.min(newZone.width - 40, state.player.x + (bi - 1) * 60));
-            state.bratvaSummons[bi].y = Math.max(380, Math.min(675, state.player.y + 18));
-          }
-          resetZoneNpcs(state.zoneId);
-          spawnZoneDog(state.zoneId);
-          if (state.zoneId === "shops_plaza") {
-            startPrioraMusicRandom();
-          }
-          tr.phase = "in";
-          syncMurinoTheme();
-          showZoneBanner(newZone.name);
-          if (window.MurinoMilkQuest) window.MurinoMilkQuest.onEnterZone(state.zoneId);
+          completeZoneSwap(tr);
         }
       } else {
         tr.alpha = Math.max(0, tr.alpha - dt * 3.4);
         if (tr.alpha <= 0) {
           tr.active = false;
-          syncMurinoTheme();
+          try { syncMurinoTheme(); } catch (_) {}
         }
+      }
+      if (tr.elapsed > 2.0) {
+        if (tr.phase === "out") completeZoneSwap(tr);
+        tr.alpha = 0;
+        tr.active = false;
       }
     }
 
@@ -11213,38 +11243,39 @@
   }
 
   function render() {
-    const zone = ZONES[state.zoneId];
+    const zone = ZONES[state.zoneId] || ZONES.yard1;
     const camX = state.cameraX;
 
     ctx.save();
-    if (state.shakeTimer > 0) {
-      ctx.translate(
-        (Math.random() - 0.5) * state.shakePower * 2,
-        (Math.random() - 0.5) * state.shakePower * 2
-      );
-    }
-    if (state.nauseaTimer > 0) {
-      const nt = performance.now() * 0.004;
-      const nAmp = Math.min(1, state.nauseaTimer / 3) * 5.5;
-      ctx.translate(Math.sin(nt * 1.1) * nAmp, Math.cos(nt * 1.6) * (nAmp * 0.8));
-    }
+    try {
+      if (state.shakeTimer > 0) {
+        ctx.translate(
+          (Math.random() - 0.5) * state.shakePower * 2,
+          (Math.random() - 0.5) * state.shakePower * 2
+        );
+      }
+      if (state.nauseaTimer > 0) {
+        const nt = performance.now() * 0.004;
+        const nAmp = Math.min(1, state.nauseaTimer / 3) * 5.5;
+        ctx.translate(Math.sin(nt * 1.1) * nAmp, Math.cos(nt * 1.6) * (nAmp * 0.8));
+      }
 
-    ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
-    ctx.save();
-    if (state.camZoom > 1.002) {
-      const z = state.camZoom;
-      const rawFx = state.camFocusX - camX;
-      const rawFy = state.camFocusY;
-      const halfW = CANVAS_W / (2 * z);
-      const halfH = CANVAS_H / (2 * z);
-      const cx = Math.max(halfW, Math.min(CANVAS_W - halfW, rawFx));
-      const cy = Math.max(halfH, Math.min(CANVAS_H - halfH, rawFy));
-      ctx.translate(CANVAS_W * 0.5, CANVAS_H * 0.5);
-      ctx.scale(z, z);
-      ctx.translate(-cx, -cy);
-    }
+      ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+      ctx.save();
+      if (state.camZoom > 1.002) {
+        const z = state.camZoom;
+        const rawFx = state.camFocusX - camX;
+        const rawFy = state.camFocusY;
+        const halfW = CANVAS_W / (2 * z);
+        const halfH = CANVAS_H / (2 * z);
+        const cx = Math.max(halfW, Math.min(CANVAS_W - halfW, rawFx));
+        const cy = Math.max(halfH, Math.min(CANVAS_H - halfH, rawFy));
+        ctx.translate(CANVAS_W * 0.5, CANVAS_H * 0.5);
+        ctx.scale(z, z);
+        ctx.translate(-cx, -cy);
+      }
 
-    drawScaryMurinoBackdrop(zone, camX);
+      drawScaryMurinoBackdrop(zone, camX);
     drawTexturedGround(zone, camX);
     drawMangoPuddles(camX);
     drawHorrorStreetLamps(zone, camX);
@@ -11485,11 +11516,15 @@
     drawList.sort((a, b) => a.sortY - b.sortY);
     for (const item of drawList) item.fn();
 
-    drawDropsAndBullets(camX);
-    if (window.MurinoEffects) window.MurinoEffects.drawWorld(ctx, camX);
-    ctx.restore();
-    drawScaryFogAndVignette(zone, camX);
-    ctx.restore();
+      drawDropsAndBullets(camX);
+      if (window.MurinoEffects) window.MurinoEffects.drawWorld(ctx, camX);
+      ctx.restore();
+      drawScaryFogAndVignette(zone, camX);
+    } finally {
+      ctx.restore();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalAlpha = 1;
+    }
     if (coop.spectating?.inputType === "mouse" && Number.isFinite(coop.spectating.pointerX) && Number.isFinite(coop.spectating.pointerY)) {
       ctx.save();
       ctx.strokeStyle = "#ffffff";
@@ -15030,25 +15065,25 @@
       updateZoneProjectiles(dt);
       zoneNet.animate(dt);
       updateStartFloatingLogo(dt);
-      const menuCovering =
-        !state.started &&
-        startOverlay &&
-        !startOverlay.classList.contains("hidden") &&
-        !startOverlay.classList.contains("start-leaving");
-      if (!menuCovering) {
-        if (state.casino.open) {
-          updateCasino(dt);
-          drawCasino();
-        } else if (state.range.open) {
-          updateShootingRange(dt);
-          drawShootingRange();
-        } else {
-          update(dt);
-          render();
-        }
-      }
     } catch (err) {
-      console.error("Frame error:", err);
+      console.error("Net/Sim error:", err);
+    }
+    const menuCovering =
+      !state.started &&
+      startOverlay &&
+      !startOverlay.classList.contains("hidden") &&
+      !startOverlay.classList.contains("start-leaving");
+    if (!menuCovering) {
+      if (state.casino.open) {
+        try { updateCasino(dt); } catch (err) { console.error("Update casino error:", err); }
+        try { drawCasino(); } catch (err) { console.error("Draw casino error:", err); }
+      } else if (state.range.open) {
+        try { updateShootingRange(dt); } catch (err) { console.error("Update range error:", err); }
+        try { drawShootingRange(); } catch (err) { console.error("Draw range error:", err); }
+      } else {
+        try { update(dt); } catch (err) { console.error("Update error:", err); }
+        try { render(); } catch (err) { console.error("Render error:", err); }
+      }
     }
   }
 
