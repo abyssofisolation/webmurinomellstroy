@@ -368,7 +368,8 @@
     litArenaBg: new Image(),
     litFactoryBg: new Image(),
     mytishchiFacade: new Image(),
-    zhkBezRazvodov: new Image(),
+    zhkOtbelenny: new Image(),
+    mytPoolDeck: new Image(),
     dormFacade: new Image(),
     armyBaseBg: new Image(),
     basementEntrance: new Image(),
@@ -526,11 +527,12 @@
   sprites.symGrape.src = "assets/sym_grape.png";
   sprites.sym777.src = "assets/sym_777.png";
   sprites.symFog.src = "assets/sym_fog.png";
-  sprites.mytRealBg.src = "assets/mytishchi_sky_blend.png?v=20261205c";
-  sprites.himGradBg.src = "assets/himgrad_sky_blend.png?v=20261205c";
-  sprites.mytRealGrass.src = "assets/mytishchi_real_grass.jpg?v=20261205c";
-  sprites.himGradGrass.src = "assets/himgrad_grass.jpg?v=20261205c";
-  sprites.zhkBezRazvodov.src = "assets/zhk_bez_razvodov.png?v=20261205c";
+  sprites.mytRealBg.src = "assets/mytishchi_sky_blend.png?v=20261205d";
+  sprites.himGradBg.src = "assets/himgrad_sky_blend.png?v=20261205d";
+  sprites.mytRealGrass.src = "assets/mytishchi_real_grass.jpg?v=20261205d";
+  sprites.himGradGrass.src = "assets/himgrad_grass.jpg?v=20261205d";
+  sprites.zhkOtbelenny.src = "assets/zhk_otbelenny.png?v=20261205d";
+  sprites.mytPoolDeck.src = "assets/mytishchi_pool_deck.png?v=20261205d";
   sprites.mytPoolWater.src = "assets/mytishchi_pool_water.jpg";
   sprites.mytHeadO.src = "assets/mytishchi_myt_head_o.png";
   sprites.mytHeadLaugh.src = "assets/mytishchi_myt_head_laugh.png";
@@ -7098,6 +7100,20 @@
           else if (m === dLeft) x = box.left;
           else x = box.right;
         }
+      }
+    }
+
+    // Solid building footprint collider for ЖК «Отбеленный» in Chim Grad (prevents walking onto windows/facade!)
+    if (zone.id === "him_grad") {
+      const zhkBox = { left: 1776, right: 2304, top: 300, bottom: 454 };
+      if (x > zhkBox.left && x < zhkBox.right && y > zhkBox.top && y < zhkBox.bottom) {
+        const dLeft = Math.abs(x - zhkBox.left);
+        const dRight = Math.abs(zhkBox.right - x);
+        const dBot = Math.abs(zhkBox.bottom - y);
+        const m = Math.min(dLeft, dRight, dBot);
+        if (m === dBot) y = zhkBox.bottom;
+        else if (m === dLeft) x = zhkBox.left;
+        else x = zhkBox.right;
       }
     }
 
@@ -14103,9 +14119,12 @@
       if (r.zone === "mytishchi" && r.mode !== "washing" && r.x < 2735 && r.y < 576) {
         r.y = Math.min(586, r.y + 70 * dt);
       }
-      // Keep Chim Grad roamers from walking straight through the solid Shower Cabin Lift
+      // Keep Chim Grad roamers from walking straight through the solid Shower Cabin Lift or ЖК «Отбеленный» facade
       if (r.zone === "him_grad" && r.x >= 2365 && r.x <= 2585 && r.y < 558) {
         r.y = Math.min(562, r.y + 70 * dt);
+      }
+      if (r.zone === "him_grad" && r.x >= 1770 && r.x <= 2310 && r.y < 456) {
+        r.y = Math.min(460, r.y + 70 * dt);
       }
 
       if (r.zone === "mytishchi" && r.mode === "goto_wash") {

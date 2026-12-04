@@ -4479,12 +4479,12 @@
 
   function drawZhkBezRazvodov(ctx, camX, canvasW, sprites, t) {
     const cx = 2040 - camX;
-    const drawH = 700;
-    const zhkImg = sprites && sprites.zhkBezRazvodov;
+    const drawH = 710;
+    const zhkImg = sprites && sprites.zhkOtbelenny;
     const aspect =
       zhkImg && zhkImg.complete && zhkImg.naturalWidth > 0
         ? zhkImg.naturalWidth / zhkImg.naturalHeight
-        : 513 / 760;
+        : 547 / 760;
     const drawW = Math.round(drawH * aspect);
     if (cx < -drawW - 140 || cx > canvasW + drawW + 140) return;
 
@@ -4515,35 +4515,35 @@
     ctx.lineWidth = 1.6;
     ctx.stroke();
 
-    // Real-scale 5-story Frutiger Aero residential building sprite
+    // Real-scale bleach-jug Frutiger Aero residential complex «ЖК «Отбеленный»»
     if (zhkImg && zhkImg.complete && zhkImg.naturalWidth > 0) {
       ctx.drawImage(zhkImg, leftX, topY, drawW, drawH);
     }
 
-    // Subtle living cyan neon glow pulsing gently on the "ЖК БЕЗ РАЗВОДОВ" signboard
-    const pulse = 0.20 + Math.sin(t * 2.4) * 0.06;
+    // Subtle living cyan neon glow pulsing gently along the curved «ЖК «Отбеленный»» signboard
+    const pulse = 0.18 + Math.sin(t * 2.4) * 0.06;
     const signCx = leftX + drawW * 0.50;
-    const signCy = topY + drawH * 0.742;
-    const neonG = ctx.createRadialGradient(signCx, signCy, 8, signCx, signCy, drawW * 0.24);
+    const signCy = topY + drawH * 0.32;
+    const neonG = ctx.createRadialGradient(signCx, signCy, 10, signCx, signCy, drawW * 0.28);
     neonG.addColorStop(0.0, `rgba(56, 189, 248, ${pulse})`);
     neonG.addColorStop(0.6, `rgba(14, 165, 233, ${pulse * 0.4})`);
     neonG.addColorStop(1.0, "rgba(14, 165, 233, 0)");
     ctx.fillStyle = neonG;
     ctx.beginPath();
-    ctx.ellipse(signCx, signCy, drawW * 0.23, 28, 0, 0, Math.PI * 2);
+    ctx.ellipse(signCx, signCy, drawW * 0.28, 34, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Animated procedural volumetric smoke plume rising from the smokeless right chimney cap
-    const pipeX = leftX + drawW * 0.7362;
-    const pipeY = topY + drawH * 0.0053;
+    // Animated procedural volumetric smoke plume rising from the smokeless far-right chrome chimney cap
+    const pipeX = leftX + drawW * 0.9775;
+    const pipeY = topY + drawH * 0.0382;
     const puffCount = 22;
     for (let i = 0; i < puffCount; i++) {
       const prog = ((t * 0.19 + i / puffCount) % 1);
       const ease = Math.pow(prog, 0.85);
-      const px = pipeX + ease * 102 + Math.sin(t * 1.35 + i * 1.7 + prog * 4.2) * (4 + ease * 14);
-      const py = pipeY - 3 - prog * 192;
-      const rad = 8 + ease * 34 + (i % 3) * 3;
-      const alpha = Math.min(1, prog * 6.5) * Math.pow(1 - prog, 1.35) * 0.78;
+      const px = pipeX + ease * 104 + Math.sin(t * 1.35 + i * 1.7 + prog * 4.2) * (4 + ease * 14);
+      const py = pipeY - 3 - prog * 195;
+      const rad = 8 + ease * 35 + (i % 3) * 3;
+      const alpha = Math.min(1, prog * 6.5) * Math.pow(1 - prog, 1.35) * 0.80;
       if (alpha <= 0.015) continue;
 
       const sg = ctx.createRadialGradient(px - rad * 0.25, py - rad * 0.28, rad * 0.12, px, py, rad);
@@ -4561,7 +4561,7 @@
     const capPulse = 0.5 + 0.5 * Math.sin(t * 3.1);
     ctx.fillStyle = `rgba(255, 255, 255, ${0.35 + capPulse * 0.3})`;
     ctx.beginPath();
-    ctx.ellipse(pipeX, pipeY + 1, 8, 2.5, 0, 0, Math.PI * 2);
+    ctx.ellipse(pipeX, pipeY + 1, 7.5, 2.5, 0, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.restore();
@@ -4793,11 +4793,13 @@
     if (pR > pL) {
       const pw = pR - pL;
       ctx.save();
-      // Soft cast shadow on meadow directly below the poolside ceramic tile deck (y = 605..624)
-      const deckBottomY = 606;
+      // Soft cast shadow on meadow directly below the wide realistic poolside ceramic tile promenade (y = 668..686)
+      const tileDeckTop = 564;
+      const tileDeckH = 104;
+      const deckBottomY = tileDeckTop + tileDeckH;
       const sideSh = ctx.createLinearGradient(0, deckBottomY - 2, 0, deckBottomY + 20);
-      sideSh.addColorStop(0.0, "rgba(8, 32, 10, 0.48)");
-      sideSh.addColorStop(0.45, "rgba(12, 42, 14, 0.22)");
+      sideSh.addColorStop(0.0, "rgba(8, 32, 10, 0.52)");
+      sideSh.addColorStop(0.45, "rgba(12, 42, 14, 0.24)");
       sideSh.addColorStop(1.0, "rgba(12, 42, 14, 0)");
       ctx.fillStyle = sideSh;
       ctx.beginPath();
@@ -4807,92 +4809,31 @@
       ctx.fillRect(pL - 11, 441, 8, deckBottomY - 441);
       ctx.fillRect(pR + 3, 441, 8, deckBottomY - 441);
 
-      // Flush pool-colored glossy ceramic tile promenade hugging bottom wall of pool (y = 564..606, zero gap!)
-      const tileDeckTop = 564;
-      const tileDeckH = 42;
+      // Flush photorealistic glazed pool-blue ceramic tile deck hugging bottom pool wall (y = 564..668)
       ctx.save();
       ctx.beginPath();
       ctx.rect(pL - 8, tileDeckTop, pw + 16, tileDeckH);
       ctx.clip();
 
-      const tileW = 44;
-      const tileH = 20;
-      const startCol = Math.floor((camX + pL - 8) / tileW);
-      const endCol = Math.ceil((camX + pR + 8) / tileW);
-      for (let row = 0; row < 2; row++) {
-        const ty = tileDeckTop + row * tileH;
-        const stagger = row === 1 ? tileW * 0.5 : 0;
-        for (let col = startCol - 1; col <= endCol + 1; col++) {
-          const tx = col * tileW + stagger - camX;
-          const variant = Math.abs(col + row * 3) % 3;
-          const tg = ctx.createLinearGradient(tx, ty, tx + tileW, ty + tileH);
-          if (variant === 0) {
-            tg.addColorStop(0.0, "#7dd3fc");
-            tg.addColorStop(0.45, "#38bdf8");
-            tg.addColorStop(1.0, "#0284c7");
-          } else if (variant === 1) {
-            tg.addColorStop(0.0, "#bae6fd");
-            tg.addColorStop(0.5, "#60c5f7");
-            tg.addColorStop(1.0, "#0ea5e9");
-          } else {
-            tg.addColorStop(0.0, "#93d8fc");
-            tg.addColorStop(0.52, "#46b8f3");
-            tg.addColorStop(1.0, "#0369a1");
-          }
-          ctx.fillStyle = tg;
-          ctx.fillRect(tx, ty, tileW + 0.5, tileH + 0.5);
-
-          // Glossy wet-ceramic top bevel highlight & diagonal sun glare
-          ctx.fillStyle = "rgba(255, 255, 255, 0.28)";
-          ctx.fillRect(tx + 2, ty + 1, tileW - 4, 2.2);
-          ctx.fillStyle = "rgba(255, 255, 255, 0.12)";
-          ctx.beginPath();
-          ctx.moveTo(tx + 4, ty + tileH);
-          ctx.lineTo(tx + 16, ty);
-          ctx.lineTo(tx + 24, ty);
-          ctx.lineTo(tx + 12, ty + tileH);
-          ctx.closePath();
-          ctx.fill();
+      const deckImg = sprites && sprites.mytPoolDeck;
+      if (deckImg && deckImg.complete && deckImg.naturalWidth > 0) {
+        const tileW = 512;
+        const wxStart = Math.floor((camX + pL - 8) / tileW) * tileW;
+        for (let wx = wxStart; wx < camX + pR + 8; wx += tileW) {
+          ctx.drawImage(deckImg, Math.round(wx - camX), tileDeckTop, tileW + 1, tileDeckH);
         }
+      } else {
+        const fbG = ctx.createLinearGradient(0, tileDeckTop, 0, deckBottomY);
+        fbG.addColorStop(0.0, "#38bdf8");
+        fbG.addColorStop(1.0, "#0284c7");
+        ctx.fillStyle = fbG;
+        ctx.fillRect(pL - 8, tileDeckTop, pw + 16, tileDeckH);
       }
-
-      // Crisp aqua-chrome grout lines
-      ctx.strokeStyle = "rgba(186, 230, 253, 0.62)";
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.moveTo(pL - 8, tileDeckTop + tileH);
-      ctx.lineTo(pR + 8, tileDeckTop + tileH);
-      ctx.stroke();
-      for (let row = 0; row < 2; row++) {
-        const ty = tileDeckTop + row * tileH;
-        const stagger = row === 1 ? tileW * 0.5 : 0;
-        for (let col = startCol - 1; col <= endCol + 1; col++) {
-          const tx = col * tileW + stagger - camX;
-          ctx.beginPath();
-          ctx.moveTo(tx, ty);
-          ctx.lineTo(tx, ty + tileH);
-          ctx.stroke();
-        }
-      }
-
-      // Subtle damp reflection sheen right where tile deck meets corrugated pool wall
-      const dampG = ctx.createLinearGradient(0, tileDeckTop, 0, tileDeckTop + 12);
-      dampG.addColorStop(0.0, "rgba(7, 89, 133, 0.44)");
-      dampG.addColorStop(0.4, "rgba(224, 242, 254, 0.24)");
-      dampG.addColorStop(1.0, "rgba(14, 165, 233, 0)");
-      ctx.fillStyle = dampG;
-      ctx.fillRect(pL - 8, tileDeckTop, pw + 16, 12);
       ctx.restore();
 
-      // Beveled pool-blue chrome bullnose front curb framing the tile deck seamlessly
-      const curbG = ctx.createLinearGradient(0, tileDeckTop + 38, 0, deckBottomY);
-      curbG.addColorStop(0.0, "#e0f2fe");
-      curbG.addColorStop(0.45, "#7dd3fc");
-      curbG.addColorStop(1.0, "#0284c7");
-      ctx.fillStyle = curbG;
-      ctx.fillRect(pL - 8, tileDeckTop + 38, pw + 16, 5);
+      // Subtle chrome-blue outer framing border along left/right ends of tile promenade
       ctx.strokeStyle = "#0369a1";
-      ctx.lineWidth = 1.5;
+      ctx.lineWidth = 1.6;
       ctx.strokeRect(pL - 8, tileDeckTop, pw + 16, tileDeckH);
 
       // Corrugated steel outer skirt at front edge (reference 3 frame!)
