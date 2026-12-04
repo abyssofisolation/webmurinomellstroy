@@ -4,13 +4,21 @@
   "description": "Mellstroy Murino Co-op Multiplayer Server for Render",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "make-root": "node scripts/make-root.js",
+    "qa": "node test/e2e/run.js"
   },
   "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "better-sqlite3": "^13.2.0",
+    "dotenv": "^18.0.10",
     "express": "^4.21.1",
     "ws": "^8.18.0"
   },
   "engines": {
     "node": ">=18.0.0"
+  },
+  "devDependencies": {
+    "playwright": "^1.65.2"
   }
 }
