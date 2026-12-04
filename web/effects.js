@@ -1508,94 +1508,408 @@
     }
   }
 
-  function drawAeroLounger(ctx, sx, y, colorScheme = "blue", flip = false) {
+  function drawMeadowGrassTufts(ctx, startX, endX, baseY, seed = 1, count = 14, bladeH = 10) {
     ctx.save();
-    ctx.translate(sx, y);
-    if (flip) ctx.scale(-1, 1);
-    ctx.fillStyle = "rgba(18, 52, 16, 0.30)";
-    ctx.beginPath();
-    ctx.ellipse(0, 4, 34, 8, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    const cMain = colorScheme === "lime" ? "#84cc16" : "#38bdf8";
-    const cLight = colorScheme === "lime" ? "#d9f99d" : "#bae6fd";
-    const cDark = colorScheme === "lime" ? "#4d7c0f" : "#0284c7";
-    ctx.strokeStyle = cDark;
-    ctx.lineWidth = 5;
     ctx.lineCap = "round";
-    ctx.lineJoin = "round";
-    ctx.beginPath();
-    ctx.moveTo(-26, -2);
-    ctx.lineTo(14, -4);
-    ctx.lineTo(28, -22);
-    ctx.stroke();
-    ctx.strokeStyle = cMain;
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.moveTo(-26, -3);
-    ctx.lineTo(14, -5);
-    ctx.lineTo(27, -21);
-    ctx.stroke();
-    ctx.strokeStyle = cLight;
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.moveTo(-24, -4);
-    ctx.lineTo(12, -6);
-    ctx.stroke();
+    for (let i = 0; i < count; i++) {
+      const u = count > 1 ? i / (count - 1) : 0.5;
+      const hash = Math.sin(seed * 19.3 + i * 7.7) * 43758.5453;
+      const frac = hash - Math.floor(hash);
+      const gx = startX + (endX - startX) * u + (frac - 0.5) * 8;
+      const gy = baseY + ((i % 3) - 1) * 1.4;
+      for (let b = -1; b <= 1; b++) {
+        const lean = b * (2.6 + frac * 2.2);
+        const h = bladeH * (0.68 + ((i + b + 3) % 3) * 0.18);
+        ctx.strokeStyle = b === 0 ? "#3f8614" : b < 0 ? "#2e6b0d" : "#65b821";
+        ctx.lineWidth = b === 0 ? 1.8 : 1.3;
+        ctx.beginPath();
+        ctx.moveTo(gx + b * 1.4, gy + 2.5);
+        ctx.quadraticCurveTo(gx + lean * 0.45, gy - h * 0.45, gx + lean, gy - h);
+        ctx.stroke();
+      }
+    }
     ctx.restore();
   }
 
-  function drawChemDispenserBottle(ctx, sx, y, colA, colB, h = 92) {
+  function drawAeroLounger(ctx, sx, y, colorScheme = "blue", flip = false, sprites = null, t = 0, idx = 0) {
     ctx.save();
-    ctx.fillStyle = "rgba(18, 52, 16, 0.30)";
+    ctx.translate(sx, y);
+    if (flip) ctx.scale(-1, 1);
+
+    // Grounded double-layer lawn shadow (soft cast + tight dark AO under frame & 4 legs)
+    const shG = ctx.createRadialGradient(2, 6, 8, 2, 6, 62);
+    shG.addColorStop(0.0, "rgba(10, 34, 10, 0.46)");
+    shG.addColorStop(0.62, "rgba(12, 38, 12, 0.26)");
+    shG.addColorStop(1.0, "rgba(12, 38, 12, 0)");
+    ctx.fillStyle = shG;
     ctx.beginPath();
-    ctx.ellipse(sx, y + 3, h * 0.28, 7, 0, 0, Math.PI * 2);
+    ctx.ellipse(2, 6, 60, 12, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    const w = Math.round(h * 0.44);
-    const g = ctx.createLinearGradient(sx - w / 2, y - h, sx + w / 2, y);
-    g.addColorStop(0, colA);
-    g.addColorStop(1, colB);
-    ctx.fillStyle = g;
+    // Brushed chrome tubular legs planted firmly into turf
+    const drawLeg = (x0, y0, x1, y1) => {
+      ctx.fillStyle = "rgba(8, 28, 8, 0.65)";
+      ctx.beginPath();
+      ctx.ellipse(x1, y1 + 1, 5.5, 2.4, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#475569";
+      ctx.lineWidth = 4.2;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1, y1);
+      ctx.stroke();
+      ctx.strokeStyle = "#f1f5f9";
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.moveTo(x0 - 0.5, y0);
+      ctx.lineTo(x1 - 0.5, y1 - 0.5);
+      ctx.stroke();
+    };
+    drawLeg(-41, -9, -44, 4);
+    drawLeg(-26, -11, -28, 1);
+    drawLeg(18, -10, 21, 4);
+    drawLeg(35, -18, 41, 3);
+
+    // Sleek molded glossy white Frutiger Aero ergonomic lounger shell
+    const isLime = colorScheme === "lime";
+    const cDark = isLime ? "#3f6212" : "#0369a1";
+    const cMid = isLime ? "#84cc16" : "#0ea5e9";
+    const cBright = isLime ? "#d9f99d" : "#7dd3fc";
+
+    ctx.fillStyle = "#e2e8f0";
+    ctx.strokeStyle = "#64748b";
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.roundRect(sx - w / 2, y - h * 0.78, w, h * 0.78, [w * 0.45, w * 0.45, 8, 8]);
+    ctx.moveTo(-48, -10);
+    ctx.bezierCurveTo(-24, -4, 0, -14, 16, -12);
+    ctx.quadraticCurveTo(32, -16, 48, -38);
+    ctx.quadraticCurveTo(52, -41, 47, -43);
+    ctx.lineTo(42, -40);
+    ctx.quadraticCurveTo(26, -19, 12, -16);
+    ctx.bezierCurveTo(-4, -18, -26, -9, -49, -15);
+    ctx.closePath();
     ctx.fill();
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.78)";
-    ctx.lineWidth = 1.8;
     ctx.stroke();
 
-    // Pump neck & nozzle
-    ctx.fillStyle = "#f8fafc";
-    ctx.fillRect(sx - 6, y - h * 0.90, 12, h * 0.14);
+    // Contoured waterproof cushion mattress with 3D gradient & quilted segments
+    const matG = ctx.createLinearGradient(-46, -24, 45, -12);
+    matG.addColorStop(0.0, cDark);
+    matG.addColorStop(0.28, cMid);
+    matG.addColorStop(0.65, cBright);
+    matG.addColorStop(1.0, cMid);
+    ctx.fillStyle = matG;
     ctx.beginPath();
-    ctx.roundRect(sx - 7, y - h * 0.96, 20, 6, 3);
+    ctx.moveTo(-47, -14);
+    ctx.bezierCurveTo(-24, -8, -2, -18, 13, -15);
+    ctx.quadraticCurveTo(28, -20, 44, -41);
+    ctx.quadraticCurveTo(46, -45, 40, -45);
+    ctx.quadraticCurveTo(23, -24, 10, -21);
+    ctx.bezierCurveTo(-5, -24, -26, -14, -47, -19);
+    ctx.quadraticCurveTo(-51, -17, -47, -14);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.78)";
+    ctx.lineWidth = 1.3;
+    ctx.stroke();
+
+    // Subtle quilted cushion seam ticks
+    ctx.strokeStyle = isLime ? "rgba(63, 98, 18, 0.34)" : "rgba(3, 105, 161, 0.34)";
+    ctx.lineWidth = 1.1;
+    for (const qx of [-34, -20, -6, 8]) {
+      ctx.beginPath();
+      ctx.moveTo(qx, -19);
+      ctx.lineTo(qx + 2, -12);
+      ctx.stroke();
+    }
+
+    // Plush white headrest pillow strapped cleanly near backrest crown
+    const pilG = ctx.createLinearGradient(30, -44, 42, -33);
+    pilG.addColorStop(0, "#ffffff");
+    pilG.addColorStop(1, "#cbd5e1");
+    ctx.fillStyle = pilG;
+    ctx.save();
+    ctx.translate(36, -38);
+    ctx.rotate(-0.82);
+    ctx.beginPath();
+    ctx.roundRect(-8, -4.5, 16, 9, 4.5);
+    ctx.fill();
+    ctx.strokeStyle = "#94a3b8";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.restore();
+
+    // Periodic ambient Myt reclining ON TOP of the cushion & pillow (drawn before front armrest!)
+    const cycleLen = 26.0;
+    const phase = (t + idx * 9.4) % cycleLen;
+    if (sprites && phase < 12.2) {
+      const fadeIn = Math.min(1, phase / 0.8);
+      const fadeOut = Math.min(1, (12.2 - phase) / 0.8);
+      const occAlpha = fadeIn * fadeOut;
+      const hopY = (1 - Math.min(fadeIn, fadeOut)) * 12;
+      const breathe = Math.sin(t * 2.4 + idx * 1.7) * 1.2;
+      const headSpr = idx % 2 === 0 ? sprites.mytHeadLaugh : sprites.mytHeadO;
+      ctx.save();
+      ctx.globalAlpha = occAlpha;
+      ctx.translate(0, -hopY + breathe);
+
+      // Cozy tinted soap-bubble/towel reclining body resting along cushion
+      const bodyCol = idx % 3 === 0 ? "#60a5fa" : idx % 3 === 1 ? "#a78bfa" : "#34d399";
+      const bG = ctx.createLinearGradient(-22, -30, 18, -12);
+      bG.addColorStop(0, "#ffffff");
+      bG.addColorStop(0.45, bodyCol);
+      bG.addColorStop(1, "#1e3a8a");
+      ctx.fillStyle = bG;
+      ctx.beginPath();
+      ctx.ellipse(-4, -22, 22, 9, -0.10, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.78)";
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+
+      // Reclined cheerful Myt head resting on pillow (un-flipped so face isn't mirrored!)
+      if (headSpr && headSpr.complete && headSpr.naturalWidth > 0) {
+        const r = 17;
+        ctx.save();
+        ctx.translate(24, -36);
+        ctx.rotate(-0.20 + Math.sin(t * 1.5 + idx) * 0.04);
+        if (flip) ctx.scale(-1, 1);
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.clip();
+        ctx.drawImage(headSpr, -r, -r, r * 2, r * 2);
+        ctx.restore();
+        drawIridescentBubble(ctx, 24, -36, r + 2.5, t, idx + 7, occAlpha * 0.55);
+      }
+
+      // Tiny rising relax soap bubble showing chill vibe
+      const bPh = (t * 0.55 + idx * 0.37) % 1;
+      drawMytStyleSoapBubble(ctx, 20 + Math.sin(t * 3 + idx) * 6, -57 - bPh * 22, 3.2 + bPh * 2.2, (1 - bPh) * occAlpha * 0.78);
+      ctx.restore();
+    }
+
+    // Sleek glossy white/chrome arched side armrest in front
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.moveTo(2, -17);
+    ctx.quadraticCurveTo(10, -26, 22, -26);
+    ctx.lineTo(25, -20);
+    ctx.stroke();
+    ctx.strokeStyle = "#94a3b8";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // Grass tufts hugging bottom of lounger legs so it sits IN the meadow!
+    drawMeadowGrassTufts(ctx, -47, 44, 4, idx + 31, 9, 7.5);
+    ctx.restore();
+  }
+
+  function drawChemDispenserBottle(ctx, sx, y, colA, colB, h = 88) {
+    ctx.save();
+    const w = Math.round(h * 0.50);
+    const bodyTop = y - h * 0.74;
+    const bodyH = h * 0.74;
+
+    // Wide soft lawn shadow + tight dark-green crevice AO right underneath bottle base
+    const castG = ctx.createRadialGradient(sx + 6, y + 3, 4, sx + 6, y + 3, w * 0.92);
+    castG.addColorStop(0.0, "rgba(8, 28, 10, 0.58)");
+    castG.addColorStop(0.55, "rgba(12, 42, 14, 0.28)");
+    castG.addColorStop(1.0, "rgba(12, 42, 14, 0)");
+    ctx.fillStyle = castG;
+    ctx.beginPath();
+    ctx.ellipse(sx + 6, y + 3, w * 0.90, 9.5, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Glossy water droplet badge on front
-    ctx.fillStyle = "rgba(186, 230, 253, 0.88)";
+    ctx.fillStyle = "rgba(6, 22, 8, 0.72)";
     ctx.beginPath();
-    ctx.moveTo(sx, y - h * 0.56);
-    ctx.quadraticCurveTo(sx + w * 0.26, y - h * 0.34, sx, y - h * 0.24);
-    ctx.quadraticCurveTo(sx - w * 0.26, y - h * 0.34, sx, y - h * 0.56);
+    ctx.ellipse(sx, y + 1, w * 0.48, 4.8, 0, 0, Math.PI * 2);
     ctx.fill();
+
+    // Sculpted 3D contoured translucent soap bottle path
+    const traceBody = () => {
+      ctx.beginPath();
+      ctx.moveTo(sx - w * 0.24, bodyTop);
+      ctx.bezierCurveTo(sx - w * 0.52, bodyTop + bodyH * 0.14, sx - w * 0.54, bodyTop + bodyH * 0.62, sx - w * 0.44, y - 3);
+      ctx.quadraticCurveTo(sx, y + 4, sx + w * 0.44, y - 3);
+      ctx.bezierCurveTo(sx + w * 0.54, bodyTop + bodyH * 0.62, sx + w * 0.52, bodyTop + bodyH * 0.14, sx + w * 0.24, bodyTop);
+      ctx.closePath();
+    };
+
+    // Cylindrical 3D shaded pearlescent fill (darker rims, luminous translucent center)
+    const g = ctx.createLinearGradient(sx - w * 0.52, 0, sx + w * 0.52, 0);
+    g.addColorStop(0.0, colB);
+    g.addColorStop(0.24, colA);
+    g.addColorStop(0.50, "#f0f9ff");
+    g.addColorStop(0.76, colA);
+    g.addColorStop(1.0, colB);
+    traceBody();
+    ctx.fillStyle = g;
+    ctx.fill();
+
+    // Vertical tint depth + lower soap density
+    ctx.save();
+    traceBody();
+    ctx.clip();
+    const vg = ctx.createLinearGradient(0, bodyTop, 0, y);
+    vg.addColorStop(0.0, "rgba(255, 255, 255, 0.35)");
+    vg.addColorStop(0.22, "rgba(255, 255, 255, 0.0)");
+    vg.addColorStop(0.78, "rgba(15, 23, 42, 0.10)");
+    vg.addColorStop(1.0, "rgba(6, 28, 42, 0.34)");
+    ctx.fillStyle = vg;
+    ctx.fillRect(sx - w, bodyTop, w * 2, bodyH + 8);
+
+    // Wavy translucent internal liquid soap fill line & tiny micro-bubbles
+    ctx.fillStyle = "rgba(255, 255, 255, 0.28)";
+    ctx.beginPath();
+    ctx.ellipse(sx, bodyTop + bodyH * 0.18, w * 0.44, 4.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    for (const [bx, by, br] of [[-7, 0.68, 2.2], [8, 0.56, 1.8], [-3, 0.42, 1.6], [5, 0.78, 2.6]]) {
+      ctx.fillStyle = "rgba(255, 255, 255, 0.45)";
+      ctx.beginPath();
+      ctx.arc(sx + bx, bodyTop + bodyH * by, br, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Thick clear glossy acrylic glass base lip
+    ctx.fillStyle = "rgba(255, 255, 255, 0.42)";
+    ctx.fillRect(sx - w * 0.5, y - 6, w, 5);
+
+    // Tall curved Frutiger Aero glossy plastic highlight strip on left shoulder
+    ctx.fillStyle = "rgba(255, 255, 255, 0.58)";
+    ctx.beginPath();
+    ctx.ellipse(sx - w * 0.24, bodyTop + bodyH * 0.44, w * 0.08, bodyH * 0.34, 0.08, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "rgba(255, 255, 255, 0.28)";
+    ctx.beginPath();
+    ctx.ellipse(sx + w * 0.30, bodyTop + bodyH * 0.50, w * 0.04, bodyH * 0.28, -0.06, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    traceBody();
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+
+    // Frosted oval label badge & crisp glossy water droplet emblem
+    ctx.fillStyle = "rgba(255, 255, 255, 0.62)";
+    ctx.beginPath();
+    ctx.ellipse(sx, bodyTop + bodyH * 0.54, w * 0.28, bodyH * 0.24, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.9)";
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
+
+    const dg = ctx.createLinearGradient(sx, bodyTop + bodyH * 0.38, sx, bodyTop + bodyH * 0.68);
+    dg.addColorStop(0, "#ffffff");
+    dg.addColorStop(0.45, colA);
+    dg.addColorStop(1, colB);
+    ctx.fillStyle = dg;
+    ctx.beginPath();
+    ctx.moveTo(sx, bodyTop + bodyH * 0.37);
+    ctx.bezierCurveTo(sx + w * 0.20, bodyTop + bodyH * 0.55, sx + w * 0.16, bodyTop + bodyH * 0.69, sx, bodyTop + bodyH * 0.69);
+    ctx.bezierCurveTo(sx - w * 0.16, bodyTop + bodyH * 0.69, sx - w * 0.20, bodyTop + bodyH * 0.55, sx, bodyTop + bodyH * 0.37);
+    ctx.closePath();
+    ctx.fill();
+
+    // Brushed metallic chrome ribbed screw collar
+    const colG = ctx.createLinearGradient(sx - w * 0.25, 0, sx + w * 0.25, 0);
+    colG.addColorStop(0.0, "#475569");
+    colG.addColorStop(0.32, "#f8fafc");
+    colG.addColorStop(0.70, "#94a3b8");
+    colG.addColorStop(1.0, "#334155");
+    ctx.fillStyle = colG;
+    ctx.beginPath();
+    ctx.roundRect(sx - w * 0.23, bodyTop - 7, w * 0.46, 10, 3);
+    ctx.fill();
+    ctx.strokeStyle = "#475569";
+    ctx.lineWidth = 0.9;
+    ctx.stroke();
+
+    // Pump stem & sleek curved white/chrome dispenser spout + glistening soap drop
+    ctx.fillStyle = colG;
+    ctx.fillRect(sx - 3.6, bodyTop - h * 0.19, 7.2, h * 0.12);
+    const headG = ctx.createLinearGradient(sx - 9, bodyTop - h * 0.24, sx + 18, bodyTop - h * 0.16);
+    headG.addColorStop(0, "#ffffff");
+    headG.addColorStop(0.6, "#e2e8f0");
+    headG.addColorStop(1, "#94a3b8");
+    ctx.fillStyle = headG;
+    ctx.beginPath();
+    ctx.moveTo(sx - 8, bodyTop - h * 0.19);
+    ctx.quadraticCurveTo(sx - 8, bodyTop - h * 0.26, sx + 2, bodyTop - h * 0.25);
+    ctx.lineTo(sx + 17, bodyTop - h * 0.21);
+    ctx.lineTo(sx + 19, bodyTop - h * 0.16);
+    ctx.lineTo(sx + 14, bodyTop - h * 0.16);
+    ctx.lineTo(sx + 12, bodyTop - h * 0.19);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = "#64748b";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // Tiny glossy hanging soap droplet right under pump nozzle tip
+    ctx.fillStyle = "#e0f7ff";
+    ctx.beginPath();
+    ctx.arc(sx + 16.5, bodyTop - h * 0.135, 2.3, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Lush grass blades wrapping around front bottom edge so bottle stands IN the meadow!
+    drawMeadowGrassTufts(ctx, sx - w * 0.44, sx + w * 0.44, y + 1, Math.round(h), 8, 7.5);
     ctx.restore();
   }
 
   function drawGlassCapsuleTable(ctx, sx, y) {
     ctx.save();
-    ctx.fillStyle = "rgba(18, 52, 16, 0.28)";
+    // Grounded shadow + chrome frame legs + frosted aqua beveled tabletop + tiny Aero drink
+    const shG = ctx.createRadialGradient(sx, y + 4, 4, sx, y + 4, 34);
+    shG.addColorStop(0, "rgba(10, 34, 12, 0.46)");
+    shG.addColorStop(1, "rgba(10, 34, 12, 0)");
+    ctx.fillStyle = shG;
     ctx.beginPath();
-    ctx.ellipse(sx, y + 3, 28, 6, 0, 0, Math.PI * 2);
+    ctx.ellipse(sx, y + 4, 34, 8, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = "rgba(56, 189, 248, 0.62)";
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
-    ctx.lineWidth = 2;
+
+    ctx.strokeStyle = "#64748b";
+    ctx.lineWidth = 3.2;
     ctx.beginPath();
-    ctx.roundRect(sx - 24, y - 18, 48, 16, 5);
-    ctx.fill();
+    ctx.moveTo(sx - 18, y - 16); ctx.lineTo(sx - 21, y + 2);
+    ctx.moveTo(sx + 18, y - 16); ctx.lineTo(sx + 21, y + 2);
     ctx.stroke();
-    ctx.fillRect(sx - 20, y - 4, 4, 6);
-    ctx.fillRect(sx + 16, y - 4, 4, 6);
+    ctx.strokeStyle = "#f8fafc";
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(sx - 18.5, y - 16); ctx.lineTo(sx - 21.5, y + 1);
+    ctx.moveTo(sx + 17.5, y - 16); ctx.lineTo(sx + 20.5, y + 1);
+    ctx.stroke();
+
+    // Translucent cyan glass capsule tabletop with glossy oval top
+    const tg = ctx.createLinearGradient(sx - 26, y - 24, sx + 26, y - 12);
+    tg.addColorStop(0, "rgba(255, 255, 255, 0.88)");
+    tg.addColorStop(0.5, "rgba(103, 232, 249, 0.72)");
+    tg.addColorStop(1, "rgba(14, 165, 233, 0.78)");
+    ctx.fillStyle = tg;
+    ctx.beginPath();
+    ctx.ellipse(sx, y - 18, 28, 8.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+
+    // Tiny glossy aqua juice glass with lime straw
+    ctx.fillStyle = "rgba(56, 189, 248, 0.85)";
+    ctx.beginPath();
+    ctx.roundRect(sx - 4, y - 32, 9, 13, 2);
+    ctx.fill();
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.strokeStyle = "#84cc16";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(sx + 1, y - 31); ctx.lineTo(sx + 5, y - 37);
+    ctx.stroke();
+
+    drawMeadowGrassTufts(ctx, sx - 24, sx + 24, y + 2, 19, 6, 6);
     ctx.restore();
   }
 
@@ -2164,19 +2478,70 @@
     const leftX = fx - drawW / 2;
     const topY = groundY - drawH;
 
-    // Ground contact shadow + luminous cyan pool-side aura cleanly on grass above pool edge
-    const shG = ctx.createRadialGradient(fx, groundY - 2, 10, fx, groundY - 2, drawW * 0.56);
-    shG.addColorStop(0, "rgba(12, 42, 24, 0.42)");
-    shG.addColorStop(0.65, "rgba(6, 182, 212, 0.16)");
-    shG.addColorStop(1, "rgba(6, 182, 212, 0)");
-    ctx.fillStyle = shG;
+    // Grounded mounting pad + double-layer contact AO shadow so Bubble Generator sits SOLIDLY in the lawn!
+    const castG = ctx.createRadialGradient(fx + 10, groundY + 4, 14, fx + 10, groundY + 4, drawW * 0.72);
+    castG.addColorStop(0.0, "rgba(8, 28, 12, 0.58)");
+    castG.addColorStop(0.58, "rgba(12, 38, 16, 0.28)");
+    castG.addColorStop(1.0, "rgba(12, 38, 16, 0)");
+    ctx.fillStyle = castG;
     ctx.beginPath();
-    ctx.ellipse(fx, groundY - 1, drawW * 0.54, 8.5, 0, 0, Math.PI * 2);
+    ctx.ellipse(fx + 10, groundY + 4, drawW * 0.70, 14, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Subtle wet soapy apron puddle bridging the pad toward the pool curb (y=437)
+    const wetG = ctx.createRadialGradient(fx, groundY + 9, 8, fx, groundY + 9, drawW * 0.62);
+    wetG.addColorStop(0.0, "rgba(103, 232, 249, 0.34)");
+    wetG.addColorStop(0.6, "rgba(56, 189, 248, 0.16)");
+    wetG.addColorStop(1.0, "rgba(56, 189, 248, 0)");
+    ctx.fillStyle = wetG;
+    ctx.beginPath();
+    ctx.ellipse(fx, groundY + 9, drawW * 0.60, 11, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Sleek low-profile Frutiger Aero circular stone/chrome deck pad
+    const padG = ctx.createLinearGradient(fx - drawW * 0.52, groundY - 6, fx + drawW * 0.52, groundY + 10);
+    padG.addColorStop(0.0, "#94a3b8");
+    padG.addColorStop(0.32, "#f8fafc");
+    padG.addColorStop(0.68, "#e2e8f0");
+    padG.addColorStop(1.0, "#64748b");
+    ctx.fillStyle = padG;
+    ctx.beginPath();
+    ctx.ellipse(fx, groundY + 2, drawW * 0.52, 11.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#475569";
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+
+    // Upper glowing aqua LED collar bevel inside pad
+    ctx.fillStyle = "#f1f5f9";
+    ctx.beginPath();
+    ctx.ellipse(fx, groundY - 1, drawW * 0.46, 9, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(6, 182, 212, 0.65)";
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+
+    // Tight dark ambient-occlusion crevice directly underneath rounded white bottle pedestal
+    const aoG = ctx.createRadialGradient(fx, groundY - 1, 6, fx, groundY - 1, drawW * 0.41);
+    aoG.addColorStop(0.0, "rgba(8, 28, 36, 0.72)");
+    aoG.addColorStop(0.70, "rgba(8, 28, 36, 0.44)");
+    aoG.addColorStop(1.0, "rgba(8, 28, 36, 0)");
+    ctx.fillStyle = aoG;
+    ctx.beginPath();
+    ctx.ellipse(fx, groundY - 1, drawW * 0.40, 7.5, 0, 0, Math.PI * 2);
     ctx.fill();
 
     if (fsImg && fsImg.complete && fsImg.naturalWidth > 0) {
       ctx.drawImage(fsImg, leftX, topY, drawW, drawH);
     }
+
+    // Soft curved bottom rim AO + grass blades lapping around the front edge of the pad
+    ctx.strokeStyle = "rgba(15, 42, 56, 0.34)";
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.ellipse(fx, groundY - 2, drawW * 0.32, 4.5, 0, 0.12 * Math.PI, 0.88 * Math.PI);
+    ctx.stroke();
+    drawMeadowGrassTufts(ctx, fx - drawW * 0.52, fx + drawW * 0.52, groundY + 7, 73, 14, 8.5);
 
     // 1) Animated shimmering cyan fluid pulses & tiny rising micro-bubbles inside BOTH glass side handles & central oval capsule
     const speedMul = isBurst ? 2.5 : 1.0;
@@ -2238,7 +2603,7 @@
     drawGlassSign(
       ctx,
       fx,
-      Math.max(92, topY - 12),
+      Math.max(46, topY - 40),
       isBurst ? "✨ ПУЗЫРЕГЕНЕРАТОР НА МАКСИМУМЕ!" : "✨ ПУЗЫРЕГЕНЕРАТОР (E)",
       "Мыльные пузыри • Бирюзовая энергия (+25 HP)",
       "#06b6d4"
@@ -2265,19 +2630,65 @@
     const cwImg = sprites.humanCarwash;
     const { baseY, drawW, drawH, leftX, topY } = getHumanCarwashBounds(cx, sprites);
 
-    // Subtle ground contact shadow flush up against pool edge
-    const shG = ctx.createRadialGradient(cx, baseY - 2, 28, cx, baseY - 2, drawW * 0.52);
-    shG.addColorStop(0, "rgba(12, 42, 24, 0.36)");
-    shG.addColorStop(0.72, "rgba(14, 165, 233, 0.14)");
-    shG.addColorStop(1, "rgba(14, 165, 233, 0)");
-    ctx.fillStyle = shG;
+    // Grounded foundation apron connecting flush to pool curb + double-layer contact AO shadow so Car Wash never floats!
+    const apronLeft = Math.min(leftX - 8, 2746 - camX);
+    const apronW = (leftX + drawW + 10) - apronLeft;
+
+    // 1) Broad soft cast shadow extending onto the grass in front of the whole structure
+    const castG = ctx.createLinearGradient(0, baseY - 2, 0, baseY + 28);
+    castG.addColorStop(0.0, "rgba(8, 28, 10, 0.68)");
+    castG.addColorStop(0.32, "rgba(10, 34, 12, 0.40)");
+    castG.addColorStop(0.72, "rgba(12, 42, 16, 0.14)");
+    castG.addColorStop(1.0, "rgba(12, 42, 16, 0)");
+    ctx.fillStyle = castG;
     ctx.beginPath();
-    ctx.ellipse(cx, baseY + 1, drawW * 0.52, 13, 0, 0, Math.PI * 2);
+    ctx.roundRect(apronLeft - 8, baseY - 4, apronW + 22, 32, 14);
+    ctx.fill();
+
+    // 2) Continuous concrete/aqua-chrome foundation skirt bridging cleanly to pool wall
+    const skirtG = ctx.createLinearGradient(0, baseY - 10, 0, baseY + 11);
+    skirtG.addColorStop(0.0, "#e2e8f0");
+    skirtG.addColorStop(0.45, "#cbd5e1");
+    skirtG.addColorStop(1.0, "#64748b");
+    ctx.fillStyle = skirtG;
+    ctx.beginPath();
+    ctx.roundRect(apronLeft, baseY - 10, apronW, 20, 6);
+    ctx.fill();
+    ctx.strokeStyle = "#475569";
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+
+    // Drainage grate slats along concrete apron front
+    ctx.strokeStyle = "rgba(51, 65, 85, 0.42)";
+    ctx.lineWidth = 1.4;
+    for (let gx = apronLeft + 18; gx < apronLeft + apronW - 14; gx += 18) {
+      ctx.beginPath();
+      ctx.moveTo(gx, baseY - 2);
+      ctx.lineTo(gx, baseY + 7);
+      ctx.stroke();
+    }
+
+    // Subtle wet soapy water runoff glimmering beneath tunnel exits
+    const puddleG = ctx.createRadialGradient(cx, baseY + 13, 32, cx, baseY + 13, drawW * 0.46);
+    puddleG.addColorStop(0.0, "rgba(125, 211, 252, 0.34)");
+    puddleG.addColorStop(0.65, "rgba(56, 189, 248, 0.12)");
+    puddleG.addColorStop(1.0, "rgba(56, 189, 248, 0)");
+    ctx.fillStyle = puddleG;
+    ctx.beginPath();
+    ctx.ellipse(cx, baseY + 13, drawW * 0.46, 10, 0, 0, Math.PI * 2);
     ctx.fill();
 
     if (cwImg && cwImg.complete && cwImg.naturalWidth > 0) {
       ctx.drawImage(cwImg, leftX, topY, drawW, drawH);
     }
+
+    // 3) Tight dark crevice AO line directly beneath white sill + overlapping grass blades embedding base into meadow!
+    const seamG = ctx.createLinearGradient(0, baseY - 4, 0, baseY + 5);
+    seamG.addColorStop(0.0, "rgba(15, 23, 42, 0.52)");
+    seamG.addColorStop(1.0, "rgba(15, 23, 42, 0)");
+    ctx.fillStyle = seamG;
+    ctx.fillRect(leftX + 2, baseY - 3, drawW - 4, 8);
+    drawMeadowGrassTufts(ctx, apronLeft - 2, apronLeft + apronW + 2, baseY + 10, 91, 32, 9.5);
 
     // 4 Realistic spinning 3D blue-white cylindrical brushes inside tunnel (using sharpened brush bristles + chrome ceiling hubs!)
     const spinSpeed = isWashing ? 3.2 : 0.75; // full cylinder revolutions per sec
@@ -2494,39 +2905,82 @@
     ctx.restore();
   }
 
-  function getShowerLiftBounds(sx, groundY, sprites) {
+  function getShowerLiftHoverY(t = 0, liftActive = false) {
+    const baseLift = liftActive ? -22 : -15;
+    const amp = liftActive ? 3.5 : 6.0;
+    const freq = liftActive ? 5.2 : 2.15;
+    return baseLift + Math.sin(t * freq) * amp;
+  }
+
+  function getShowerLiftBounds(sx, groundY, sprites, t = 0, liftActive = false) {
     const drawH = 266;
     const slImg = sprites.showerLift;
     const drawW = slImg && slImg.complete && slImg.naturalWidth > 0
       ? (slImg.naturalWidth / slImg.naturalHeight) * drawH
       : 156;
-    return { groundY, drawW, drawH, leftX: sx - drawW / 2, topY: groundY - drawH };
+    const hoverY = getShowerLiftHoverY(t, liftActive);
+    return { groundY, hoverY, drawW, drawH, leftX: sx - drawW / 2, topY: groundY - drawH + hoverY };
   }
 
   function drawShowerLift(ctx, worldX, camX, groundY, sprites, t, liftActive = false) {
     const sx = worldX - camX;
     if (sx < -220 || sx > 1500) return;
-    const { drawW, drawH, leftX, topY } = getShowerLiftBounds(sx, groundY, sprites);
+    const { hoverY, drawW, drawH, leftX, topY } = getShowerLiftBounds(sx, groundY, sprites, t, liftActive);
+    const heightFactor = Math.max(0.75, 1.0 - Math.abs(hoverY) * 0.009);
     ctx.save();
 
-    // Soft glass shadow on tiled platform
-    const shG = ctx.createRadialGradient(sx, groundY + 2, 12, sx, groundY + 2, drawW * 0.62);
-    shG.addColorStop(0, "rgba(8, 47, 73, 0.34)");
-    shG.addColorStop(0.7, "rgba(14, 165, 233, 0.16)");
+    // Soft floating shadow anchored on the floor below levitating cabin (shrinks subtly as cabin rises!)
+    const shG = ctx.createRadialGradient(sx, groundY + 4, 8, sx, groundY + 4, drawW * 0.62 * heightFactor);
+    shG.addColorStop(0, `rgba(6, 38, 66, ${0.34 * heightFactor})`);
+    shG.addColorStop(0.55, `rgba(14, 165, 233, ${0.18 * heightFactor})`);
     shG.addColorStop(1, "rgba(14, 165, 233, 0)");
     ctx.fillStyle = shG;
     ctx.beginPath();
-    ctx.ellipse(sx, groundY + 2, drawW * 0.58, 12, 0, 0, Math.PI * 2);
+    ctx.ellipse(sx, groundY + 4, drawW * 0.56 * heightFactor, 12 * heightFactor, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Subtle elevator floor light aura
-    const auraAlpha = liftActive ? 0.55 : (0.18 + Math.sin(t * 2.6) * 0.06);
-    const lG = ctx.createRadialGradient(sx, groundY - 10, 4, sx, groundY - 10, drawW * 0.65);
-    lG.addColorStop(0, `rgba(103, 232, 249, ${auraAlpha})`);
+    // Anti-gravity holographic Frutiger Aero cyan levitation pad & pulsing ripple rings on floor!
+    const auraAlpha = liftActive ? 0.72 : (0.34 + Math.sin(t * 2.8) * 0.10);
+    const lG = ctx.createRadialGradient(sx, groundY + 2, 4, sx, groundY + 2, drawW * 0.66);
+    lG.addColorStop(0, `rgba(165, 243, 252, ${auraAlpha})`);
+    lG.addColorStop(0.5, `rgba(56, 189, 248, ${auraAlpha * 0.45})`);
     lG.addColorStop(1, "rgba(56, 189, 248, 0)");
     ctx.fillStyle = lG;
     ctx.beginPath();
-    ctx.ellipse(sx, groundY - 6, drawW * 0.62, 16, 0, 0, Math.PI * 2);
+    ctx.ellipse(sx, groundY + 2, drawW * 0.58, 14, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    for (let r = 0; r < 2; r++) {
+      const rp = (t * (liftActive ? 1.6 : 0.62) + r * 0.5) % 1;
+      ctx.strokeStyle = `rgba(103, 232, 249, ${(1 - rp) * (liftActive ? 0.85 : 0.52)})`;
+      ctx.lineWidth = 2.0 - rp * 1.1;
+      ctx.beginPath();
+      ctx.ellipse(sx, groundY + 2, drawW * (0.30 + rp * 0.34), 6 + rp * 8, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Soft downward anti-gravity light cones connecting floating tray underside to floor ring
+    const coneTop = groundY + hoverY - 4;
+    const coneG = ctx.createLinearGradient(0, coneTop, 0, groundY + 4);
+    coneG.addColorStop(0, `rgba(103, 232, 249, ${liftActive ? 0.55 : 0.30})`);
+    coneG.addColorStop(1, "rgba(56, 189, 248, 0.0)");
+    ctx.fillStyle = coneG;
+    ctx.beginPath();
+    ctx.moveTo(sx - drawW * 0.38, coneTop);
+    ctx.lineTo(sx + drawW * 0.38, coneTop);
+    ctx.lineTo(sx + drawW * 0.48, groundY + 4);
+    ctx.lineTo(sx - drawW * 0.48, groundY + 4);
+    ctx.closePath();
+    ctx.fill();
+
+    // Glowing aqua underside thruster rim directly beneath hovering cabin base
+    const underG = ctx.createRadialGradient(sx, coneTop + 2, 4, sx, coneTop + 2, drawW * 0.46);
+    underG.addColorStop(0, `rgba(224, 247, 255, ${liftActive ? 0.92 : 0.62})`);
+    underG.addColorStop(0.6, `rgba(34, 211, 238, ${liftActive ? 0.55 : 0.28})`);
+    underG.addColorStop(1, "rgba(34, 211, 238, 0)");
+    ctx.fillStyle = underG;
+    ctx.beginPath();
+    ctx.ellipse(sx, coneTop + 2, drawW * 0.44, 7.5, 0, 0, Math.PI * 2);
     ctx.fill();
 
     if (sprites.showerLift && sprites.showerLift.complete && sprites.showerLift.naturalWidth > 0) {
@@ -2535,12 +2989,12 @@
 
     // Active teleport beam shimmer inside rear cabin
     if (liftActive) {
-      const beamG = ctx.createLinearGradient(0, topY + 24, 0, groundY - 22);
-      beamG.addColorStop(0, "rgba(165, 243, 252, 0.52)");
-      beamG.addColorStop(0.5, "rgba(255, 255, 255, 0.42)");
-      beamG.addColorStop(1, "rgba(56, 189, 248, 0.62)");
+      const beamG = ctx.createLinearGradient(0, topY + 24, 0, topY + drawH * 0.85);
+      beamG.addColorStop(0, "rgba(165, 243, 252, 0.56)");
+      beamG.addColorStop(0.5, "rgba(255, 255, 255, 0.46)");
+      beamG.addColorStop(1, "rgba(56, 189, 248, 0.66)");
       ctx.fillStyle = beamG;
-      ctx.fillRect(leftX + drawW * 0.22, topY + 24, drawW * 0.56, drawH - 52);
+      ctx.fillRect(leftX + drawW * 0.22, topY + 24, drawW * 0.56, drawH * 0.85 - 24);
     }
     ctx.restore();
   }
@@ -2548,23 +3002,34 @@
   function drawShowerLiftFront(ctx, worldX, camX, groundY, sprites, t, labelTitle, labelSub, liftActive = false) {
     const sx = worldX - camX;
     if (sx < -220 || sx > 1500) return;
-    const { drawW, drawH, leftX, topY } = getShowerLiftBounds(sx, groundY, sprites);
+    const { hoverY, drawW, drawH, leftX, topY } = getShowerLiftBounds(sx, groundY, sprites, t, liftActive);
     ctx.save();
 
+    // Tiny anti-gravity light motes sparkling in the levitation gap below floating cabin
+    for (let m = 0; m < 6; m++) {
+      const mp = (t * 1.15 + m / 6) % 1;
+      const mx = sx + Math.sin(t * 2.8 + m * 1.7) * (drawW * 0.36);
+      const my = groundY + 3 - mp * (Math.abs(hoverY) + 4);
+      ctx.fillStyle = `rgba(224, 247, 255, ${Math.sin(mp * Math.PI) * 0.85})`;
+      ctx.beginPath();
+      ctx.arc(mx, my, 1.8 + (m % 2), 0, Math.PI * 2);
+      ctx.fill();
+    }
+
     // Rising sky-mist & sparkling droplets inside shower cabin lift
-    const pCount = liftActive ? 14 : 4;
+    const pCount = liftActive ? 14 : 5;
     for (let i = 0; i < pCount; i++) {
       const ph = ((t * (liftActive ? 1.8 : 0.45) + i / pCount) % 1);
       const px = sx + Math.sin(t * 3.4 + i * 2.1) * (drawW * 0.20);
-      const py = groundY - 34 - ph * (drawH - 68);
-      drawIridescentBubble(ctx, px, py, liftActive ? 3.8 : 2.3, t, i, (1 - ph) * (liftActive ? 0.9 : 0.45));
+      const py = (topY + drawH - 36) - ph * (drawH - 68);
+      drawIridescentBubble(ctx, px, py, liftActive ? 3.8 : 2.3, t, i, (1 - ph) * (liftActive ? 0.9 : 0.48));
     }
 
     if (sprites.showerLiftFront && sprites.showerLiftFront.complete && sprites.showerLiftFront.naturalWidth > 0) {
       ctx.drawImage(sprites.showerLiftFront, leftX, topY, drawW, drawH);
     }
 
-    drawGlassSign(ctx, sx, topY - 24, labelTitle, labelSub, "#06b6d4");
+    drawGlassSign(ctx, sx, topY - 26, labelTitle, labelSub, "#06b6d4");
     ctx.restore();
   }
 
@@ -2843,153 +3308,277 @@
     ctx.restore();
   }
 
+  let PORCELAIN_TILE_CACHE = null;
+
+  function getPorcelainTileSheet() {
+    if (PORCELAIN_TILE_CACHE) return PORCELAIN_TILE_CACHE;
+    const tw = 88;
+    const th = 44;
+    const oc = document.createElement("canvas");
+    oc.width = tw * 2;
+    oc.height = th * 2;
+    const g = oc.getContext("2d");
+
+    const paintTile = (ox, oy, isBlue, seed) => {
+      const bg = g.createLinearGradient(ox, oy, ox + tw, oy + th);
+      if (isBlue) {
+        bg.addColorStop(0.0, "#dcf4ff");
+        bg.addColorStop(0.45, "#bfe7fc");
+        bg.addColorStop(1.0, "#9fd7f8");
+      } else {
+        bg.addColorStop(0.0, "#ffffff");
+        bg.addColorStop(0.52, "#f3faff");
+        bg.addColorStop(1.0, "#e2f2fc");
+      }
+      g.fillStyle = bg;
+      g.fillRect(ox, oy, tw, th);
+
+      g.save();
+      g.beginPath();
+      g.rect(ox + 1, oy + 1, tw - 2, th - 2);
+      g.clip();
+      for (let v = 0; v < 3; v++) {
+        const yA = oy + ((seed * 17 + v * 19) % th);
+        const yB = oy + ((seed * 29 + v * 13 + 11) % th);
+        g.strokeStyle = isBlue
+          ? `rgba(255, 255, 255, ${0.24 - v * 0.05})`
+          : `rgba(125, 195, 232, ${0.15 - v * 0.03})`;
+        g.lineWidth = 1.4 + (v % 2) * 1.1;
+        g.beginPath();
+        g.moveTo(ox - 4, yA);
+        g.bezierCurveTo(
+          ox + tw * 0.35, yA + (v % 2 === 0 ? 9 : -8),
+          ox + tw * 0.68, yB + (v % 2 === 0 ? -7 : 8),
+          ox + tw + 4, yB
+        );
+        g.stroke();
+      }
+      const sp = g.createRadialGradient(ox + tw * 0.28, oy + th * 0.25, 2, ox + tw * 0.28, oy + th * 0.25, tw * 0.58);
+      sp.addColorStop(0, "rgba(255, 255, 255, 0.36)");
+      sp.addColorStop(1, "rgba(255, 255, 255, 0)");
+      g.fillStyle = sp;
+      g.fillRect(ox, oy, tw, th);
+      g.restore();
+
+      g.strokeStyle = "rgba(255, 255, 255, 0.88)";
+      g.lineWidth = 1.4;
+      g.beginPath();
+      g.moveTo(ox + 1, oy + th - 1.5);
+      g.lineTo(ox + 1, oy + 1);
+      g.lineTo(ox + tw - 1.5, oy + 1);
+      g.stroke();
+
+      g.strokeStyle = isBlue ? "rgba(14, 116, 180, 0.28)" : "rgba(100, 165, 206, 0.24)";
+      g.lineWidth = 1.4;
+      g.beginPath();
+      g.moveTo(ox + tw - 1, oy + 1.5);
+      g.lineTo(ox + tw - 1, oy + th - 1);
+      g.lineTo(ox + 1.5, oy + th - 1);
+      g.stroke();
+
+      g.strokeStyle = "rgba(148, 194, 224, 0.52)";
+      g.lineWidth = 1;
+      g.strokeRect(ox + 0.5, oy + 0.5, tw - 1, th - 1);
+    };
+
+    paintTile(0, 0, false, 1);
+    paintTile(tw, 0, true, 2);
+    paintTile(0, th, true, 3);
+    paintTile(tw, th, false, 4);
+    PORCELAIN_TILE_CACHE = oc;
+    return oc;
+  }
+
   function drawCloudOfficeBackdrop(ctx, camX, canvasW, canvasH, zone, sprites, t) {
     const wallW = (zone && zone.width) || 1600;
     const floorY = 438;
     const soffitH = 22;
     ctx.save();
 
-    // 1. High-altitude sky beyond panoramic glass windows (NO ground/trees — only endless sky & moving clouds!)
+    // 1. High-altitude sky beyond panoramic glass windows (NO ground/trees — only endless sky & photoreal moving clouds!)
     const sky = ctx.createLinearGradient(0, 0, 0, floorY);
-    sky.addColorStop(0.0, "#055ac0");
-    sky.addColorStop(0.36, "#1f8ee8");
-    sky.addColorStop(0.72, "#74cbf8");
-    sky.addColorStop(1.0, "#e2f5ff");
+    sky.addColorStop(0.0, "#0453b6");
+    sky.addColorStop(0.34, "#1b89e6");
+    sky.addColorStop(0.70, "#6dc5f7");
+    sky.addColorStop(1.0, "#def3ff");
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, canvasW, floorY);
 
-    // Subtle sunlit upper-right atmospheric bloom
-    const sunG = ctx.createRadialGradient(canvasW * 0.82 - camX * 0.12, 48, 12, canvasW * 0.82 - camX * 0.12, 48, 340);
-    sunG.addColorStop(0.0, "rgba(255, 255, 255, 0.55)");
-    sunG.addColorStop(0.35, "rgba(224, 247, 255, 0.24)");
+    // Subtle sunlit upper-right atmospheric solar bloom
+    const sunX = canvasW * 0.84 - camX * 0.12;
+    const sunG = ctx.createRadialGradient(sunX, 42, 10, sunX, 42, 390);
+    sunG.addColorStop(0.0, "rgba(255, 255, 255, 0.65)");
+    sunG.addColorStop(0.32, "rgba(224, 247, 255, 0.28)");
     sunG.addColorStop(1.0, "rgba(224, 247, 255, 0)");
     ctx.fillStyle = sunG;
     ctx.fillRect(0, 0, canvasW, floorY);
 
-    // 2. Live Multi-Layer Drifting Clouds behind the panoramic windows!
+    // 2. Live Multi-Layer Realistic Volumetric Cumulus Clouds behind the panoramic windows!
     ctx.save();
     ctx.beginPath();
     ctx.rect(0, soffitH, canvasW, floorY - soffitH);
     ctx.clip();
 
-    const clImg = sprites && sprites.cloudLayerCumulus;
-    const hasCloudImg = Boolean(clImg && clImg.complete && clImg.naturalWidth > 0);
-    const wrapSpan = wallW + 900;
+    const cl1 = sprites && sprites.cloudLayerCumulus;
+    const cl2 = sprites && sprites.cloudLayerCumulus2;
+    const hasCl1 = Boolean(cl1 && cl1.complete && cl1.naturalWidth > 0);
+    const hasCl2 = Boolean(cl2 && cl2.complete && cl2.naturalWidth > 0);
+    const pickCloud = (alt) => (alt && hasCl2 ? cl2 : hasCl1 ? cl1 : null);
+    const wrapSpan = wallW + 960;
 
-    // Layer A: Continuous billowing cloud sea hugging the lower horizon outside the windows (y = 305..442)
+    // Layer A: Distant soft cloud sea hugging lower sky horizon (y = 300..442)
     for (let i = 0; i < 8; i++) {
-      const span = wrapSpan;
-      const wx = ((i * (span / 8) + t * 9.5) % span) - 420;
-      const sx = wx - camX * 0.18;
-      if (sx < -420 || sx > canvasW + 420) continue;
-      const by = 365 + (i % 3) * 16 + Math.sin(t * 0.45 + i * 1.3) * 2.5;
-      if (hasCloudImg) {
-        const cw = 540 + (i % 2) * 110;
-        const ch = (clImg.naturalHeight / clImg.naturalWidth) * cw;
+      const wx = ((i * (wrapSpan / 8) + t * 8.2) % wrapSpan) - 440;
+      const sx = wx - camX * 0.16;
+      if (sx < -460 || sx > canvasW + 460) continue;
+      const by = 374 + (i % 3) * 14 + Math.sin(t * 0.4 + i * 1.3) * 2.0;
+      const img = pickCloud(i % 2 === 1);
+      if (img) {
+        const cw = 590 + (i % 2) * 120;
+        const ch = (img.naturalHeight / img.naturalWidth) * cw;
         ctx.save();
-        ctx.globalAlpha = 0.72;
-        ctx.drawImage(clImg, sx - cw / 2, by - ch * 0.62, cw, ch);
+        ctx.globalAlpha = 0.78;
+        ctx.translate(sx, by - ch * 0.44);
+        if (i % 3 === 0) ctx.scale(-1, 1);
+        ctx.drawImage(img, -cw / 2, -ch / 2, cw, ch);
         ctx.restore();
-      } else {
-        const cg = ctx.createRadialGradient(sx, by, 18, sx, by, 190);
-        cg.addColorStop(0, "rgba(255, 255, 255, 0.88)");
-        cg.addColorStop(0.65, "rgba(224, 242, 254, 0.45)");
-        cg.addColorStop(1, "rgba(224, 242, 254, 0)");
-        ctx.fillStyle = cg;
-        ctx.beginPath();
-        ctx.ellipse(sx, by, 210, 74, 0, 0, Math.PI * 2);
-        ctx.fill();
       }
     }
 
-    // Soft bright white-blue cloud sea mist band blurring horizon cleanly
-    const seaMist = ctx.createLinearGradient(0, floorY - 115, 0, floorY);
-    seaMist.addColorStop(0.0, "rgba(224, 247, 255, 0)");
-    seaMist.addColorStop(0.55, "rgba(224, 247, 255, 0.46)");
-    seaMist.addColorStop(1.0, "rgba(248, 252, 255, 0.88)");
-    ctx.fillStyle = seaMist;
-    ctx.fillRect(0, floorY - 115, canvasW, 115);
+    // Rare Easter-Egg: Большой Мытя occasionally soaring gently across the high-altitude clouds in the background!
+    const bmPeriod = 30.0;
+    const bmDur = 10.5;
+    const bmClock = t + 19.5;
+    const bmCycleIdx = Math.floor(bmClock / bmPeriod);
+    const bmPhase = bmClock % bmPeriod;
+    if (bmPhase < bmDur && sprites && sprites.mytBigMyt && sprites.mytBigMyt.complete && sprites.mytBigMyt.naturalWidth > 0) {
+      const u = bmPhase / bmDur;
+      const goingRight = bmCycleIdx % 2 === 0;
+      const worldSpan = wallW + 280;
+      const bmWx = goingRight ? (-140 + u * worldSpan) : (wallW + 140 - u * worldSpan);
+      const bmSx = bmWx - camX * 0.28;
+      if (bmSx > -120 && bmSx < canvasW + 120) {
+        const bmY = 178 + (bmCycleIdx % 3) * 32 + Math.sin(u * Math.PI * 3.5 + bmCycleIdx) * 11;
+        const bmH = 56;
+        const bmW = (sprites.mytBigMyt.naturalWidth / sprites.mytBigMyt.naturalHeight) * bmH;
+        const edgeFade = Math.min(1, u * 8) * Math.min(1, (1 - u) * 8);
+        ctx.save();
+        ctx.globalAlpha = 0.84 * edgeFade;
+        const dirSign = goingRight ? -1 : 1;
+        for (let tb = 1; tb <= 3; tb++) {
+          const tbx = bmSx + dirSign * (24 + tb * 16);
+          const tby = bmY + Math.sin(t * 4.2 + tb * 1.4) * 5;
+          drawIridescentBubble(ctx, tbx, tby, 6 - tb * 1.2, t, tb + 10, 0.55 * edgeFade);
+        }
+        ctx.translate(bmSx, bmY);
+        ctx.rotate((goingRight ? 1 : -1) * (0.09 + Math.sin(t * 2.5) * 0.04));
+        if (!goingRight) ctx.scale(-1, 1);
+        ctx.drawImage(sprites.mytBigMyt, -bmW / 2, -bmH / 2, bmW, bmH);
+        ctx.restore();
+      }
+    }
 
-    // Layer B: Tall mid-altitude volumetric Frutiger Aero cumulus banks drifting visibly rightward
+    // Soft bright white-blue cloud sea mist band blurring lower altitude naturally
+    const seaMist = ctx.createLinearGradient(0, floorY - 122, 0, floorY);
+    seaMist.addColorStop(0.0, "rgba(224, 247, 255, 0)");
+    seaMist.addColorStop(0.55, "rgba(224, 247, 255, 0.44)");
+    seaMist.addColorStop(1.0, "rgba(248, 252, 255, 0.90)");
+    ctx.fillStyle = seaMist;
+    ctx.fillRect(0, floorY - 122, canvasW, 122);
+
+    // Layer B: Tall mid-altitude volumetric DSLR cumulus towers drifting smoothly rightward
     const midClouds = [
-      { base: 140, y: 245, w: 460, spd: 15, alpha: 0.94, flip: false },
-      { base: 560, y: 215, w: 520, spd: 14, alpha: 0.92, flip: true },
-      { base: 1030, y: 252, w: 470, spd: 16, alpha: 0.95, flip: false },
-      { base: 1510, y: 222, w: 510, spd: 14.5, alpha: 0.92, flip: true },
-      { base: 1990, y: 242, w: 440, spd: 15.5, alpha: 0.90, flip: false },
+      { base: 130, y: 242, w: 510, spd: 13.5, alpha: 0.96, flip: false, alt: false },
+      { base: 590, y: 212, w: 540, spd: 12.2, alpha: 0.94, flip: false, alt: true },
+      { base: 1080, y: 254, w: 495, spd: 14.2, alpha: 0.96, flip: true, alt: false },
+      { base: 1580, y: 218, w: 530, spd: 12.8, alpha: 0.93, flip: true, alt: true },
+      { base: 2070, y: 244, w: 470, spd: 13.8, alpha: 0.92, flip: false, alt: false },
     ];
     for (let i = 0; i < midClouds.length; i++) {
       const mc = midClouds[i];
-      const wx = ((mc.base + t * mc.spd) % wrapSpan) - 420;
+      const wx = ((mc.base + t * mc.spd) % wrapSpan) - 440;
       const sx = wx - camX * 0.34;
-      if (sx < -440 || sx > canvasW + 440) continue;
-      const cy = mc.y + Math.sin(t * 0.5 + i * 1.7) * 3.0;
-      if (hasCloudImg) {
-        const ch = (clImg.naturalHeight / clImg.naturalWidth) * mc.w;
+      if (sx < -460 || sx > canvasW + 460) continue;
+      const cy = mc.y + Math.sin(t * 0.45 + i * 1.7) * 2.5;
+      const img = pickCloud(mc.alt);
+      if (img) {
+        const ch = (img.naturalHeight / img.naturalWidth) * mc.w;
         ctx.save();
         ctx.globalAlpha = mc.alpha;
         ctx.translate(sx, cy);
         if (mc.flip) ctx.scale(-1, 1);
-        ctx.drawImage(clImg, -mc.w / 2, -ch / 2, mc.w, ch);
+        ctx.drawImage(img, -mc.w / 2, -ch / 2, mc.w, ch);
         ctx.restore();
       }
     }
 
-    // Layer C: Higher faster light sky clouds gliding smoothly above (t * 23 px/s)
+    // Layer C: Higher faster sunlit clouds gliding cleanly above (t * 20 px/s)
     const highClouds = [
-      { base: 80, y: 104, w: 280, spd: 23, flip: true },
-      { base: 640, y: 88, w: 310, spd: 21, flip: false },
-      { base: 1220, y: 112, w: 265, spd: 24, flip: true },
-      { base: 1780, y: 94, w: 295, spd: 22, flip: false },
+      { base: 90, y: 98, w: 300, spd: 21, flip: true, alt: true },
+      { base: 670, y: 84, w: 335, spd: 19, flip: false, alt: false },
+      { base: 1280, y: 106, w: 285, spd: 22, flip: false, alt: true },
+      { base: 1860, y: 90, w: 315, spd: 20, flip: true, alt: false },
     ];
     for (let i = 0; i < highClouds.length; i++) {
       const hc = highClouds[i];
-      const wx = ((hc.base + t * hc.spd) % wrapSpan) - 360;
-      const sx = wx - camX * 0.48;
-      if (sx < -360 || sx > canvasW + 360) continue;
-      const cy = hc.y + Math.sin(t * 0.65 + i * 2.1) * 2.2;
-      if (hasCloudImg) {
-        const ch = (clImg.naturalHeight / clImg.naturalWidth) * hc.w;
+      const wx = ((hc.base + t * hc.spd) % wrapSpan) - 380;
+      const sx = wx - camX * 0.46;
+      if (sx < -380 || sx > canvasW + 380) continue;
+      const cy = hc.y + Math.sin(t * 0.6 + i * 2.1) * 2.0;
+      const img = pickCloud(hc.alt);
+      if (img) {
+        const ch = (img.naturalHeight / img.naturalWidth) * hc.w;
         ctx.save();
-        ctx.globalAlpha = 0.72;
+        ctx.globalAlpha = 0.78;
         ctx.translate(sx, cy);
         if (hc.flip) ctx.scale(-1, 1);
-        ctx.drawImage(clImg, -hc.w / 2, -ch / 2, hc.w, ch);
+        ctx.drawImage(img, -hc.w / 2, -ch / 2, hc.w, ch);
         ctx.restore();
       }
     }
 
-    // 3. Soft diagonal sunbeams & floating ambient dust motes
+    // 3. Soft diagonal daylight shafts & shimmering sunlit dust motes/bokeh for living atmosphere!
     for (let b = 0; b < 4; b++) {
-      const bx = 260 + b * 360 - camX * 0.28;
-      const rayG = ctx.createLinearGradient(bx, soffitH, bx + 160, floorY);
-      rayG.addColorStop(0, "rgba(255, 255, 255, 0.20)");
+      const bx = 240 + b * 365 - camX * 0.28;
+      const rayG = ctx.createLinearGradient(bx, soffitH, bx + 185, floorY);
+      rayG.addColorStop(0, "rgba(255, 255, 255, 0.22)");
+      rayG.addColorStop(0.65, "rgba(224, 247, 255, 0.08)");
       rayG.addColorStop(1, "rgba(255, 255, 255, 0)");
       ctx.fillStyle = rayG;
       ctx.beginPath();
       ctx.moveTo(bx, soffitH);
-      ctx.lineTo(bx + 125, soffitH);
-      ctx.lineTo(bx + 290, floorY);
-      ctx.lineTo(bx + 115, floorY);
+      ctx.lineTo(bx + 130, soffitH);
+      ctx.lineTo(bx + 310, floorY);
+      ctx.lineTo(bx + 120, floorY);
       ctx.closePath();
       ctx.fill();
     }
 
-    // Ambient Frutiger Aero bubbles outside/on glass
+    for (let d = 0; d < 18; d++) {
+      const dxM = ((d * 97 + t * (5 + (d % 4) * 2)) % wallW) - camX * 0.7;
+      if (dxM < -20 || dxM > canvasW + 20) continue;
+      const dyM = soffitH + 20 + ((d * 61 + Math.sin(t * 0.8 + d) * 22) % (floorY - soffitH - 40));
+      const pulseM = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(t * 2.1 + d * 1.9));
+      ctx.fillStyle = `rgba(255, 255, 255, ${pulseM})`;
+      ctx.beginPath();
+      ctx.arc(dxM, dyM, 1.3 + (d % 3) * 0.7, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Ambient Frutiger Aero bubbles floating gently outside/on glass
     for (let i = 0; i < 8; i++) {
       const bx = 170 + i * 195 - camX * 0.55 + Math.sin(t * 0.95 + i * 1.4) * 16;
       const by = 240 - ((t * 11 + i * 38) % 190);
-      drawIridescentBubble(ctx, bx, by, 10 + (i % 3) * 4.5, t, i + 2, 0.48);
+      drawIridescentBubble(ctx, bx, by, 10 + (i % 3) * 4.5, t, i + 2, 0.46);
     }
 
     // 4. Glossy translucent blue-cyan Frutiger Aero wave ribbons etched smoothly across the panoramic glass
     ctx.save();
     const oxW = -camX;
-    // Lower deep azure translucent wave ribbon
     const waveG1 = ctx.createLinearGradient(0, 225, 0, floorY);
-    waveG1.addColorStop(0.0, "rgba(2, 132, 199, 0.34)");
-    waveG1.addColorStop(0.55, "rgba(14, 165, 233, 0.22)");
-    waveG1.addColorStop(1.0, "rgba(186, 230, 253, 0.08)");
+    waveG1.addColorStop(0.0, "rgba(2, 132, 199, 0.30)");
+    waveG1.addColorStop(0.55, "rgba(14, 165, 233, 0.18)");
+    waveG1.addColorStop(1.0, "rgba(186, 230, 253, 0.06)");
     ctx.fillStyle = waveG1;
     ctx.beginPath();
     ctx.moveTo(oxW - 40, floorY);
@@ -3000,11 +3589,10 @@
     ctx.closePath();
     ctx.fill();
 
-    // Upper bright cyan Aero wave ribbon crossing smoothly
     const waveG2 = ctx.createLinearGradient(0, 205, 0, floorY);
-    waveG2.addColorStop(0.0, "rgba(103, 232, 249, 0.36)");
-    waveG2.addColorStop(0.5, "rgba(56, 189, 248, 0.20)");
-    waveG2.addColorStop(1.0, "rgba(224, 242, 254, 0.04)");
+    waveG2.addColorStop(0.0, "rgba(103, 232, 249, 0.32)");
+    waveG2.addColorStop(0.5, "rgba(56, 189, 248, 0.17)");
+    waveG2.addColorStop(1.0, "rgba(224, 242, 254, 0.03)");
     ctx.fillStyle = waveG2;
     ctx.beginPath();
     ctx.moveTo(oxW - 40, floorY);
@@ -3015,14 +3603,27 @@
     ctx.closePath();
     ctx.fill();
 
-    // Glossy white edge highlight along upper wave crest
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.56)";
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.58)";
     ctx.lineWidth = 2.4;
     ctx.beginPath();
     ctx.moveTo(oxW - 40, 290);
     ctx.bezierCurveTo(oxW + 260, 225, oxW + 520, 345, oxW + 810, 275);
     ctx.bezierCurveTo(oxW + 1090, 205, oxW + 1360, 325, oxW + wallW + 40, 258);
     ctx.stroke();
+
+    // Subtle crisp glass pane diagonal specular glare strips per bay
+    for (const bxWorld of [60, 360, 660, 960, 1260]) {
+      const gx = bxWorld - camX;
+      if (gx > canvasW || gx + 300 < 0) continue;
+      ctx.fillStyle = "rgba(255, 255, 255, 0.075)";
+      ctx.beginPath();
+      ctx.moveTo(gx + 32, soffitH);
+      ctx.lineTo(gx + 88, soffitH);
+      ctx.lineTo(gx + 18, floorY);
+      ctx.lineTo(gx - 24, floorY);
+      ctx.closePath();
+      ctx.fill();
+    }
 
     // Etched translucent glass bubble circles printed on the panoramic windows
     const glassCircles = [
@@ -3033,190 +3634,263 @@
     for (const gc of glassCircles) {
       const gx = gc.x - camX;
       if (gx < -40 || gx > canvasW + 40) continue;
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.34)";
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.36)";
       ctx.lineWidth = 1.8;
       ctx.beginPath();
       ctx.arc(gx, gc.y, gc.r, 0, Math.PI * 2);
       ctx.stroke();
-      ctx.fillStyle = "rgba(224, 247, 255, 0.10)";
+      ctx.fillStyle = "rgba(224, 247, 255, 0.11)";
       ctx.fill();
     }
     ctx.restore();
     ctx.restore(); // end glass clip
 
-    // 5. Flat 2D Architectural Panoramic Mullions, Ceiling Soffit & Chrome Windowsill (exact flat plane like Mytishchi/Chim Grad!)
-    // Vertical aluminum/white mullions every 300px (frame shower lift at 220, bubble tube at 660, desk at 1100!)
+    // 5. Realistic Flat 2D Architectural Curtain-Wall Glazing (brushed aluminum mullions + gasket seals + horizontal transom)
+    ctx.fillStyle = "rgba(226, 232, 240, 0.55)";
+    ctx.fillRect(0, 130, canvasW, 4);
+    ctx.fillStyle = "rgba(255, 255, 255, 0.72)";
+    ctx.fillRect(0, 130, canvasW, 1.4);
+
     for (const mxWorld of [60, 360, 660, 960, 1260, 1560]) {
       const mx = mxWorld - camX;
       if (mx < -24 || mx > canvasW + 24) continue;
+      ctx.fillStyle = "rgba(30, 58, 92, 0.34)";
+      ctx.fillRect(mx - 10, soffitH - 2, 20, floorY - soffitH + 4);
+
       const mG = ctx.createLinearGradient(mx - 8, 0, mx + 8, 0);
-      mG.addColorStop(0.0, "#cbd5e1");
-      mG.addColorStop(0.32, "#ffffff");
-      mG.addColorStop(0.68, "#e2e8f0");
-      mG.addColorStop(1.0, "#94a3b8");
+      mG.addColorStop(0.0, "#94a3b8");
+      mG.addColorStop(0.28, "#f8fafc");
+      mG.addColorStop(0.52, "#ffffff");
+      mG.addColorStop(0.78, "#cbd5e1");
+      mG.addColorStop(1.0, "#64748b");
       ctx.fillStyle = mG;
       ctx.fillRect(mx - 8, soffitH - 2, 16, floorY - soffitH + 4);
-      ctx.strokeStyle = "rgba(15, 76, 129, 0.25)";
+
+      ctx.fillStyle = "#e2e8f0";
+      ctx.fillRect(mx - 10, 127, 20, 9);
+      ctx.strokeStyle = "rgba(71, 85, 105, 0.45)";
       ctx.lineWidth = 1;
-      ctx.strokeRect(mx - 8, soffitH - 2, 16, floorY - soffitH + 4);
+      ctx.strokeRect(mx - 10, 127, 20, 9);
     }
 
-    // Recessed white ceiling cornice + LED cyan trim at top (y = 0..22)
+    // Recessed brushed-white ceiling soffit + ambient aqua cove LED trim (y = 0..22)
     const cefG = ctx.createLinearGradient(0, 0, 0, soffitH);
     cefG.addColorStop(0.0, "#f8fafc");
-    cefG.addColorStop(0.75, "#e2e8f0");
+    cefG.addColorStop(0.68, "#e2e8f0");
     cefG.addColorStop(1.0, "#94a3b8");
     ctx.fillStyle = cefG;
     ctx.fillRect(0, 0, canvasW, soffitH);
     ctx.fillStyle = "#38bdf8";
-    ctx.fillRect(0, soffitH - 2, canvasW, 2.5);
+    ctx.fillRect(0, soffitH - 2.5, canvasW, 2.5);
+    const coveGlow = ctx.createLinearGradient(0, soffitH, 0, soffitH + 14);
+    coveGlow.addColorStop(0, "rgba(103, 232, 249, 0.28)");
+    coveGlow.addColorStop(1, "rgba(103, 232, 249, 0)");
+    ctx.fillStyle = coveGlow;
+    ctx.fillRect(0, soffitH, canvasW, 14);
 
-    // Sleek silver-white windowsill ledge separating window wall from checkerboard floor (y = 428..440)
-    const sillG = ctx.createLinearGradient(0, floorY - 10, 0, floorY + 2);
+    // Beveled brushed-aluminum windowsill curb & shadow line (y = 426..441)
+    const sillG = ctx.createLinearGradient(0, floorY - 12, 0, floorY + 2);
     sillG.addColorStop(0.0, "#ffffff");
-    sillG.addColorStop(0.55, "#e2e8f0");
-    sillG.addColorStop(1.0, "#94a3b8");
+    sillG.addColorStop(0.45, "#e2e8f0");
+    sillG.addColorStop(0.85, "#94a3b8");
+    sillG.addColorStop(1.0, "#64748b");
     ctx.fillStyle = sillG;
-    ctx.fillRect(0, floorY - 10, canvasW, 12);
-    ctx.fillStyle = "rgba(56, 189, 248, 0.45)";
-    ctx.fillRect(0, floorY + 1, canvasW, 2);
+    ctx.fillRect(0, floorY - 12, canvasW, 14);
+    ctx.fillStyle = "rgba(56, 189, 248, 0.48)";
+    ctx.fillRect(0, floorY - 12, canvasW, 1.8);
 
-    // 6. Flat 2D Glossy White & Sky-Blue Checkered Tile Floor (y = 440..720, crisp orthographic grid scrolling 1:1 with -camX!)
-    const tileW = 84;
-    const tileRows = [440, 478, 518, 560, 604, 650, 720];
-    const startCol = Math.floor(camX / tileW) - 1;
-    const endCol = Math.ceil((camX + canvasW) / tileW) + 1;
-    for (let r = 0; r < tileRows.length - 1; r++) {
-      const y0 = tileRows[r];
-      const y1 = tileRows[r + 1];
-      const rh = y1 - y0;
-      for (let c = startCol; c <= endCol; c++) {
-        const tx = c * tileW - camX;
-        const isBlue = ((c + r) & 1) === 1;
-        const tg = ctx.createLinearGradient(0, y0, 0, y1);
-        if (isBlue) {
-          tg.addColorStop(0, "#d2effe");
-          tg.addColorStop(1, "#bae5fb");
-        } else {
-          tg.addColorStop(0, "#ffffff");
-          tg.addColorStop(1, "#f0f9ff");
-        }
-        ctx.fillStyle = tg;
-        ctx.fillRect(tx, y0, tileW + 1, rh + 1);
+    // 6. Realistic Marbleized Beveled Porcelain Tile Floor (cached high-gloss chamfered tiles + window reflections!)
+    const tileSheet = getPorcelainTileSheet();
+    const tw2 = tileSheet.width;
+    const th2 = tileSheet.height;
+    const startX = -((camX % tw2 + tw2) % tw2);
+    for (let ty = floorY; ty < canvasH; ty += th2) {
+      for (let tx = startX; tx < canvasW; tx += tw2) {
+        ctx.drawImage(tileSheet, Math.round(tx), ty);
       }
     }
 
-    // Crisp glossy floor grout grid lines & soft sky-window reflection sheen near wall
-    ctx.strokeStyle = "rgba(56, 189, 248, 0.24)";
-    ctx.lineWidth = 1.5;
-    for (let r = 1; r < tileRows.length - 1; r++) {
-      const ry = tileRows[r];
-      ctx.beginPath();
-      ctx.moveTo(0, ry);
-      ctx.lineTo(canvasW, ry);
-      ctx.stroke();
+    // Soft realistic sky/window-bay daylight reflection pools mirrored onto glossy porcelain tiles
+    for (const bayX of [60, 360, 660, 960, 1260]) {
+      const rx = bayX + 12 - camX;
+      if (rx > canvasW || rx + 276 < 0) continue;
+      const bayRefl = ctx.createLinearGradient(0, floorY, 0, floorY + 145);
+      bayRefl.addColorStop(0.0, "rgba(255, 255, 255, 0.40)");
+      bayRefl.addColorStop(0.35, "rgba(224, 247, 255, 0.16)");
+      bayRefl.addColorStop(1.0, "rgba(255, 255, 255, 0)");
+      ctx.fillStyle = bayRefl;
+      ctx.fillRect(rx, floorY, 276, 145);
     }
-    for (let c = startCol; c <= endCol; c++) {
-      const lx = c * tileW - camX;
-      ctx.beginPath();
-      ctx.moveTo(lx, floorY);
-      ctx.lineTo(lx, canvasH);
-      ctx.stroke();
-    }
-    const reflG = ctx.createLinearGradient(0, floorY, 0, floorY + 76);
-    reflG.addColorStop(0.0, "rgba(255, 255, 255, 0.38)");
-    reflG.addColorStop(1.0, "rgba(255, 255, 255, 0)");
-    ctx.fillStyle = reflG;
-    ctx.fillRect(0, floorY, canvasW, 76);
 
-    // 7. Central Floor-to-Ceiling Transparent Water-Bubble Tube (x = 660, right between Lift & Desk!)
+    // Soft baseboard contact AO shadow along bottom edge of windowsill
+    const wallAo = ctx.createLinearGradient(0, floorY, 0, floorY + 16);
+    wallAo.addColorStop(0.0, "rgba(15, 58, 92, 0.24)");
+    wallAo.addColorStop(1.0, "rgba(15, 58, 92, 0)");
+    ctx.fillStyle = wallAo;
+    ctx.fillRect(0, floorY, canvasW, 16);
+
+    // Inverted subtle vertical mullion mirror reflections across polished floor
+    for (const mxWorld of [60, 360, 660, 960, 1260, 1560]) {
+      const mx = mxWorld - camX;
+      if (mx < -20 || mx > canvasW + 20) continue;
+      const mrG = ctx.createLinearGradient(0, floorY, 0, floorY + 130);
+      mrG.addColorStop(0.0, "rgba(100, 145, 178, 0.16)");
+      mrG.addColorStop(1.0, "rgba(100, 145, 178, 0)");
+      ctx.fillStyle = mrG;
+      ctx.fillRect(mx - 8, floorY, 16, 130);
+    }
+
+    // Gentle diagonal sunlight sheen sweeping across porcelain floor tiles
+    const floorSheen = ctx.createLinearGradient(0, floorY, canvasW * 0.45, canvasH);
+    floorSheen.addColorStop(0.0, "rgba(255, 255, 255, 0.08)");
+    floorSheen.addColorStop(0.5, "rgba(255, 255, 255, 0.0)");
+    floorSheen.addColorStop(1.0, "rgba(14, 165, 233, 0.08)");
+    ctx.fillStyle = floorSheen;
+    ctx.fillRect(0, floorY, canvasW, canvasH - floorY);
+
+    // 7. Central Floor-to-Ceiling Realistic Water-Bubble Tube (x = 660, curved glass refraction + floor reflection!)
     const tubeX = 660 - camX;
     if (tubeX > -120 && tubeX < canvasW + 120) {
-      const tw = 74;
+      const tw = 76;
       const tTop = soffitH;
       const tBot = 456;
       const tLeft = tubeX - tw / 2;
       ctx.save();
 
-      // Floor pedestal shadow & aqua glow aura
-      const pGlow = ctx.createRadialGradient(tubeX, tBot + 2, 10, tubeX, tBot + 2, 68);
-      pGlow.addColorStop(0, "rgba(14, 165, 233, 0.34)");
-      pGlow.addColorStop(1, "rgba(14, 165, 233, 0)");
-      ctx.fillStyle = pGlow;
+      // Glossy aqua LED reflection pooled down onto the marbleized floor tiles
+      const tubeRefl = ctx.createLinearGradient(0, tBot, 0, tBot + 96);
+      tubeRefl.addColorStop(0.0, "rgba(56, 189, 248, 0.28)");
+      tubeRefl.addColorStop(0.5, "rgba(103, 232, 249, 0.10)");
+      tubeRefl.addColorStop(1.0, "rgba(103, 232, 249, 0)");
+      ctx.fillStyle = tubeRefl;
+      ctx.fillRect(tLeft + 2, tBot, tw - 4, 96);
+
+      // Tight contact AO shadow under brushed chrome floor pedestal
+      const pAo = ctx.createRadialGradient(tubeX, tBot + 5, 8, tubeX, tBot + 5, 58);
+      pAo.addColorStop(0, "rgba(6, 38, 66, 0.48)");
+      pAo.addColorStop(0.62, "rgba(14, 165, 233, 0.18)");
+      pAo.addColorStop(1, "rgba(14, 165, 233, 0)");
+      ctx.fillStyle = pAo;
       ctx.beginPath();
-      ctx.ellipse(tubeX, tBot + 2, 68, 12, 0, 0, Math.PI * 2);
+      ctx.ellipse(tubeX, tBot + 5, 58, 10, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Luminous turquoise water column gradient
+      // Cylindrical glass refraction water column (deeper jewel-teal edges, bright sunlit core)
       const colG = ctx.createLinearGradient(tLeft, 0, tLeft + tw, 0);
-      colG.addColorStop(0.0, "rgba(14, 116, 194, 0.42)");
-      colG.addColorStop(0.24, "rgba(103, 232, 249, 0.56)");
-      colG.addColorStop(0.50, "rgba(224, 247, 255, 0.72)");
-      colG.addColorStop(0.76, "rgba(56, 189, 248, 0.50)");
-      colG.addColorStop(1.0, "rgba(2, 132, 199, 0.44)");
+      colG.addColorStop(0.0, "rgba(3, 88, 152, 0.56)");
+      colG.addColorStop(0.16, "rgba(14, 165, 233, 0.48)");
+      colG.addColorStop(0.42, "rgba(186, 244, 255, 0.72)");
+      colG.addColorStop(0.64, "rgba(103, 232, 249, 0.56)");
+      colG.addColorStop(0.86, "rgba(14, 165, 233, 0.48)");
+      colG.addColorStop(1.0, "rgba(3, 88, 152, 0.58)");
       ctx.fillStyle = colG;
       ctx.fillRect(tLeft, tTop, tw, tBot - tTop);
 
-      // Rising bubbling water stream & aeration foam inside the glass column
+      // Animated rising multi-tier water bubbles + undulating caustic water streaks
       ctx.save();
       ctx.beginPath();
       ctx.rect(tLeft + 2, tTop + 2, tw - 4, tBot - tTop - 6);
       ctx.clip();
-      for (let b = 0; b < 24; b++) {
-        const spd = 0.24 + (b % 4) * 0.06;
-        const ph = (t * spd + b * 0.097) % 1;
-        const bx = tubeX + Math.sin(t * 2.4 + b * 1.8) * (tw * 0.30);
-        const by = (tBot - 12) - ph * (tBot - tTop - 22);
-        const br = 2.0 + (b % 4) * 1.4;
-        drawIridescentBubble(ctx, bx, by, br, t, b, (1 - ph * 0.3) * 0.85);
+      for (let c = 0; c < 4; c++) {
+        const cy = tTop + ((tBot - tTop) * ((t * 0.18 + c * 0.25) % 1));
+        const cg = ctx.createLinearGradient(0, cy - 26, 0, cy + 26);
+        cg.addColorStop(0, "rgba(255, 255, 255, 0)");
+        cg.addColorStop(0.5, "rgba(255, 255, 255, 0.20)");
+        cg.addColorStop(1, "rgba(255, 255, 255, 0)");
+        ctx.fillStyle = cg;
+        ctx.fillRect(tLeft, cy - 26, tw, 52);
       }
-      // Swirling aeration foam pillow at tube base
-      for (let f = 0; f < 5; f++) {
-        const fx = tubeX - 20 + f * 10 + Math.sin(t * 5 + f) * 3;
-        const fy = tBot - 12 + Math.cos(t * 4 + f) * 2.5;
-        ctx.fillStyle = "rgba(255, 255, 255, 0.72)";
+      for (let b = 0; b < 32; b++) {
+        const spd = 0.20 + (b % 5) * 0.055;
+        const ph = (t * spd + b * 0.083) % 1;
+        const bx = tubeX + Math.sin(t * 2.5 + b * 1.9) * (tw * 0.31);
+        const by = (tBot - 10) - ph * (tBot - tTop - 18);
+        const br = b % 3 === 0 ? 1.5 : 2.2 + (b % 4) * 1.3;
+        if (br < 2.0) {
+          ctx.fillStyle = `rgba(255, 255, 255, ${(1 - ph * 0.35) * 0.85})`;
+          ctx.beginPath();
+          ctx.arc(bx, by, br, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          drawIridescentBubble(ctx, bx, by, br, t, b, (1 - ph * 0.3) * 0.88);
+        }
+      }
+      // Aeration foam pillow & aqua LED glow at base
+      for (let f = 0; f < 6; f++) {
+        const fx = tubeX - 24 + f * 9.5 + Math.sin(t * 5.2 + f) * 3;
+        const fy = tBot - 11 + Math.cos(t * 4.4 + f) * 2.5;
+        ctx.fillStyle = "rgba(255, 255, 255, 0.80)";
         ctx.beginPath();
-        ctx.arc(fx, fy, 7 + (f % 2) * 3, 0, Math.PI * 2);
+        ctx.arc(fx, fy, 6.5 + (f % 2) * 3.2, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.restore();
 
-      // Glossy glass vertical reflections & crisp white chrome tube frame
-      ctx.fillStyle = "rgba(255, 255, 255, 0.34)";
-      ctx.fillRect(tLeft + 7, tTop, 9, tBot - tTop);
-      ctx.fillStyle = "rgba(255, 255, 255, 0.16)";
-      ctx.fillRect(tLeft + tw - 12, tTop, 4, tBot - tTop);
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.90)";
-      ctx.lineWidth = 2.2;
+      // Twin cylindrical glass specular reflections
+      ctx.fillStyle = "rgba(255, 255, 255, 0.44)";
+      ctx.fillRect(tLeft + 7, tTop, 7, tBot - tTop);
+      ctx.fillStyle = "rgba(255, 255, 255, 0.20)";
+      ctx.fillRect(tLeft + 17, tTop, 2.5, tBot - tTop);
+      ctx.fillStyle = "rgba(255, 255, 255, 0.22)";
+      ctx.fillRect(tLeft + tw - 11, tTop, 4, tBot - tTop);
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.92)";
+      ctx.lineWidth = 2.0;
       ctx.strokeRect(tLeft, tTop, tw, tBot - tTop);
 
-      // Brushed metallic ceiling & floor collars
+      // Brushed stainless steel top & bottom flanged collars with glowing cyan LED ring
       const capG = ctx.createLinearGradient(tLeft - 10, 0, tLeft + tw + 10, 0);
-      capG.addColorStop(0.0, "#64748b");
-      capG.addColorStop(0.35, "#f8fafc");
-      capG.addColorStop(0.70, "#cbd5e1");
-      capG.addColorStop(1.0, "#475569");
+      capG.addColorStop(0.0, "#475569");
+      capG.addColorStop(0.28, "#f8fafc");
+      capG.addColorStop(0.55, "#ffffff");
+      capG.addColorStop(0.78, "#94a3b8");
+      capG.addColorStop(1.0, "#334155");
       ctx.fillStyle = capG;
       ctx.beginPath();
-      ctx.roundRect(tLeft - 8, tTop - 2, tw + 16, 14, 4);
+      ctx.roundRect(tLeft - 9, tTop - 2, tw + 18, 15, 4);
       ctx.fill();
       ctx.beginPath();
-      ctx.roundRect(tLeft - 10, tBot - 10, tw + 20, 16, 6);
+      ctx.roundRect(tLeft - 11, tBot - 11, tw + 22, 18, 6);
       ctx.fill();
-      ctx.strokeStyle = "#38bdf8";
-      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = "#475569";
+      ctx.lineWidth = 1.2;
       ctx.stroke();
+      ctx.fillStyle = "#67e8f9";
+      ctx.fillRect(tLeft - 6, tBot - 8, tw + 12, 2.6);
       ctx.restore();
     }
 
-    // 8. Lush Flat-2D Frutiger Aero Potted Plants flanking the glass wall (palms, ferns & white-bloom peace lilies)
-    drawAeroPottedPlant(ctx, 390, camX, 456, "palm", 0.78, t);
-    drawAeroPottedPlant(ctx, 526, camX, 456, "fern", 0.62, t);
-    drawAeroPottedPlant(ctx, 845, camX, 456, "lily", 0.68, t);
-    drawAeroPottedPlant(ctx, 1368, camX, 456, "palm", 0.80, t);
-    drawAeroPottedPlant(ctx, 1495, camX, 456, "fern", 0.64, t);
+    // 8. Lush Flat-2D Potted Plants with realistic subtle inverted mirror reflection on the glossy porcelain floor!
+    const officePlants = [
+      { x: 390, y: 456, k: "palm", sc: 0.78 },
+      { x: 526, y: 456, k: "fern", sc: 0.62 },
+      { x: 845, y: 456, k: "lily", sc: 0.68 },
+      { x: 1368, y: 456, k: "palm", sc: 0.80 },
+      { x: 1495, y: 456, k: "fern", sc: 0.64 },
+    ];
+    for (const pl of officePlants) {
+      const psx = pl.x - camX;
+      if (psx > -120 && psx < canvasW + 120) {
+        const spr = getAeroPlantSprite(pl.k);
+        const dw = spr.width * pl.sc;
+        const dh = spr.height * pl.sc;
+        ctx.save();
+        ctx.globalAlpha = 0.14;
+        ctx.translate(psx, pl.y + 4);
+        ctx.scale(1, -0.34);
+        ctx.drawImage(spr, -dw / 2, -dh + 12 * pl.sc, dw, dh);
+        ctx.restore();
+        const psh = ctx.createRadialGradient(psx, pl.y + 1, 4, psx, pl.y + 1, 34 * pl.sc);
+        psh.addColorStop(0, "rgba(12, 42, 68, 0.46)");
+        psh.addColorStop(1, "rgba(12, 42, 68, 0)");
+        ctx.fillStyle = psh;
+        ctx.beginPath();
+        ctx.ellipse(psx, pl.y + 1, 34 * pl.sc, 6.5 * pl.sc, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      drawAeroPottedPlant(ctx, pl.x, camX, pl.y, pl.k, pl.sc, t);
+    }
 
-    // 9. Suspended Biomorphic Rounded Translucent Glass Panels above Reception Desk (x = 1100)
+    // 9. Suspended Living Translucent Glass Panels above Reception Desk (x = 1100)
     const scrX = 1100 - camX;
     if (scrX > -260 && scrX < canvasW + 260) {
       const pw = 368;
@@ -3225,14 +3899,16 @@
       const py = 114;
       ctx.save();
 
-      // Thin stainless suspension cables from ceiling soffit down to both panels
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.75)";
+      // Thin stainless steel suspension cables + chrome mount clamps from ceiling soffit
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.82)";
       ctx.lineWidth = 1.6;
       for (const wireDx of [-128, 128]) {
         ctx.beginPath();
         ctx.moveTo(scrX + wireDx, soffitH);
         ctx.lineTo(scrX + wireDx, py);
         ctx.stroke();
+        ctx.fillStyle = "#e2e8f0";
+        ctx.fillRect(scrX + wireDx - 3, py - 3, 6, 5);
         ctx.beginPath();
         ctx.moveTo(scrX + wireDx * 0.82, py + ph);
         ctx.lineTo(scrX + wireDx * 0.82, py + ph + 10);
@@ -3241,19 +3917,42 @@
 
       // Upper Glass Control Panel ("ЦЕНТР УПРАВЛЕНИЯ МЫТИЩАМИ")
       const hG = ctx.createLinearGradient(0, py, 0, py + ph);
-      hG.addColorStop(0.0, "rgba(18, 134, 214, 0.56)");
-      hG.addColorStop(0.48, "rgba(14, 165, 233, 0.44)");
-      hG.addColorStop(1.0, "rgba(6, 182, 212, 0.52)");
+      hG.addColorStop(0.0, "rgba(14, 124, 206, 0.60)");
+      hG.addColorStop(0.48, "rgba(14, 165, 233, 0.46)");
+      hG.addColorStop(1.0, "rgba(6, 182, 212, 0.56)");
       ctx.fillStyle = hG;
       ctx.beginPath();
       ctx.roundRect(px, py, pw, ph, 20);
       ctx.fill();
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.90)";
+
+      // Live animated holographic diagonal sheen sweeping across the suspended glass screen
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(px, py, pw, ph, 20);
+      ctx.clip();
+      const sweepX = px - 90 + ((t * 58) % (pw + 220));
+      const swG = ctx.createLinearGradient(sweepX, py, sweepX + 72, py + ph);
+      swG.addColorStop(0, "rgba(255, 255, 255, 0)");
+      swG.addColorStop(0.5, "rgba(255, 255, 255, 0.22)");
+      swG.addColorStop(1, "rgba(255, 255, 255, 0)");
+      ctx.fillStyle = swG;
+      ctx.beginPath();
+      ctx.moveTo(sweepX, py);
+      ctx.lineTo(sweepX + 58, py);
+      ctx.lineTo(sweepX + 14, py + ph);
+      ctx.lineTo(sweepX - 44, py + ph);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.92)";
       ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.roundRect(px, py, pw, ph, 20);
       ctx.stroke();
 
       // Top glossy Aero glass highlight inside upper screen
-      ctx.fillStyle = "rgba(255, 255, 255, 0.24)";
+      ctx.fillStyle = "rgba(255, 255, 255, 0.26)";
       ctx.beginPath();
       ctx.roundRect(px + 6, py + 5, pw - 12, 30, 14);
       ctx.fill();
@@ -3265,19 +3964,34 @@
       ctx.textAlign = "center";
       ctx.fillText("☁️ ЦЕНТР УПРАВЛЕНИЯ МЫТИЩАМИ", scrX, py + 26);
 
+      // Live pulsing emerald/cyan status LED dots beside each live Mytishchi status row
+      const statusRows = [
+        { y: py + 54, text: "Поток пены в бассейн: 100% ОК", col: "#4ade80", lx: scrX - 118 },
+        { y: py + 76, text: "Автомойка для мытей: АКТИВНА", col: "#38bdf8", lx: scrX - 116 },
+        { y: py + 98, text: "Охрана Хим Града (Гига Мытя): НА ПОСТУ", col: "#4ade80", lx: scrX - 146 },
+      ];
       ctx.font = "bold 12px Tahoma, Arial";
-      ctx.fillStyle = "#f0f9ff";
-      ctx.fillText("• Поток пены в бассейн: 100% ОК", scrX, py + 54);
-      ctx.fillText("• Автомойка для мытей: АКТИВНА", scrX, py + 76);
-      ctx.fillText("• Охрана Хим Града (Гига Мытя): НА ПОСТУ", scrX, py + 98);
+      statusRows.forEach((row, rIdx) => {
+        const pulse = 0.62 + 0.38 * Math.sin(t * 3.8 + rIdx * 1.4);
+        ctx.save();
+        ctx.shadowColor = row.col;
+        ctx.shadowBlur = 8 * pulse;
+        ctx.fillStyle = row.col;
+        ctx.beginPath();
+        ctx.arc(row.lx, row.y - 4, 3.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        ctx.fillStyle = "#f0f9ff";
+        ctx.fillText(row.text, scrX + 6, row.y);
+      });
 
       // Lower Suspended Glass Nameplate Pill ("СВЕРХ ОБЛАЧНАЯ СУЩНОСТЬ (E)")
       const pillW = 320;
       const pillH = 32;
       const pillY = py + ph + 10;
       const pillG = ctx.createLinearGradient(0, pillY, 0, pillY + pillH);
-      pillG.addColorStop(0.0, "rgba(14, 165, 233, 0.58)");
-      pillG.addColorStop(1.0, "rgba(2, 132, 199, 0.48)");
+      pillG.addColorStop(0.0, "rgba(14, 165, 233, 0.62)");
+      pillG.addColorStop(1.0, "rgba(2, 132, 199, 0.50)");
       ctx.fillStyle = pillG;
       ctx.beginPath();
       ctx.roundRect(scrX - pillW / 2, pillY, pillW, pillH, 16);
@@ -3286,14 +4000,14 @@
       ctx.lineWidth = 2;
       ctx.stroke();
 
-      ctx.fillStyle = "rgba(255, 255, 255, 0.22)";
+      ctx.fillStyle = "rgba(255, 255, 255, 0.24)";
       ctx.beginPath();
-      ctx.roundRect(scrX - pillW / 2 + 5, pillY + 3, pillW - 10, 13, 10);
+      ctx.roundRect(scrX - pillW / 2 + 5, pillY + 3, pillW - 10, 12, 10);
       ctx.fill();
 
       ctx.fillStyle = "#ffffff";
       ctx.font = "900 12.5px Tahoma, Arial";
-      ctx.fillText("☁️ СВЕРХ ОБЛАЧНАЯ СУЩНОСТЬ (E)", scrX, pillY + 22);
+      ctx.fillText("☁️ СВЕРХ ОБЛАЧНАЯ СУЩНОСТЬ (E)", scrX, pillY + 21);
       ctx.restore();
     }
 
@@ -3306,22 +4020,37 @@
     const baseY = 550;
     ctx.save();
 
-    // Soft glass-reflection floor shadow beneath sleek Aero desk
-    const shG = ctx.createRadialGradient(dx, baseY + 2, 24, dx, baseY + 2, 182);
-    shG.addColorStop(0, "rgba(2, 102, 168, 0.26)");
-    shG.addColorStop(0.7, "rgba(14, 165, 233, 0.12)");
-    shG.addColorStop(1, "rgba(14, 165, 233, 0)");
-    ctx.fillStyle = shG;
-    ctx.beginPath();
-    ctx.ellipse(dx, baseY + 2, 180, 14, 0, 0, Math.PI * 2);
-    ctx.fill();
-
     const dImg = sprites && sprites.cloudDeskFront;
     const deskW = 316;
     const deskH = dImg && dImg.complete && dImg.naturalWidth > 0
       ? Math.round((dImg.naturalHeight / dImg.naturalWidth) * deskW)
       : 148;
     const deskY = baseY - deskH;
+
+    // Subtle inverted mirror reflection of cyan desk front on glossy marbleized porcelain floor!
+    if (dImg && dImg.complete && dImg.naturalWidth > 0) {
+      ctx.save();
+      ctx.globalAlpha = 0.16;
+      ctx.translate(dx, baseY + 1);
+      ctx.scale(1, -0.26);
+      ctx.drawImage(dImg, -deskW / 2, -deskH, deskW, deskH);
+      ctx.restore();
+    }
+
+    // Tight grounded contact AO shadow + soft wide ambient floor aura beneath desk base
+    const shG = ctx.createRadialGradient(dx, baseY + 2, 24, dx, baseY + 2, 186);
+    shG.addColorStop(0, "rgba(6, 46, 82, 0.44)");
+    shG.addColorStop(0.58, "rgba(14, 165, 233, 0.18)");
+    shG.addColorStop(1, "rgba(14, 165, 233, 0)");
+    ctx.fillStyle = shG;
+    ctx.beginPath();
+    ctx.ellipse(dx, baseY + 3, 184, 15, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "rgba(8, 36, 62, 0.48)";
+    ctx.beginPath();
+    ctx.ellipse(dx, baseY, deskW * 0.46, 5.2, 0, 0, Math.PI * 2);
+    ctx.fill();
 
     if (dImg && dImg.complete && dImg.naturalWidth > 0) {
       ctx.drawImage(dImg, dx - deskW / 2, deskY, deskW, deskH);
@@ -3340,18 +4069,26 @@
       ctx.stroke();
     }
 
-    // Crisp glowing white/cyan Frutiger Aero nameplate on desk front glass (zero AI text distortion!)
+    // Subtle animated cyan LED sheen gliding horizontally across front glass curve
+    const ledX = dx - 90 + ((Math.sin(t * 1.25) + 1) * 0.5) * 180;
+    const ledG = ctx.createRadialGradient(ledX, deskY + deskH * 0.55, 6, ledX, deskY + deskH * 0.55, 86);
+    ledG.addColorStop(0, "rgba(255, 255, 255, 0.24)");
+    ledG.addColorStop(1, "rgba(103, 232, 249, 0)");
+    ctx.fillStyle = ledG;
+    ctx.fillRect(dx - deskW * 0.42, deskY + deskH * 0.26, deskW * 0.84, deskH * 0.62);
+
+    // Crisp glowing white/cyan Frutiger Aero nameplate on desk front glass
     const plaqueW = 248;
     const plaqueH = 30;
     const plaqueY = deskY + deskH * 0.50;
     ctx.save();
     ctx.shadowColor = "rgba(103, 232, 249, 0.92)";
     ctx.shadowBlur = 10;
-    ctx.fillStyle = "rgba(3, 105, 161, 0.34)";
+    ctx.fillStyle = "rgba(3, 105, 161, 0.36)";
     ctx.beginPath();
     ctx.roundRect(dx - plaqueW / 2, plaqueY, plaqueW, plaqueH, 10);
     ctx.fill();
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.92)";
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.94)";
     ctx.lineWidth = 1.8;
     ctx.stroke();
     ctx.shadowColor = "rgba(3, 72, 128, 0.72)";
@@ -3362,12 +4099,60 @@
     ctx.fillText("КАБИНЕТ СВЕРХ ОБЛАЧНОЙ СУЩНОСТИ", dx, plaqueY + 19);
     ctx.restore();
 
-    // Important document stack & crystal Frutiger Aero sphere resting neatly on desk top
+    // Living Frutiger Aero desktop accessories: beveled document folder, silver pen stand & glass tablet dock + aqua globe!
+    const topSurfY = deskY + 11;
+    ctx.fillStyle = "rgba(15, 58, 92, 0.20)";
+    ctx.beginPath();
+    ctx.roundRect(dx - 118, topSurfY - 1, 56, 8, 3);
+    ctx.fill();
+    ctx.fillStyle = "#0284c7";
+    ctx.beginPath();
+    ctx.roundRect(dx - 120, topSurfY - 6, 54, 7, 2);
+    ctx.fill();
     ctx.fillStyle = "#ffffff";
-    ctx.fillRect(dx - 98, deskY + 4, 40, 7);
+    ctx.fillRect(dx - 116, topSurfY - 9, 46, 4);
     ctx.fillStyle = "#38bdf8";
-    ctx.fillRect(dx - 92, deskY + 1, 32, 4);
-    drawIridescentBubble(ctx, dx + 104, deskY + 2 + Math.sin(t * 2.0) * 1.5, 11, t, 3, 0.96);
+    ctx.beginPath();
+    ctx.roundRect(dx - 112, topSurfY - 12, 38, 3.5, 1.5);
+    ctx.fill();
+    // Chrome pen holder cup
+    const cupG = ctx.createLinearGradient(dx - 58, 0, dx - 44, 0);
+    cupG.addColorStop(0, "#64748b");
+    cupG.addColorStop(0.5, "#f8fafc");
+    cupG.addColorStop(1, "#475569");
+    ctx.fillStyle = cupG;
+    ctx.beginPath();
+    ctx.roundRect(dx - 56, topSurfY - 18, 12, 16, 2);
+    ctx.fill();
+    ctx.strokeStyle = "#0ea5e9";
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(dx - 52, topSurfY - 18); ctx.lineTo(dx - 55, topSurfY - 25);
+    ctx.moveTo(dx - 48, topSurfY - 18); ctx.lineTo(dx - 45, topSurfY - 24);
+    ctx.stroke();
+
+    // Sleek translucent cyan Frutiger Aero glass monitor/tablet stand on right + glowing aqua levitating globe
+    ctx.fillStyle = "#cbd5e1";
+    ctx.fillRect(dx + 58, topSurfY - 4, 24, 3);
+    ctx.fillRect(dx + 68, topSurfY - 11, 4, 8);
+    const monG = ctx.createLinearGradient(dx + 46, topSurfY - 30, dx + 94, topSurfY - 10);
+    monG.addColorStop(0, "rgba(186, 244, 255, 0.88)");
+    monG.addColorStop(1, "rgba(14, 165, 233, 0.72)");
+    ctx.fillStyle = monG;
+    ctx.beginPath();
+    ctx.roundRect(dx + 48, topSurfY - 29, 44, 20, 4);
+    ctx.fill();
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    ctx.fillStyle = "#e2e8f0";
+    ctx.beginPath();
+    ctx.ellipse(dx + 112, topSurfY - 2, 11, 3.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#38bdf8";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    drawIridescentBubble(ctx, dx + 112, topSurfY - 16 + Math.sin(t * 2.2) * 2.2, 11.5, t, 3, 0.96);
 
     ctx.restore();
   }
@@ -3711,18 +4496,19 @@
     drawWholeMeadowGrass(ctx, camX, canvasW, canvasH, zone, sprites);
     drawWrapTiledHorizon(ctx, sprites.himGradBg, camX * 0.42, canvasW, 364, 1.0);
 
-    // 3. Decorative Chim Grad loungers & detergent bottles above canal along lawn
-    for (const dec of [
-      { type: "lounger", x: 340, y: 416, c: "lime", flip: false },
-      { type: "bottle", x: 520, y: 422, a: "#38bdf8", b: "#0284c7", h: 78 },
-      { type: "lounger", x: 890, y: 418, c: "blue", flip: true },
-      { type: "bottle", x: 1210, y: 420, a: "#a3e635", b: "#65a30d", h: 86 },
-      { type: "lounger", x: 1510, y: 416, c: "lime", flip: false },
-      { type: "bottle", x: 1850, y: 424, a: "#e0f2fe", b: "#0ea5e9", h: 82 },
-    ]) {
+    // 3. Realistic grounded Chim Grad loungers (with periodic relaxing Myts!) & liquid soap bottles above canal
+    const backDecs = [
+      { type: "lounger", x: 340, y: 416, c: "lime", flip: false, idx: 0 },
+      { type: "bottle", x: 520, y: 422, a: "#38bdf8", b: "#0284c7", h: 86 },
+      { type: "lounger", x: 890, y: 418, c: "blue", flip: true, idx: 1 },
+      { type: "bottle", x: 1210, y: 420, a: "#a3e635", b: "#4d7c0f", h: 92 },
+      { type: "lounger", x: 1510, y: 416, c: "lime", flip: false, idx: 2 },
+      { type: "bottle", x: 1850, y: 424, a: "#bae6fd", b: "#0284c7", h: 88 },
+    ];
+    for (const dec of backDecs) {
       const sx = dec.x - camX;
-      if (sx < -90 || sx > canvasW + 90) continue;
-      if (dec.type === "lounger") drawAeroLounger(ctx, sx, dec.y, dec.c, dec.flip);
+      if (sx < -120 || sx > canvasW + 120) continue;
+      if (dec.type === "lounger") drawAeroLounger(ctx, sx, dec.y, dec.c, dec.flip, sprites, t, dec.idx);
       else drawChemDispenserBottle(ctx, sx, dec.y, dec.a, dec.b, dec.h);
     }
 
@@ -3795,14 +4581,14 @@
     // 5. Blue glass capsule tables & foreground loungers cleanly below canal (y ~ 605..640)
     for (const fg of [
       { type: "table", x: 420, y: 618 },
-      { type: "lounger", x: 740, y: 635, c: "lime", flip: false },
+      { type: "lounger", x: 740, y: 635, c: "lime", flip: false, idx: 3 },
       { type: "table", x: 1440, y: 605 },
-      { type: "lounger", x: 1820, y: 638, c: "blue", flip: true },
+      { type: "lounger", x: 1820, y: 638, c: "blue", flip: true, idx: 4 },
     ]) {
       const sx = fg.x - camX;
-      if (sx < -90 || sx > canvasW + 90) continue;
+      if (sx < -120 || sx > canvasW + 120) continue;
       if (fg.type === "table") drawGlassCapsuleTable(ctx, sx, fg.y);
-      else drawAeroLounger(ctx, sx, fg.y, fg.c, fg.flip);
+      else drawAeroLounger(ctx, sx, fg.y, fg.c, fg.flip, sprites, t, fg.idx);
     }
 
     // 6. Frutiger Aero Laundry Base ("Прачечная Мойдодыра") tiled terrace extended left to x=2370 for Shower Lift + MoyDodyr!
@@ -4000,6 +4786,7 @@
     drawFoamStation,
     drawHumanCarwash,
     drawHumanCarwashFront,
+    getShowerLiftHoverY,
     drawShowerLift,
     drawShowerLiftFront,
     drawCloudOfficeChair,

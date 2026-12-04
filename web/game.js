@@ -432,6 +432,7 @@
     cloudDeskFront: new Image(),
     cloudChairBack: new Image(),
     cloudLayerCumulus: new Image(),
+    cloudLayerCumulus2: new Image(),
     gunsmithPortrait: new Image(),
     questPantograph: new Image(),
     questControllerDoor: new Image(),
@@ -563,6 +564,7 @@
   sprites.cloudDeskFront.src = "assets/cloud_desk_front.png";
   sprites.cloudChairBack.src = "assets/cloud_chair_back.png";
   sprites.cloudLayerCumulus.src = "assets/cloud_layer_cumulus.png";
+  sprites.cloudLayerCumulus2.src = "assets/cloud_layer_cumulus_2.png";
   sprites.gunsmithPortrait.src = "assets/gunsmith_portrait.jpg";
   sprites.questPantograph.src = "assets/quest_pantograph.png";
   sprites.questControllerDoor.src = "assets/quest_controller_door.png";
@@ -4860,9 +4862,9 @@
     } else if (d.action === "use_human_carwash") {
       useHumanCarwash();
     } else if (d.action === "enter_cloud_office") {
-      startShowerLift("cloud_office", 220, 560, true);
+      startShowerLift("cloud_office", 220, 566, true);
     } else if (d.action === "exit_cloud_office") {
-      startShowerLift("him_grad", 2475, 560, false);
+      startShowerLift("him_grad", 2475, 566, false);
     } else if (d.action === "toggle_myt_boombox") {
       state.myt.boomboxMuted = !state.myt.boomboxMuted;
       syncMurinoTheme();
@@ -8287,9 +8289,9 @@
     if (state.myt.lift && state.myt.lift.active && !state.transition.active) {
       const lf = state.myt.lift;
       const cabX = lf.goingUp ? 2475 : 220;
-      const cabY = 532;
-      p.x += (cabX - p.x) * Math.min(1, dt * 10);
-      p.y += (cabY - p.y) * Math.min(1, dt * 10);
+      const cabY = 514;
+      p.x += (cabX - p.x) * Math.min(1, dt * 18);
+      p.y = cabY;
       p.isMoving = false;
       lf.timer -= dt;
       if (lf.timer <= 0) {
@@ -11008,13 +11010,37 @@
   function drawPlayer(camX) {
     if (state.drivingPriora) return;
     const p = state.player;
+    const inShowerLift = Boolean(
+      state.myt.lift && state.myt.lift.active && (state.zoneId === "him_grad" || state.zoneId === "cloud_office")
+    );
     const sx = p.x - camX;
-    const sy = p.y;
-
-    ctx.fillStyle = "rgba(0, 0, 0, 0.56)";
-    ctx.beginPath();
-    ctx.ellipse(sx, sy + 2, 26, 9, 0, 0, Math.PI * 2);
-    ctx.fill();
+    let sy = p.y;
+    ctx.save();
+    if (inShowerLift) {
+      const hoverY =
+        window.MurinoEffects && window.MurinoEffects.getShowerLiftHoverY
+          ? window.MurinoEffects.getShowerLiftHoverY(state.time, true)
+          : -20;
+      const liftProg = Math.max(0, Math.min(1, 1 - state.myt.lift.timer / 0.68));
+      const beamSlide = liftProg > 0.62 ? ((liftProg - 0.62) / 0.38) * (state.myt.lift.goingUp ? -28 : 18) : 0;
+      sy = 542 - 38 + hoverY + beamSlide;
+      if (liftProg > 0.62) {
+        ctx.globalAlpha = Math.max(0.22, 1 - ((liftProg - 0.62) / 0.38) * 0.78);
+      }
+      const cabTop = 542 - 266 + hoverY;
+      ctx.beginPath();
+      ctx.rect(sx - 56, cabTop + 14, 112, 266 * 0.865 - 14);
+      ctx.clip();
+      ctx.fillStyle = "rgba(8, 72, 112, 0.24)";
+      ctx.beginPath();
+      ctx.ellipse(sx, 542 - 38 + hoverY + 1, 20, 5.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.fillStyle = "rgba(0, 0, 0, 0.56)";
+      ctx.beginPath();
+      ctx.ellipse(sx, sy + 2, 26, 9, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
     if (state.myt.inBasin && sprites.mytBasin.complete && sprites.mytBasin.naturalWidth > 0) {
       const bobB = Math.sin(state.time * 5) * 2.5;
@@ -11039,6 +11065,7 @@
       );
       ctx.restore();
       drawBucketOnHead(sx, sy - 124);
+      ctx.restore();
       return;
     }
 
@@ -11082,6 +11109,7 @@
       const pivotY = sy - 68;
       drawRotatedGun(p.weapon, pivotX, pivotY, aimAngle, 1.0);
     }
+    ctx.restore();
   }
 
   function drawScaryFogAndVignette(zone, camX) {
@@ -13651,6 +13679,7 @@
       if (window.MurinoMilkQuest.closeJournalOverlay) window.MurinoMilkQuest.closeJournalOverlay();
       if (window.MurinoMilkQuest.closePhoneApp) window.MurinoMilkQuest.closePhoneApp();
     }
+    state.player.y = 514;
     state.myt.lift = {
       active: true,
       timer: 0.68,
@@ -13664,7 +13693,7 @@
     }
     state.popups.push({
       x: goingUp ? 2475 : 220,
-      y: 365,
+      y: 210,
       text: goingUp ? "🚿 ПОДЪЁМ В КАБИНЕТ ОБЛАЧНОЙ СУЩНОСТИ..." : "🚿 СПУСК К МОЙДОДЫРУ...",
       color: "#67e8f9",
       age: 0,
