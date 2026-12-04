@@ -1417,34 +1417,82 @@
     }
   }
 
-  function drawGlassSign(ctx, x, y, title, sub, borderCol = "#38bdf8") {
+  function drawGlassSign(ctx, x, y, title, sub, borderCol = "#38bdf8", scale = 1.0) {
     ctx.save();
-    const w = Math.max(180, title.length * 9 + 34);
-    const h = sub ? 44 : 28;
+    const titleFont = `900 ${Math.round(12 * scale)}px Tahoma, Arial, sans-serif`;
+    const subFont = `700 ${Math.round(10 * scale)}px Tahoma, Arial, sans-serif`;
+    ctx.font = titleFont;
+    const titleW = ctx.measureText(title).width;
+    let subW = 0;
+    if (sub) {
+      ctx.font = subFont;
+      subW = ctx.measureText(sub).width;
+    }
+    const w = Math.max(180 * scale, Math.ceil(Math.max(titleW, subW) + 52 * scale));
+    const h = Math.round((sub ? 46 : 30) * scale);
+    const radius = Math.round(11 * scale);
+
+    // Soft ambient drop shadow behind floating Frutiger Aero glass panel
+    ctx.fillStyle = "rgba(7, 45, 78, 0.28)";
+    ctx.beginPath();
+    ctx.roundRect(x - w / 2 + 2 * scale, y + 4 * scale, w, h, radius);
+    ctx.fill();
+
+    // Translucent ice-white & aqua glass body
     const g = ctx.createLinearGradient(0, y, 0, y + h);
-    g.addColorStop(0, "rgba(255, 255, 255, 0.85)");
-    g.addColorStop(0.5, "rgba(224, 247, 255, 0.72)");
-    g.addColorStop(1, "rgba(186, 230, 253, 0.88)");
+    g.addColorStop(0.0, "rgba(255, 255, 255, 0.92)");
+    g.addColorStop(0.48, "rgba(224, 247, 255, 0.82)");
+    g.addColorStop(1.0, "rgba(186, 230, 253, 0.94)");
     ctx.fillStyle = g;
     ctx.beginPath();
-    ctx.roundRect(x - w / 2, y, w, h, 10);
+    ctx.roundRect(x - w / 2, y, w, h, radius);
     ctx.fill();
+
     ctx.strokeStyle = borderCol;
-    ctx.lineWidth = 2;
+    ctx.lineWidth = Math.max(2, 2.2 * scale);
     ctx.stroke();
-    // Top Frutiger Aero gloss highlight
-    ctx.fillStyle = "rgba(255, 255, 255, 0.55)";
+
+    // Crisp inner specular white rim stroke + top Frutiger Aero gel reflection pill
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.78)";
+    ctx.lineWidth = Math.max(1, 1.1 * scale);
     ctx.beginPath();
-    ctx.roundRect(x - w / 2 + 4, y + 3, w - 8, h * 0.42, 7);
+    ctx.roundRect(x - w / 2 + 2 * scale, y + 2 * scale, w - 4 * scale, h - 4 * scale, Math.max(4, radius - 2 * scale));
+    ctx.stroke();
+
+    ctx.fillStyle = "rgba(255, 255, 255, 0.56)";
+    ctx.beginPath();
+    ctx.roundRect(x - w / 2 + 4 * scale, y + 3 * scale, w - 8 * scale, h * 0.42, Math.round(7 * scale));
     ctx.fill();
-    ctx.fillStyle = "#0369a1";
-    ctx.font = "900 12px Tahoma, Arial, sans-serif";
+
+    // Brushed-chrome mounting bolts on larger architectural plaques
+    if (scale > 1.1) {
+      const boltOffX = w / 2 - 10 * scale;
+      const boltOffY = 8 * scale;
+      for (const [bx, by] of [
+        [x - boltOffX, y + boltOffY],
+        [x + boltOffX, y + boltOffY],
+        [x - boltOffX, y + h - boltOffY],
+        [x + boltOffX, y + h - boltOffY],
+      ]) {
+        ctx.fillStyle = "#94a3b8";
+        ctx.beginPath();
+        ctx.arc(bx, by, 2.4 * scale, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#f8fafc";
+        ctx.beginPath();
+        ctx.arc(bx - 0.6 * scale, by - 0.6 * scale, 1.1 * scale, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
     ctx.textAlign = "center";
-    ctx.fillText(title, x, y + 18);
+    ctx.font = titleFont;
+    ctx.fillStyle = "#0369a1";
+    ctx.fillText(title, x, y + Math.round(19 * scale));
     if (sub) {
+      ctx.font = subFont;
       ctx.fillStyle = "#047857";
-      ctx.font = "bold 10px Tahoma, Arial, sans-serif";
-      ctx.fillText(sub, x, y + 34);
+      ctx.fillText(sub, x, y + Math.round(36 * scale));
     }
     ctx.restore();
   }
@@ -4520,192 +4568,374 @@
       ctx.drawImage(zhkImg, leftX, topY, drawW, drawH);
     }
 
-    // --- Architectural Frutiger Aero Lights & Clean-Tech Gadgets («света и приблуд») ---
-    // 1. Rooftop purity telemetry antenna mast, aqua dish & pulsing aviation-cleanliness beacon on blue screw cap
-    const capX = leftX + drawW * 0.748;
-    const capTopY = topY + drawH * 0.036;
-    ctx.strokeStyle = "#cbd5e1";
+    // --- Studio-Craft Architectural Frutiger Aero Lights & Clean-Tech Gadgets ---
+    // 1. 3D Rooftop Purity Telemetry Dish & Aviation Beacon anchored flush atop the blue screw cap (0.7593, 0.0016)
+    const capX = leftX + drawW * 0.7593;
+    const capTopY = topY + drawH * 0.0016;
+    ctx.save();
+    // Dark contact AO shadow & brushed-chrome cylindrical mounting pedestal + bolts sitting flush on cap top
+    ctx.fillStyle = "rgba(15, 23, 42, 0.52)";
+    ctx.beginPath();
+    ctx.ellipse(capX, capTopY + 3, 20, 4.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    const pedG = ctx.createLinearGradient(capX - 18, 0, capX + 18, 0);
+    pedG.addColorStop(0.0, "#334155");
+    pedG.addColorStop(0.28, "#f8fafc");
+    pedG.addColorStop(0.55, "#cbd5e1");
+    pedG.addColorStop(0.82, "#64748b");
+    pedG.addColorStop(1.0, "#1e293b");
+    ctx.fillStyle = pedG;
+    ctx.beginPath();
+    ctx.roundRect(capX - 18, capTopY - 5, 36, 9, 4);
+    ctx.fill();
+    ctx.strokeStyle = "#475569";
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
+    for (const bx of [capX - 12, capX - 4, capX + 4, capX + 12]) {
+      ctx.fillStyle = "#e2e8f0";
+      ctx.beginPath();
+      ctx.arc(bx, capTopY - 0.5, 1.3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Tapered 3D cylindrical brushed-chrome mast rising cleanly from pedestal
+    const mastTopY = capTopY - 54;
+    const mastG = ctx.createLinearGradient(capX - 4, 0, capX + 4, 0);
+    mastG.addColorStop(0.0, "#334155");
+    mastG.addColorStop(0.32, "#ffffff");
+    mastG.addColorStop(0.68, "#94a3b8");
+    mastG.addColorStop(1.0, "#1e293b");
+    ctx.fillStyle = mastG;
+    ctx.beginPath();
+    ctx.moveTo(capX - 3.6, capTopY - 5);
+    ctx.lineTo(capX - 2.0, mastTopY);
+    ctx.lineTo(capX + 2.0, mastTopY);
+    ctx.lineTo(capX + 3.6, capTopY - 5);
+    ctx.closePath();
+    ctx.fill();
+
+    // 3D sculpted Frutiger Aero parabolic dish mounted on left side of mast
+    const dishX = capX - 14;
+    const dishY = capTopY - 26;
+    ctx.strokeStyle = "#64748b";
     ctx.lineWidth = 3.2;
     ctx.beginPath();
-    ctx.moveTo(capX, capTopY + 3);
-    ctx.lineTo(capX, capTopY - 42);
+    ctx.moveTo(capX - 2, dishY + 3);
+    ctx.lineTo(dishX + 5, dishY + 1);
     ctx.stroke();
+
+    ctx.save();
+    ctx.translate(dishX, dishY);
+    ctx.rotate(-0.42);
+    // Pearl-white back dome shell
+    const shellG = ctx.createLinearGradient(-12, -16, 6, 16);
+    shellG.addColorStop(0.0, "#ffffff");
+    shellG.addColorStop(0.6, "#e2e8f0");
+    shellG.addColorStop(1.0, "#94a3b8");
+    ctx.fillStyle = shellG;
+    ctx.beginPath();
+    ctx.ellipse(-2, 0, 9, 17, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#64748b";
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    // Concave translucent turquoise-aqua inner dish bowl
+    const bowlG = ctx.createLinearGradient(-12, -14, 2, 14);
+    bowlG.addColorStop(0.0, "#0284c7");
+    bowlG.addColorStop(0.5, "#67e8f9");
+    bowlG.addColorStop(1.0, "#e0f2fe");
+    ctx.fillStyle = bowlG;
+    ctx.beginPath();
+    ctx.ellipse(-5, 0, 6.5, 14.5, 0, 0, Math.PI * 2);
+    ctx.fill();
     ctx.strokeStyle = "#f8fafc";
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.moveTo(capX - 0.6, capTopY + 2);
-    ctx.lineTo(capX - 0.6, capTopY - 40);
+    ctx.lineWidth = 1.2;
     ctx.stroke();
-    // Side aqua-glass satellite dish bracket on mast
-    ctx.strokeStyle = "#94a3b8";
-    ctx.lineWidth = 2.0;
+    // Feed arm & glowing cyan telemetry transceiver
+    ctx.strokeStyle = "#cbd5e1";
+    ctx.lineWidth = 1.8;
     ctx.beginPath();
-    ctx.moveTo(capX, capTopY - 19);
-    ctx.lineTo(capX - 16, capTopY - 24);
+    ctx.moveTo(-5, 0);
+    ctx.lineTo(-17, 0);
     ctx.stroke();
-    ctx.strokeStyle = "#38bdf8";
-    ctx.lineWidth = 2.6;
+    ctx.fillStyle = "#22d3ee";
     ctx.beginPath();
-    ctx.arc(capX - 18, capTopY - 26, 11, 0.35 * Math.PI, 1.35 * Math.PI);
-    ctx.stroke();
+    ctx.arc(-18, 0, 2.8, 0, Math.PI * 2);
+    ctx.fill();
+    const waveProg = (t * 0.75) % 1;
+    for (let wIdx = 0; wIdx < 2; wIdx++) {
+      const wp = (waveProg + wIdx * 0.5) % 1;
+      ctx.strokeStyle = `rgba(103, 232, 249, ${(1 - wp) * 0.65})`;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(-18, 0, 6 + wp * 13, 0.68 * Math.PI, 1.32 * Math.PI);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Sculpted chrome collar & crystal dome beacon lamp at mast tip
+    ctx.fillStyle = pedG;
+    ctx.beginPath();
+    ctx.roundRect(capX - 5, mastTopY - 3, 10, 5, 2);
+    ctx.fill();
     const beaconPulse = 0.45 + 0.55 * Math.sin(t * 3.8);
-    const beaconG = ctx.createRadialGradient(capX, capTopY - 44, 1, capX, capTopY - 44, 18);
-    beaconG.addColorStop(0.0, `rgba(255, 255, 255, ${0.85 * beaconPulse})`);
-    beaconG.addColorStop(0.45, `rgba(56, 189, 248, ${0.58 * beaconPulse})`);
+    const beaconG = ctx.createRadialGradient(capX, mastTopY - 6, 1, capX, mastTopY - 6, 20);
+    beaconG.addColorStop(0.0, `rgba(255, 255, 255, ${0.90 * beaconPulse})`);
+    beaconG.addColorStop(0.42, `rgba(56, 189, 248, ${0.62 * beaconPulse})`);
     beaconG.addColorStop(1.0, "rgba(14, 165, 233, 0)");
     ctx.fillStyle = beaconG;
     ctx.beginPath();
-    ctx.arc(capX, capTopY - 44, 18, 0, Math.PI * 2);
+    ctx.arc(capX, mastTopY - 6, 20, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = beaconPulse > 0.5 ? "#e0f2fe" : "#0284c7";
+    ctx.fillStyle = beaconPulse > 0.45 ? "#e0f2fe" : "#0284c7";
     ctx.beginPath();
-    ctx.arc(capX, capTopY - 44, 3.6, 0, Math.PI * 2);
+    ctx.arc(capX, mastTopY - 6, 3.8, 0, Math.PI * 2);
     ctx.fill();
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 0.9;
+    ctx.stroke();
+    ctx.restore();
 
-    // 2. Warm cozy interior glow in occupied windows & luminous lobby entrance behind double glass doors
+    // 2. Clipped warm cozy interior lighting inside occupied windows + lobby entrance & dome canopy gloss
     for (const [wx, wy, ww, wh, phaseOff] of [
-      [0.105, 0.435, 0.095, 0.075, 0.0],
-      [0.578, 0.422, 0.082, 0.062, 1.4],
-      [0.408, 0.598, 0.082, 0.062, 2.7],
-      [0.888, 0.608, 0.095, 0.075, 3.9],
-      [0.184, 0.855, 0.044, 0.110, 5.1],
-      [0.800, 0.855, 0.044, 0.110, 0.8],
+      [0.055, 0.392, 0.145, 0.088, 0.0],
+      [0.506, 0.395, 0.148, 0.072, 1.4],
+      [0.342, 0.568, 0.148, 0.072, 2.7],
+      [0.800, 0.568, 0.145, 0.088, 3.9],
+      [0.155, 0.778, 0.055, 0.165, 5.1],
+      [0.778, 0.778, 0.055, 0.165, 0.8],
     ]) {
-      const gx = leftX + drawW * wx;
-      const gy = topY + drawH * wy;
-      const glowA = 0.16 + 0.07 * Math.sin(t * 1.4 + phaseOff);
-      const wg = ctx.createRadialGradient(gx, gy, 4, gx, gy, drawW * ww * 0.85);
+      const rx = leftX + drawW * wx;
+      const ry = topY + drawH * wy;
+      const rw = drawW * ww;
+      const rh = drawH * wh;
+      const glowA = 0.22 + 0.07 * Math.sin(t * 1.4 + phaseOff);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(rx, ry, rw, rh);
+      ctx.clip();
+      const wg = ctx.createLinearGradient(rx, ry, rx, ry + rh);
       wg.addColorStop(0.0, `rgba(254, 243, 199, ${glowA})`);
-      wg.addColorStop(0.65, `rgba(186, 230, 253, ${glowA * 0.45})`);
+      wg.addColorStop(0.55, `rgba(253, 230, 138, ${glowA * 0.55})`);
       wg.addColorStop(1.0, "rgba(186, 230, 253, 0)");
       ctx.fillStyle = wg;
-      ctx.beginPath();
-      ctx.ellipse(gx, gy, drawW * ww * 0.72, drawH * wh * 0.72, 0, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.fillRect(rx, ry, rw, rh);
+      ctx.restore();
     }
-    const lobbyG = ctx.createRadialGradient(cx, topY + drawH * 0.895, 10, cx, topY + drawH * 0.895, drawW * 0.11);
-    lobbyG.addColorStop(0.0, "rgba(224, 247, 255, 0.34)");
-    lobbyG.addColorStop(0.55, "rgba(103, 232, 249, 0.18)");
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(leftX + drawW * 0.435, topY + drawH * 0.822, drawW * 0.130, drawH * 0.145);
+    ctx.clip();
+    const lobbyG = ctx.createLinearGradient(0, topY + drawH * 0.822, 0, topY + drawH * 0.967);
+    lobbyG.addColorStop(0.0, "rgba(255, 255, 255, 0.32)");
+    lobbyG.addColorStop(0.6, "rgba(103, 232, 249, 0.22)");
     lobbyG.addColorStop(1.0, "rgba(14, 165, 233, 0)");
     ctx.fillStyle = lobbyG;
-    ctx.beginPath();
-    ctx.ellipse(cx, topY + drawH * 0.895, drawW * 0.095, drawH * 0.088, 0, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.fillRect(leftX + drawW * 0.435, topY + drawH * 0.822, drawW * 0.130, drawH * 0.145);
+    ctx.restore();
 
-    // 3. Glowing cyan LED architectural cornice strips & gliding sunlight sheen on all 3 floor ledges
-    for (const [fIdx, yNorm] of [[0, 0.360], [1, 0.538], [2, 0.712]]) {
+    // Gliding sunlit specular arc across domed turquoise glass entrance canopy
+    const domeCx = leftX + drawW * 0.500;
+    const domeCy = topY + drawH * 0.785;
+    const domeR = drawW * 0.108;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(domeCx, domeCy, domeR, Math.PI, 0);
+    ctx.closePath();
+    ctx.clip();
+    const sheenX = domeCx - domeR + ((t * 48) % (domeR * 2.6)) - domeR * 0.3;
+    const dg = ctx.createLinearGradient(sheenX - 18, domeCy - domeR, sheenX + 18, domeCy);
+    dg.addColorStop(0.0, "rgba(255, 255, 255, 0)");
+    dg.addColorStop(0.5, "rgba(255, 255, 255, 0.34)");
+    dg.addColorStop(1.0, "rgba(255, 255, 255, 0)");
+    ctx.fillStyle = dg;
+    ctx.fillRect(domeCx - domeR, domeCy - domeR, domeR * 2, domeR);
+    ctx.restore();
+
+    // 3. Soft multi-pass cyan architectural LED cornice trim at exact ledge rows (0.3516, 0.5258, 0.7000)
+    for (const [fIdx, yNorm] of [[0, 0.3516], [1, 0.5258], [2, 0.7000]]) {
       const ly = topY + drawH * yNorm;
-      const lx0 = leftX + drawW * 0.042;
-      const lx1 = leftX + drawW * 0.958;
-      ctx.strokeStyle = "rgba(103, 232, 249, 0.48)";
-      ctx.lineWidth = 2.4;
+      const lx0 = leftX + drawW * 0.044;
+      const lx1 = leftX + drawW * 0.956;
+      ctx.strokeStyle = "rgba(34, 211, 238, 0.24)";
+      ctx.lineWidth = 5.0;
       ctx.beginPath();
       ctx.moveTo(lx0, ly);
       ctx.lineTo(lx1, ly);
       ctx.stroke();
-      const pProg = ((t * 0.24 + fIdx * 0.33) % 1);
+      ctx.strokeStyle = "rgba(186, 230, 253, 0.65)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(lx0, ly);
+      ctx.lineTo(lx1, ly);
+      ctx.stroke();
+      const pProg = ((t * 0.22 + fIdx * 0.33) % 1);
       const pxLedge = lx0 + (lx1 - lx0) * pProg;
-      const lg = ctx.createRadialGradient(pxLedge, ly, 2, pxLedge, ly, 46);
-      lg.addColorStop(0.0, "rgba(255, 255, 255, 0.82)");
+      const lg = ctx.createRadialGradient(pxLedge, ly, 1, pxLedge, ly, 44);
+      lg.addColorStop(0.0, "rgba(255, 255, 255, 0.85)");
       lg.addColorStop(0.45, "rgba(56, 189, 248, 0.42)");
       lg.addColorStop(1.0, "rgba(56, 189, 248, 0)");
       ctx.fillStyle = lg;
       ctx.beginPath();
-      ctx.ellipse(pxLedge, ly, 46, 5, 0, 0, Math.PI * 2);
+      ctx.ellipse(pxLedge, ly, 44, 4.5, 0, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // 4. Shimmering entrance globe sconces casting soft warm-pearl light pools onto facade
-    for (const [lxN, lyN] of [[0.368, 0.835], [0.630, 0.835]]) {
+    // 4. Photorealistic entrance globe sconces at exact (0.3578, 0.8371) and (0.6441, 0.8355)
+    for (const [lxN, lyN] of [[0.3578, 0.8371], [0.6441, 0.8355]]) {
       const gx = leftX + drawW * lxN;
       const gy = topY + drawH * lyN;
-      const lp = 0.78 + 0.22 * Math.sin(t * 2.8 + lxN * 10);
-      const wallPool = ctx.createRadialGradient(gx, gy + 14, 2, gx, gy + 18, 28);
-      wallPool.addColorStop(0.0, `rgba(254, 249, 195, ${0.26 * lp})`);
-      wallPool.addColorStop(1.0, "rgba(254, 249, 195, 0)");
+      const lp = 0.82 + 0.18 * Math.sin(t * 2.6 + lxN * 10);
+      const wallPool = ctx.createRadialGradient(gx, gy + 16, 2, gx, gy + 24, 34);
+      wallPool.addColorStop(0.0, `rgba(254, 249, 195, ${0.30 * lp})`);
+      wallPool.addColorStop(0.55, `rgba(224, 247, 255, ${0.14 * lp})`);
+      wallPool.addColorStop(1.0, "rgba(224, 247, 255, 0)");
       ctx.fillStyle = wallPool;
       ctx.beginPath();
-      ctx.ellipse(gx, gy + 18, 20, 28, 0, 0, Math.PI * 2);
+      ctx.ellipse(gx, gy + 22, 22, 34, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      const bulbG = ctx.createRadialGradient(gx, gy, 1, gx, gy, 18);
-      bulbG.addColorStop(0.0, `rgba(255, 255, 255, ${0.90 * lp})`);
-      bulbG.addColorStop(0.42, `rgba(254, 249, 195, ${0.46 * lp})`);
+      const bulbG = ctx.createRadialGradient(gx, gy, 1, gx, gy, 17);
+      bulbG.addColorStop(0.0, `rgba(255, 255, 255, ${0.92 * lp})`);
+      bulbG.addColorStop(0.45, `rgba(254, 249, 195, ${0.50 * lp})`);
       bulbG.addColorStop(1.0, "rgba(186, 230, 253, 0)");
       ctx.fillStyle = bulbG;
       ctx.beginPath();
-      ctx.arc(gx, gy, 18, 0, Math.PI * 2);
+      ctx.arc(gx, gy, 17, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // 5. Six spinning outdoor AC fans + green readiness LEDs
-    for (const [idxAc, axN, ayN] of [
-      [0, 0.273, 0.408],
-      [1, 0.273, 0.580],
-      [2, 0.728, 0.408],
-      [3, 0.696, 0.486],
-      [4, 0.728, 0.580],
-      [5, 0.696, 0.658],
+    // 5. Six clipped spinning 3D aerodynamic AC fans + grille mesh + emerald LEDs at exact measured coordinates
+    for (const [idxAc, axN, ayN, rN] of [
+      [0, 0.2686, 0.4057, 0.0102],
+      [1, 0.2689, 0.5808, 0.0102],
+      [2, 0.7418, 0.4061, 0.0102],
+      [3, 0.7091, 0.4860, 0.0102],
+      [4, 0.7427, 0.5824, 0.0108],
+      [5, 0.7098, 0.6625, 0.0108],
     ]) {
       const ax = leftX + drawW * axN;
       const ay = topY + drawH * ayN;
+      const r = drawW * rN;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(ax, ay, r, 0, Math.PI * 2);
+      ctx.clip();
+
+      // Subtle motion-blur backing inside grille
+      ctx.fillStyle = "rgba(15, 23, 42, 0.28)";
+      ctx.fillRect(ax - r, ay - r, r * 2, r * 2);
+
+      // Five tapered curved aerodynamic blades spinning behind concentric grille
       ctx.save();
       ctx.translate(ax, ay);
-      ctx.rotate(t * (7.2 + (idxAc % 2) * 1.6));
-      ctx.strokeStyle = "rgba(15, 23, 42, 0.34)";
-      ctx.lineWidth = 2.0;
-      for (let b = 0; b < 3; b++) {
-        ctx.rotate((Math.PI * 2) / 3);
+      ctx.rotate(t * (9.5 + (idxAc % 2) * 2.2));
+      for (let b = 0; b < 5; b++) {
+        ctx.rotate((Math.PI * 2) / 5);
+        const blG = ctx.createLinearGradient(0, -1, r * 0.92, 2);
+        blG.addColorStop(0.0, "rgba(51, 65, 85, 0.75)");
+        blG.addColorStop(0.6, "rgba(203, 213, 225, 0.80)");
+        blG.addColorStop(1.0, "rgba(100, 116, 139, 0.65)");
+        ctx.fillStyle = blG;
         ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.lineTo(6.2, 0);
-        ctx.stroke();
+        ctx.moveTo(0, -r * 0.16);
+        ctx.quadraticCurveTo(r * 0.52, -r * 0.36, r * 0.92, -r * 0.08);
+        ctx.lineTo(r * 0.88, r * 0.18);
+        ctx.quadraticCurveTo(r * 0.42, r * 0.12, 0, r * 0.16);
+        ctx.closePath();
+        ctx.fill();
       }
       ctx.restore();
-      const ledOn = Math.sin(t * 3.0 + idxAc * 1.1) > -0.3;
-      ctx.fillStyle = ledOn ? "#4ade80" : "#166534";
+
+      // Concentric protective wire grille rings & brushed-chrome center hub OVER blades
+      ctx.strokeStyle = "rgba(30, 41, 59, 0.48)";
+      ctx.lineWidth = 0.85;
+      for (const frac of [0.48, 0.76]) {
+        ctx.beginPath();
+        ctx.arc(ax, ay, r * frac, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.fillStyle = "#e2e8f0";
       ctx.beginPath();
-      ctx.arc(ax + 15, ay - 6, 1.8, 0, Math.PI * 2);
+      ctx.arc(ax, ay, r * 0.25, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#475569";
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
+      ctx.restore();
+
+      // Recessed emerald readiness LED at upper-right casing corner
+      const ledOn = Math.sin(t * 3.0 + idxAc * 1.1) > -0.3;
+      ctx.fillStyle = ledOn ? "#4ade80" : "#15803d";
+      ctx.beginPath();
+      ctx.arc(ax + r * 2.05, ay - r * 0.62, 1.6, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // 6. Animated wall-mounted soap/bleach dispenser right of doors & glowing digital №1 plaque left of doors
-    const dxDisp = leftX + drawW * 0.585;
-    const dyDisp = topY + drawH * 0.878;
-    const dGlow = ctx.createRadialGradient(dxDisp, dyDisp, 2, dxDisp, dyDisp, 16);
-    dGlow.addColorStop(0.0, "rgba(56, 189, 248, 0.48)");
-    dGlow.addColorStop(1.0, "rgba(56, 189, 248, 0)");
-    ctx.fillStyle = dGlow;
+    // 6. Clipped animated wall soap dispenser (0.5890, 0.8834) & brushed-chrome Intercom Plaque № 1 (0.4120, 0.8780)
+    const dxDisp = leftX + drawW * 0.5890;
+    const dyDisp = topY + drawH * 0.8834;
+    ctx.save();
     ctx.beginPath();
-    ctx.arc(dxDisp, dyDisp, 16, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = "#22d3ee";
+    ctx.roundRect(dxDisp - 6.5, dyDisp - 13, 13, 26, 4);
+    ctx.clip();
+    const gelG = ctx.createRadialGradient(dxDisp, dyDisp, 1, dxDisp, dyDisp, 13);
+    gelG.addColorStop(0.0, "rgba(165, 243, 252, 0.55)");
+    gelG.addColorStop(1.0, "rgba(14, 165, 233, 0)");
+    ctx.fillStyle = gelG;
+    ctx.fillRect(dxDisp - 7, dyDisp - 14, 14, 28);
+    for (let mb = 0; mb < 4; mb++) {
+      const mp = ((t * 0.6 + mb * 0.25) % 1);
+      const mx = dxDisp + Math.sin(t * 3 + mb) * 2.6;
+      const my = dyDisp + 10 - mp * 20;
+      ctx.fillStyle = `rgba(255, 255, 255, ${Math.sin(mp * Math.PI) * 0.85})`;
+      ctx.beginPath();
+      ctx.arc(mx, my, 1.3 + (mb % 2) * 0.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+    ctx.fillStyle = Math.sin(t * 4.2) > 0 ? "#22d3ee" : "#0284c7";
     ctx.beginPath();
-    ctx.arc(dxDisp, dyDisp + 6, 1.7, 0, Math.PI * 2);
+    ctx.arc(dxDisp, dyDisp + 11, 1.5, 0, Math.PI * 2);
     ctx.fill();
 
-    const plX = leftX + drawW * 0.415;
-    const plY = topY + drawH * 0.870;
-    ctx.fillStyle = "rgba(12, 74, 110, 0.88)";
+    // Brushed-chrome architectural intercom & house plaque (№ 1) mirror-opposite the dispenser
+    const plX = leftX + drawW * 0.4120;
+    const plY = topY + drawH * 0.8780;
+    ctx.save();
+    ctx.fillStyle = "rgba(15, 23, 42, 0.25)";
     ctx.beginPath();
-    ctx.roundRect(plX - 13, plY - 9, 26, 18, 4);
+    ctx.roundRect(plX - 9.5, plY - 14, 20, 30, 5);
     ctx.fill();
-    ctx.strokeStyle = "#67e8f9";
-    ctx.lineWidth = 1.2;
-    ctx.stroke();
+    const frameG = ctx.createLinearGradient(plX - 10, plY - 15, plX + 10, plY + 15);
+    frameG.addColorStop(0.0, "#f8fafc");
+    frameG.addColorStop(0.5, "#94a3b8");
+    frameG.addColorStop(1.0, "#475569");
+    ctx.fillStyle = frameG;
+    ctx.beginPath();
+    ctx.roundRect(plX - 10, plY - 15, 20, 30, 5);
+    ctx.fill();
+    ctx.fillStyle = "#0c4a6e";
+    ctx.beginPath();
+    ctx.roundRect(plX - 8, plY - 13, 16, 26, 3.5);
+    ctx.fill();
     ctx.fillStyle = "#e0f2fe";
-    ctx.font = "900 9px Tahoma, Arial";
+    ctx.font = "900 8.5px Tahoma, Arial";
     ctx.textAlign = "center";
-    ctx.fillText("№ 1", plX, plY + 3.5);
+    ctx.fillText("№ 1", plX, plY - 3);
+    // Tiny illuminated keypad & emerald access dot
+    for (let r = 0; r < 2; r++) {
+      for (let c = 0; c < 3; c++) {
+        ctx.fillStyle = r === 1 && c === 1 ? "#4ade80" : "rgba(125, 211, 252, 0.72)";
+        ctx.fillRect(plX - 5 + c * 4, plY + 2 + r * 4, 2.2, 2.2);
+      }
+    }
+    ctx.restore();
 
-    // Subtle sunlit chrome collar spark on chimney mid-pipe
-    ctx.fillStyle = "rgba(103, 232, 249, 0.65)";
-    ctx.beginPath();
-    ctx.arc(leftX + drawW * 0.9435, topY + drawH * 0.145, 2.6, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Crisp native Frutiger Aero glass signboard matching Душевой Лифт style across clean upper chest shoulder
-    drawGlassSign(ctx, cx, topY + drawH * 0.265, "🧴 ЖК «ОТБЕЛЕННЫЙ»", "Хим Град • Кристальная чистота 99.9%", "#0ea5e9");
+    // Crisp large Frutiger Aero glass signboard centered cleanly on upper white chest shoulder
+    drawGlassSign(ctx, cx, topY + drawH * 0.238, "🧴 ЖК «ОТБЕЛЕННЫЙ»", "Хим Град • Кристальная чистота 99.9%", "#0ea5e9", 1.32);
 
     // Animated procedural volumetric smoke plume rising from the smokeless far-right chrome chimney cap
     const pipeX = leftX + drawW * 0.9435;
