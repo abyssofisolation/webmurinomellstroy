@@ -525,9 +525,9 @@
   sprites.symGrape.src = "assets/sym_grape.png";
   sprites.sym777.src = "assets/sym_777.png";
   sprites.symFog.src = "assets/sym_fog.png";
-  sprites.mytRealBg.src = "assets/mytishchi_sky_blend.png";
+  sprites.mytRealBg.src = "assets/mytishchi_sky_blend.png?v=20261205b";
   sprites.himGradBg.src = "assets/himgrad_sky_blend.png";
-  sprites.mytRealGrass.src = "assets/mytishchi_real_grass.jpg";
+  sprites.mytRealGrass.src = "assets/mytishchi_real_grass.jpg?v=20261205b";
   sprites.himGradGrass.src = "assets/himgrad_grass.jpg";
   sprites.mytPoolWater.src = "assets/mytishchi_pool_water.jpg";
   sprites.mytHeadO.src = "assets/mytishchi_myt_head_o.png";

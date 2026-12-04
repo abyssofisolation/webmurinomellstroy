@@ -1508,29 +1508,6 @@
     }
   }
 
-  function drawMeadowGrassTufts(ctx, startX, endX, baseY, seed = 1, count = 14, bladeH = 10) {
-    ctx.save();
-    ctx.lineCap = "round";
-    for (let i = 0; i < count; i++) {
-      const u = count > 1 ? i / (count - 1) : 0.5;
-      const hash = Math.sin(seed * 19.3 + i * 7.7) * 43758.5453;
-      const frac = hash - Math.floor(hash);
-      const gx = startX + (endX - startX) * u + (frac - 0.5) * 8;
-      const gy = baseY + ((i % 3) - 1) * 1.4;
-      for (let b = -1; b <= 1; b++) {
-        const lean = b * (2.6 + frac * 2.2);
-        const h = bladeH * (0.68 + ((i + b + 3) % 3) * 0.18);
-        ctx.strokeStyle = b === 0 ? "#3f8614" : b < 0 ? "#2e6b0d" : "#65b821";
-        ctx.lineWidth = b === 0 ? 1.8 : 1.3;
-        ctx.beginPath();
-        ctx.moveTo(gx + b * 1.4, gy + 2.5);
-        ctx.quadraticCurveTo(gx + lean * 0.45, gy - h * 0.45, gx + lean, gy - h);
-        ctx.stroke();
-      }
-    }
-    ctx.restore();
-  }
-
   function drawAeroLounger(ctx, sx, y, colorScheme = "blue", flip = false, sprites = null, t = 0, idx = 0) {
     ctx.save();
     ctx.translate(sx, y);
@@ -1538,19 +1515,19 @@
 
     // Grounded double-layer lawn shadow (soft cast + tight dark AO under frame & 4 legs)
     const shG = ctx.createRadialGradient(2, 6, 8, 2, 6, 62);
-    shG.addColorStop(0.0, "rgba(10, 34, 10, 0.46)");
-    shG.addColorStop(0.62, "rgba(12, 38, 12, 0.26)");
+    shG.addColorStop(0.0, "rgba(10, 34, 10, 0.48)");
+    shG.addColorStop(0.62, "rgba(12, 38, 12, 0.24)");
     shG.addColorStop(1.0, "rgba(12, 38, 12, 0)");
     ctx.fillStyle = shG;
     ctx.beginPath();
     ctx.ellipse(2, 6, 60, 12, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Brushed chrome tubular legs planted firmly into turf
+    // Brushed chrome tubular legs planted firmly onto lawn with crisp contact AO discs
     const drawLeg = (x0, y0, x1, y1) => {
-      ctx.fillStyle = "rgba(8, 28, 8, 0.65)";
+      ctx.fillStyle = "rgba(6, 22, 8, 0.72)";
       ctx.beginPath();
-      ctx.ellipse(x1, y1 + 1, 5.5, 2.4, 0, 0, Math.PI * 2);
+      ctx.ellipse(x1, y1 + 1.2, 6.0, 2.5, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.strokeStyle = "#475569";
       ctx.lineWidth = 4.2;
@@ -1590,6 +1567,14 @@
     ctx.bezierCurveTo(-4, -18, -26, -9, -49, -15);
     ctx.closePath();
     ctx.fill();
+    ctx.stroke();
+
+    // Subtle sunlit green grass ground-bounce reflection along lower shell belly
+    ctx.strokeStyle = "rgba(132, 204, 22, 0.28)";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-46, -11.5);
+    ctx.bezierCurveTo(-24, -5.5, 0, -15.2, 16, -13.2);
     ctx.stroke();
 
     // Contoured waterproof cushion mattress with 3D gradient & quilted segments
@@ -1639,53 +1624,73 @@
     ctx.stroke();
     ctx.restore();
 
-    // Periodic ambient Myt reclining ON TOP of the cushion & pillow (drawn before front armrest!)
-    const cycleLen = 26.0;
-    const phase = (t + idx * 9.4) % cycleLen;
-    if (sprites && phase < 12.2) {
-      const fadeIn = Math.min(1, phase / 0.8);
-      const fadeOut = Math.min(1, (12.2 - phase) / 0.8);
-      const occAlpha = fadeIn * fadeOut;
-      const hopY = (1 - Math.min(fadeIn, fadeOut)) * 12;
-      const breathe = Math.sin(t * 2.4 + idx * 1.7) * 1.2;
-      const headSpr = idx % 2 === 0 ? sprites.mytHeadLaugh : sprites.mytHeadO;
-      ctx.save();
-      ctx.globalAlpha = occAlpha;
-      ctx.translate(0, -hopY + breathe);
-
-      // Cozy tinted soap-bubble/towel reclining body resting along cushion
-      const bodyCol = idx % 3 === 0 ? "#60a5fa" : idx % 3 === 1 ? "#a78bfa" : "#34d399";
-      const bG = ctx.createLinearGradient(-22, -30, 18, -12);
-      bG.addColorStop(0, "#ffffff");
-      bG.addColorStop(0.45, bodyCol);
-      bG.addColorStop(1, "#1e3a8a");
-      ctx.fillStyle = bG;
-      ctx.beginPath();
-      ctx.ellipse(-4, -22, 22, 9, -0.10, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.78)";
-      ctx.lineWidth = 1.4;
-      ctx.stroke();
-
-      // Reclined cheerful Myt head resting on pillow (un-flipped so face isn't mirrored!)
-      if (headSpr && headSpr.complete && headSpr.naturalWidth > 0) {
-        const r = 17;
-        ctx.save();
-        ctx.translate(24, -36);
-        ctx.rotate(-0.20 + Math.sin(t * 1.5 + idx) * 0.04);
-        if (flip) ctx.scale(-1, 1);
-        ctx.beginPath();
-        ctx.arc(0, 0, r, 0, Math.PI * 2);
-        ctx.clip();
-        ctx.drawImage(headSpr, -r, -r, r * 2, r * 2);
-        ctx.restore();
-        drawIridescentBubble(ctx, 24, -36, r + 2.5, t, idx + 7, occAlpha * 0.55);
+    // Periodic canonical Myt in his basin hopping ONTO the lounger, chilling in the basin, then hopping off!
+    const cycleLen = 22.0;
+    const phase = (t + idx * 7.3) % cycleLen;
+    if (sprites && phase < 12.45) {
+      const candidates = [sprites.mytSwimmerBlue, sprites.mytSwimmerPurple, sprites.mytSwimmerWhite];
+      let basinSpr = candidates[idx % candidates.length];
+      if (!basinSpr || !basinSpr.complete || basinSpr.naturalWidth <= 0) {
+        basinSpr = candidates.find((s) => s && s.complete && s.naturalWidth > 0) || null;
       }
+      if (basinSpr) {
+        let ox = 0;
+        let oy = 0;
+        let tilt = 0;
+        let occAlpha = 1;
+        let shadowFactor = 1;
 
-      // Tiny rising relax soap bubble showing chill vibe
-      const bPh = (t * 0.55 + idx * 0.37) % 1;
-      drawMytStyleSoapBubble(ctx, 20 + Math.sin(t * 3 + idx) * 6, -57 - bPh * 22, 3.2 + bPh * 2.2, (1 - bPh) * occAlpha * 0.78);
-      ctx.restore();
+        if (phase < 1.05) {
+          const u = phase / 1.05;
+          ox = -60 * (1 - u);
+          oy = 12 * (1 - u) - Math.sin(u * Math.PI) * 58;
+          tilt = (1 - u) * 0.16;
+          occAlpha = Math.min(1, phase / 0.22);
+          shadowFactor = u;
+        } else if (phase <= 11.4) {
+          ox = 0;
+          oy = -Math.abs(Math.sin(t * 2.8 + idx)) * 2.5;
+          tilt = Math.sin(t * 1.9 + idx) * 0.04;
+          occAlpha = 1;
+          shadowFactor = 1;
+        } else {
+          const u = (phase - 11.4) / 1.05;
+          ox = -62 * u;
+          oy = 12 * u - Math.sin(u * Math.PI) * 54;
+          tilt = -u * 0.16;
+          occAlpha = Math.min(1, (12.45 - phase) / 0.28);
+          shadowFactor = 1 - u;
+        }
+
+        const seatX = -2 + ox;
+        const seatY = -15;
+        ctx.save();
+        ctx.globalAlpha = occAlpha;
+
+        // Soft dark contact shadow right on the lounger cushion beneath his basin
+        if (shadowFactor > 0.05) {
+          ctx.fillStyle = `rgba(10, 34, 48, ${0.42 * shadowFactor})`;
+          ctx.beginPath();
+          ctx.ellipse(seatX, seatY + 1, 21 * shadowFactor, 5.5 * shadowFactor, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        const mh = 68;
+        const mw = (basinSpr.naturalWidth / basinSpr.naturalHeight) * mh;
+        ctx.save();
+        ctx.translate(seatX, seatY + oy);
+        ctx.rotate(tilt);
+        if (flip) ctx.scale(-1, 1);
+        ctx.drawImage(basinSpr, -mw / 2, -mh + 4, mw, mh);
+        ctx.restore();
+
+        // Subtle rising relax soap bubble while chilling on the lounger
+        if (phase >= 1.05 && phase <= 11.4) {
+          const bPh = (t * 0.55 + idx * 0.37) % 1;
+          drawMytStyleSoapBubble(ctx, seatX + Math.sin(t * 3 + idx) * 6, seatY - 72 - bPh * 22, 3.2 + bPh * 2.2, (1 - bPh) * 0.78);
+        }
+        ctx.restore();
+      }
     }
 
     // Sleek glossy white/chrome arched side armrest in front
@@ -1700,8 +1705,6 @@
     ctx.lineWidth = 1;
     ctx.stroke();
 
-    // Grass tufts hugging bottom of lounger legs so it sits IN the meadow!
-    drawMeadowGrassTufts(ctx, -47, 44, 4, idx + 31, 9, 7.5);
     ctx.restore();
   }
 
@@ -1853,8 +1856,13 @@
     ctx.arc(sx + 16.5, bodyTop - h * 0.135, 2.3, 0, Math.PI * 2);
     ctx.fill();
 
-    // Lush grass blades wrapping around front bottom edge so bottle stands IN the meadow!
-    drawMeadowGrassTufts(ctx, sx - w * 0.44, sx + w * 0.44, y + 1, Math.round(h), 8, 7.5);
+    // Subtle emerald lawn-bounce highlight & clean contact rim (no drawn grass tufts!)
+    ctx.strokeStyle = "rgba(132, 204, 22, 0.32)";
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(sx - w * 0.38, y - 0.5);
+    ctx.quadraticCurveTo(sx, y + 3.2, sx + w * 0.38, y - 0.5);
+    ctx.stroke();
     ctx.restore();
   }
 
@@ -1909,7 +1917,11 @@
     ctx.moveTo(sx + 1, y - 31); ctx.lineTo(sx + 5, y - 37);
     ctx.stroke();
 
-    drawMeadowGrassTufts(ctx, sx - 24, sx + 24, y + 2, 19, 6, 6);
+    ctx.fillStyle = "rgba(6, 22, 8, 0.68)";
+    ctx.beginPath();
+    ctx.ellipse(sx - 21, y + 2, 5.5, 2.2, 0, 0, Math.PI * 2);
+    ctx.ellipse(sx + 21, y + 2, 5.5, 2.2, 0, 0, Math.PI * 2);
+    ctx.fill();
     ctx.restore();
   }
 
@@ -2535,13 +2547,17 @@
       ctx.drawImage(fsImg, leftX, topY, drawW, drawH);
     }
 
-    // Soft curved bottom rim AO + grass blades lapping around the front edge of the pad
+    // Soft curved bottom rim AO + subtle green lawn reflection along pad edge (no drawn grass tufts)
     ctx.strokeStyle = "rgba(15, 42, 56, 0.34)";
     ctx.lineWidth = 2.6;
     ctx.beginPath();
     ctx.ellipse(fx, groundY - 2, drawW * 0.32, 4.5, 0, 0.12 * Math.PI, 0.88 * Math.PI);
     ctx.stroke();
-    drawMeadowGrassTufts(ctx, fx - drawW * 0.52, fx + drawW * 0.52, groundY + 7, 73, 14, 8.5);
+    ctx.strokeStyle = "rgba(132, 204, 22, 0.25)";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.ellipse(fx, groundY + 6.5, drawW * 0.48, 8, 0, 0.12 * Math.PI, 0.88 * Math.PI);
+    ctx.stroke();
 
     // 1) Animated shimmering cyan fluid pulses & tiny rising micro-bubbles inside BOTH glass side handles & central oval capsule
     const speedMul = isBurst ? 2.5 : 1.0;
@@ -2682,13 +2698,18 @@
       ctx.drawImage(cwImg, leftX, topY, drawW, drawH);
     }
 
-    // 3) Tight dark crevice AO line directly beneath white sill + overlapping grass blades embedding base into meadow!
+    // 3) Tight dark crevice AO line beneath white sill + subtle emerald turf bounce rim
     const seamG = ctx.createLinearGradient(0, baseY - 4, 0, baseY + 5);
-    seamG.addColorStop(0.0, "rgba(15, 23, 42, 0.52)");
+    seamG.addColorStop(0.0, "rgba(15, 23, 42, 0.56)");
     seamG.addColorStop(1.0, "rgba(15, 23, 42, 0)");
     ctx.fillStyle = seamG;
     ctx.fillRect(leftX + 2, baseY - 3, drawW - 4, 8);
-    drawMeadowGrassTufts(ctx, apronLeft - 2, apronLeft + apronW + 2, baseY + 10, 91, 32, 9.5);
+    ctx.strokeStyle = "rgba(132, 204, 22, 0.26)";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(apronLeft + 4, baseY + 10);
+    ctx.lineTo(apronLeft + apronW - 4, baseY + 10);
+    ctx.stroke();
 
     // 4 Realistic spinning 3D blue-white cylindrical brushes inside tunnel (using sharpened brush bristles + chrome ceiling hubs!)
     const spinSpeed = isWashing ? 3.2 : 0.75; // full cylinder revolutions per sec
@@ -4656,27 +4677,36 @@
   }
 
   function drawMytishchiAeroBackdrop(ctx, camX, canvasW, canvasH, zone, sprites, t, fxState) {
-    // 1. Frutiger Aero Photo 1 sky + continuous Photo 1 lawn grass + alpha-feathered Photo 1 horizon over grass (zero seam!)
+    // 1. Frutiger Aero Photo 1 sky + seamless Photo 2 clover lawn + feathered Photo 1 horizon over grass (zero seam!)
     const sky = ctx.createLinearGradient(0, 0, 0, 405);
-    sky.addColorStop(0, "#0b60c2");
-    sky.addColorStop(0.55, "#3b9de8");
-    sky.addColorStop(1, "#bae6fd");
+    sky.addColorStop(0, "#0c7af0");
+    sky.addColorStop(0.55, "#2eaaf9");
+    sky.addColorStop(1, "#a8e3ff");
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, canvasW, 405);
 
-    // Continuous manicured velvet lawn grass (3800x385, zero semi-transparent grass overlay!)
+    // Continuous manicured clover lawn (3800x382) seamlessly color-matched to Photo 1 distant meadow hills
     drawWholeMeadowGrass(ctx, camX, canvasW, canvasH, zone, sprites);
-    drawWrapTiledHorizon(ctx, sprites.mytRealBg, camX * 0.40, canvasW, 360, 1.0);
+    drawWrapTiledHorizon(ctx, sprites.mytRealBg, camX * 0.32, canvasW, 424, 1.0);
 
-    // 3. Realistic swimming pool with 4th-photo crystalline turquoise caustic water + metal frame!
+    // 3. Realistic swimming pool with 4th-photo crystalline turquoise caustic water + metal frame + soft layered lawn shadow!
     const pL = Math.max(-20, 210 - camX);
     const pR = Math.min(canvasW + 20, 2750 - camX);
     if (pR > pL) {
       const pw = pR - pL;
       ctx.save();
-      // Grass shadow around outer wall of pool
-      ctx.fillStyle = "rgba(18, 45, 16, 0.36)";
-      ctx.fillRect(pL - 10, 444, pw + 20, 128);
+      // Soft layered cast shadow on the meadow beneath & around the pool steel skirt (no harsh flat rectangle!)
+      const sideSh = ctx.createLinearGradient(0, 560, 0, 586);
+      sideSh.addColorStop(0.0, "rgba(8, 32, 10, 0.52)");
+      sideSh.addColorStop(0.42, "rgba(12, 42, 14, 0.24)");
+      sideSh.addColorStop(1.0, "rgba(12, 42, 14, 0)");
+      ctx.fillStyle = sideSh;
+      ctx.beginPath();
+      ctx.roundRect(pL - 12, 560, pw + 24, 26, 8);
+      ctx.fill();
+      ctx.fillStyle = "rgba(8, 28, 10, 0.24)";
+      ctx.fillRect(pL - 11, 441, 8, 123);
+      ctx.fillRect(pR + 3, 441, 8, 123);
 
       // Corrugated steel outer skirt at front edge (reference 3 frame!)
       const skirtG = ctx.createLinearGradient(0, 545, 0, 566);
