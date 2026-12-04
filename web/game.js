@@ -429,8 +429,9 @@
     cloudCalm: new Image(),
     cloudShrug: new Image(),
     cloudLaugh: new Image(),
-    cloudOfficeBg: new Image(),
-    cloudOfficeDeskFront: new Image(),
+    cloudDeskFront: new Image(),
+    cloudChairBack: new Image(),
+    cloudLayerCumulus: new Image(),
     gunsmithPortrait: new Image(),
     questPantograph: new Image(),
     questControllerDoor: new Image(),
@@ -559,8 +560,9 @@
   sprites.cloudCalm.src = "assets/cloud_calm.png";
   sprites.cloudShrug.src = "assets/cloud_shrug.png";
   sprites.cloudLaugh.src = "assets/cloud_laugh.png";
-  sprites.cloudOfficeBg.src = "assets/cloud_office_bg.jpg";
-  sprites.cloudOfficeDeskFront.src = "assets/cloud_office_desk_front.png";
+  sprites.cloudDeskFront.src = "assets/cloud_desk_front.png";
+  sprites.cloudChairBack.src = "assets/cloud_chair_back.png";
+  sprites.cloudLayerCumulus.src = "assets/cloud_layer_cumulus.png";
   sprites.gunsmithPortrait.src = "assets/gunsmith_portrait.jpg";
   sprites.questPantograph.src = "assets/quest_pantograph.png";
   sprites.questControllerDoor.src = "assets/quest_controller_door.png";
@@ -1828,7 +1830,7 @@
     cloud_office: {
       id: "cloud_office",
       name: "☁️ КАБИНЕТ СВЕРХ ОБЛАЧНОЙ СУЩНОСТИ",
-      width: 1280,
+      width: 1600,
       fogDensity: 0,
       interior: "cloud_office",
       entrances: [],
@@ -1839,8 +1841,8 @@
       guys: [],
       exits: [],
       doors: [
-        { x: 195, y: 595, label: "ЛИФТ К МОЙДОДЫРУ (ХИМ ГРАД)", action: "exit_cloud_office" },
-        { x: 1005, y: 636, label: "СВЕРХ ОБЛАЧНАЯ СУЩНОСТЬ • ВАЖНЫЕ ДЕЛА", action: "talk_cloud_entity" },
+        { x: 220, y: 528, label: "ЛИФТ К МОЙДОДЫРУ (ХИМ ГРАД)", action: "exit_cloud_office" },
+        { x: 1100, y: 556, label: "СВЕРХ ОБЛАЧНАЯ СУЩНОСТЬ • ВАЖНЫЕ ДЕЛА", action: "talk_cloud_entity" },
       ],
     },
   };
@@ -2282,7 +2284,7 @@
   function getNpcAnchorX(id) {
     switch (id) {
       case "big_myt": return 540;
-      case "cloud_entity": return 1068;
+      case "cloud_entity": return 1100;
       case "lifeguard_myt": return 1220;
       case "bar_myt": return 1920;
       case "artur": return state.myt.artur.x;
@@ -4858,7 +4860,7 @@
     } else if (d.action === "use_human_carwash") {
       useHumanCarwash();
     } else if (d.action === "enter_cloud_office") {
-      startShowerLift("cloud_office", 195, 615, true);
+      startShowerLift("cloud_office", 220, 560, true);
     } else if (d.action === "exit_cloud_office") {
       startShowerLift("him_grad", 2475, 560, false);
     } else if (d.action === "toggle_myt_boombox") {
@@ -7062,7 +7064,7 @@
         : zone.interior === "dorm_interior" || zone.interior === "army_barracks"
         ? 395
         : zone.interior === "cloud_office"
-        ? 485
+        ? 456
         : zone.exteriorType === "mytishchi_aero"
         ? 462
         : zone.exteriorType === "him_grad" || zone.exteriorType === "granitsa"
@@ -7072,17 +7074,21 @@
     let y = Math.max(minY, Math.min(maxY, py));
 
     if (zone.interior === "cloud_office") {
-      const box = { left: 765, right: 1245, top: 470, bottom: 634 };
-      if (x > box.left && x < box.right && y > box.top && y < box.bottom) {
-        const dLeft = Math.abs(x - box.left);
-        const dRight = Math.abs(box.right - x);
-        const dTop = Math.abs(y - box.top);
-        const dBot = Math.abs(box.bottom - y);
-        const m = Math.min(dLeft, dRight, dTop, dBot);
-        if (m === dBot) y = box.bottom;
-        else if (m === dTop) y = box.top;
-        else if (m === dLeft) x = box.left;
-        else x = box.right;
+      for (const box of [
+        { left: 938, right: 1262, top: 474, bottom: 552 },
+        { left: 616, right: 704, top: 448, bottom: 472 },
+      ]) {
+        if (x > box.left && x < box.right && y > box.top && y < box.bottom) {
+          const dLeft = Math.abs(x - box.left);
+          const dRight = Math.abs(box.right - x);
+          const dTop = Math.abs(y - box.top);
+          const dBot = Math.abs(box.bottom - y);
+          const m = Math.min(dLeft, dRight, dTop, dBot);
+          if (m === dBot) y = box.bottom;
+          else if (m === dTop) y = box.top;
+          else if (m === dLeft) x = box.left;
+          else x = box.right;
+        }
       }
     }
 
@@ -7092,7 +7098,7 @@
         zone.id === "him_grad"
           ? { left: 2398, right: 2552, top: 486, bottom: 546 }
           : zone.interior === "cloud_office"
-          ? { left: 65, right: 325, top: 470, bottom: 590 }
+          ? { left: 143, right: 297, top: 486, bottom: 546 }
           : null;
       if (liftBox && x > liftBox.left && x < liftBox.right && y > liftBox.top && y < liftBox.bottom) {
         const dLeft = Math.abs(x - liftBox.left);
@@ -8280,8 +8286,8 @@
     const p = state.player;
     if (state.myt.lift && state.myt.lift.active && !state.transition.active) {
       const lf = state.myt.lift;
-      const cabX = lf.goingUp ? 2475 : 195;
-      const cabY = lf.goingUp ? 532 : 572;
+      const cabX = lf.goingUp ? 2475 : 220;
+      const cabY = 532;
       p.x += (cabX - p.x) * Math.min(1, dt * 10);
       p.y += (cabY - p.y) * Math.min(1, dt * 10);
       p.isMoving = false;
@@ -13657,7 +13663,7 @@
       window.MurinoAudio.playShowerLift(audioCtx, settings.sfxVol, goingUp);
     }
     state.popups.push({
-      x: goingUp ? 2475 : 195,
+      x: goingUp ? 2475 : 220,
       y: 365,
       text: goingUp ? "🚿 ПОДЪЁМ В КАБИНЕТ ОБЛАЧНОЙ СУЩНОСТИ..." : "🚿 СПУСК К МОЙДОДЫРУ...",
       color: "#67e8f9",
@@ -14668,60 +14674,38 @@
       });
     }
 
-    // Cloud Entity Sky Office ("Кабинет Сверх Облачной Сущности"): return shower lift + Supreme Cloud Entity behind boss desk!
+    // Cloud Entity Sky Office ("Кабинет Сверх Облачной Сущности"): canonical shower lift + chair + Cloud Entity + flat wave desk!
     if (zone.id === "cloud_office") {
-      const hasPhotoBg = Boolean(sprites.cloudOfficeBg && sprites.cloudOfficeBg.complete && sprites.cloudOfficeBg.naturalWidth > 0);
       const liftDownActive = Boolean(state.myt.lift && state.myt.lift.active && !state.myt.lift.goingUp);
-      if (hasPhotoBg) {
-        if (liftDownActive) {
-          drawList.push({
-            sortY: 530,
-            fn: () => {
-              const sx = 195 - camX;
-              ctx.save();
-              const beamG = ctx.createLinearGradient(0, 215, 0, 565);
-              beamG.addColorStop(0, "rgba(165, 243, 252, 0.42)");
-              beamG.addColorStop(0.5, "rgba(255, 255, 255, 0.35)");
-              beamG.addColorStop(1, "rgba(56, 189, 248, 0.56)");
-              ctx.fillStyle = beamG;
-              ctx.fillRect(sx - 68, 215, 136, 350);
-              for (let i = 0; i < 12; i++) {
-                const ph = (state.time * 1.9 + i / 12) % 1;
-                const bx = sx + Math.sin(state.time * 3.8 + i * 2.1) * 38;
-                const by = 556 - ph * 320;
-                ctx.fillStyle = `rgba(224, 247, 255, ${(1 - ph) * 0.85})`;
-                ctx.beginPath();
-                ctx.arc(bx, by, 3.2 + (i % 3), 0, Math.PI * 2);
-                ctx.fill();
-              }
-              ctx.restore();
-            },
-          });
-        }
-      } else {
-        if (window.MurinoEffects && window.MurinoEffects.drawShowerLift) {
-          drawList.push({
-            sortY: 486,
-            fn: () => window.MurinoEffects.drawShowerLift(ctx, 220, camX, 542, sprites, state.time, liftDownActive),
-          });
-        }
-        if (window.MurinoEffects && window.MurinoEffects.drawShowerLiftFront) {
-          drawList.push({
-            sortY: 542,
-            fn: () =>
-              window.MurinoEffects.drawShowerLiftFront(
-                ctx,
-                220,
-                camX,
-                542,
-                sprites,
-                state.time,
-                "🚿 ДУШЕВОЙ ЛИФТ (E)",
-                "Обратно в Хим Град (к Мойдодыру)",
-                liftDownActive
-              ),
-          });
-        }
+      if (window.MurinoEffects && window.MurinoEffects.drawShowerLift) {
+        drawList.push({
+          sortY: 486,
+          fn: () => window.MurinoEffects.drawShowerLift(ctx, 220, camX, 542, sprites, state.time, liftDownActive),
+        });
+      }
+      if (window.MurinoEffects && window.MurinoEffects.drawShowerLiftFront) {
+        drawList.push({
+          sortY: 542,
+          fn: () =>
+            window.MurinoEffects.drawShowerLiftFront(
+              ctx,
+              220,
+              camX,
+              542,
+              sprites,
+              state.time,
+              "🚿 ДУШЕВОЙ ЛИФТ (E)",
+              "Обратно в Хим Град (к Мойдодыру)",
+              liftDownActive
+            ),
+        });
+      }
+
+      if (window.MurinoEffects && window.MurinoEffects.drawCloudOfficeChair) {
+        drawList.push({
+          sortY: 502,
+          fn: () => window.MurinoEffects.drawCloudOfficeChair(ctx, 1100, camX, 548, sprites),
+        });
       }
 
       // Supreme Cloud Entity seated/hovering behind the Frutiger Aero desk handling Mytishchi matters!
@@ -14730,7 +14714,7 @@
         fn: () => {
           const ceAlpha = getNpcAlpha("cloud_entity");
           if (ceAlpha <= 0.01) return;
-          const sx = 1068 - camX;
+          const sx = 1100 - camX;
           if (sx < -190 || sx > CANVAS_W + 190) return;
           const hover = Math.sin(state.time * 2.1) * 3.5;
           ctx.save();
@@ -14745,22 +14729,9 @@
             ? sprites.cloudCalm
             : sprites.mytCloudEntity;
           if (cloudSpr && cloudSpr.complete && cloudSpr.naturalWidth > 0) {
-            const h = 248;
+            const h = 236;
             const w = (cloudSpr.naturalWidth / cloudSpr.naturalHeight) * h;
-            ctx.drawImage(cloudSpr, sx - w / 2, 578 - h + hover, w, h);
-          }
-          if (!hasPhotoBg) {
-            ctx.fillStyle = "rgba(255, 255, 255, 0.94)";
-            ctx.beginPath();
-            ctx.roundRect(sx - 122, 534 - 260 + hover, 244, 24, 8);
-            ctx.fill();
-            ctx.strokeStyle = "#0284c7";
-            ctx.lineWidth = 2;
-            ctx.stroke();
-            ctx.fillStyle = "#0369a1";
-            ctx.font = "900 11px Tahoma, Arial";
-            ctx.textAlign = "center";
-            ctx.fillText("☁️ СВЕРХ ОБЛАЧНАЯ СУЩНОСТЬ (E)", sx, 534 - 244 + hover);
+            ctx.drawImage(cloudSpr, sx - w / 2, 536 - h + hover, w, h);
           }
           ctx.restore();
         },
@@ -14768,7 +14739,7 @@
 
       if (window.MurinoEffects && window.MurinoEffects.drawCloudOfficeDeskFront) {
         drawList.push({
-          sortY: 630,
+          sortY: 550,
           fn: () => window.MurinoEffects.drawCloudOfficeDeskFront(ctx, camX, CANVAS_W, state.time, sprites),
         });
       }

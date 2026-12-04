@@ -2568,250 +2568,806 @@
     ctx.restore();
   }
 
-  function drawCloudOfficeBackdrop(ctx, camX, canvasW, canvasH, zone, sprites, t) {
-    ctx.save();
-    if (sprites && sprites.cloudOfficeBg && sprites.cloudOfficeBg.complete && sprites.cloudOfficeBg.naturalWidth > 0) {
-      ctx.drawImage(sprites.cloudOfficeBg, -camX, 0, zone.width || canvasW, canvasH);
-      // Subtle animated bubbles rising inside the central panoramic glass water column
-      const tubeX = 637 - camX;
-      for (let i = 0; i < 14; i++) {
-        const ph = (t * 0.34 + i / 14) % 1;
-        const bx = tubeX + Math.sin(t * 2.1 + i * 1.9) * 14;
-        const by = 520 - ph * 435;
-        drawIridescentBubble(ctx, bx, by, 2.5 + (i % 4), t, i, (1 - ph * 0.45) * 0.65);
-      }
-      // Subtle sunlit ambient soap bubbles drifting near upper windows
-      for (let i = 0; i < 5; i++) {
-        const bx = 220 + i * 210 - camX * 0.45 + Math.sin(t * 0.9 + i) * 14;
-        const by = 185 - ((t * 10 + i * 32) % 135);
-        drawIridescentBubble(ctx, bx, by, 10 + (i % 3) * 4, t, i + 4, 0.42);
-      }
-      ctx.restore();
-      return;
-    }
-    // 1. Panoramic luminous sky window backdrop in the Cloud Entity's Sky Office
-    const sky = ctx.createLinearGradient(0, 0, 0, canvasH);
-    sky.addColorStop(0.0, "#0369a1");
-    sky.addColorStop(0.28, "#38bdf8");
-    sky.addColorStop(0.62, "#bae6fd");
-    sky.addColorStop(1.0, "#f0f9ff");
-    ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, canvasW, canvasH);
+  const AERO_PLANT_CACHE = {};
 
-    // Sunbeams slanting calmly across the sky office
+  function getAeroPlantSprite(kind) {
+    if (AERO_PLANT_CACHE[kind]) return AERO_PLANT_CACHE[kind];
+    const cw = 210;
+    const ch = 260;
+    const oc = document.createElement("canvas");
+    oc.width = cw;
+    oc.height = ch;
+    const g = oc.getContext("2d");
+    const cx = cw * 0.5;
+    const botY = ch - 12;
+
+    const drawPlanter = (wTop, wBot, hPot, metallic = true) => {
+      const topY = botY - hPot;
+      // Soft floor reflection shadow under planter
+      const sg = g.createRadialGradient(cx, botY + 1, 6, cx, botY + 1, wBot * 0.8);
+      sg.addColorStop(0, "rgba(15, 58, 92, 0.30)");
+      sg.addColorStop(0.65, "rgba(14, 165, 233, 0.12)");
+      sg.addColorStop(1, "rgba(14, 165, 233, 0)");
+      g.fillStyle = sg;
+      g.beginPath();
+      g.ellipse(cx, botY + 1, wBot * 0.78, 9, 0, 0, Math.PI * 2);
+      g.fill();
+
+      // Planter body (sleek brushed steel vs modern matte ceramic grey)
+      const pg = g.createLinearGradient(cx - wTop / 2, 0, cx + wTop / 2, 0);
+      if (metallic) {
+        pg.addColorStop(0.0, "#64748b");
+        pg.addColorStop(0.24, "#cbd5e1");
+        pg.addColorStop(0.46, "#ffffff");
+        pg.addColorStop(0.76, "#94a3b8");
+        pg.addColorStop(1.0, "#475569");
+      } else {
+        pg.addColorStop(0.0, "#6b7280");
+        pg.addColorStop(0.32, "#e5e7eb");
+        pg.addColorStop(0.54, "#f9fafb");
+        pg.addColorStop(0.84, "#9ca3af");
+        pg.addColorStop(1.0, "#4b5563");
+      }
+      g.fillStyle = pg;
+      g.beginPath();
+      g.moveTo(cx - wTop / 2, topY);
+      g.lineTo(cx + wTop / 2, topY);
+      g.quadraticCurveTo(cx + wTop / 2 + 2, botY - hPot * 0.28, cx + wBot / 2, botY - 4);
+      g.quadraticCurveTo(cx, botY + 5, cx - wBot / 2, botY - 4);
+      g.quadraticCurveTo(cx - wTop / 2 - 2, botY - hPot * 0.28, cx - wTop / 2, topY);
+      g.closePath();
+      g.fill();
+      g.strokeStyle = metallic ? "#64748b" : "#9ca3af";
+      g.lineWidth = 1.6;
+      g.stroke();
+
+      // Chrome top lip + potting soil rim
+      g.fillStyle = metallic ? "#f1f5f9" : "#ffffff";
+      g.beginPath();
+      g.ellipse(cx, topY, wTop / 2 + 2, 7.5, 0, 0, Math.PI * 2);
+      g.fill();
+      g.strokeStyle = "#94a3b8";
+      g.lineWidth = 1.4;
+      g.stroke();
+
+      g.fillStyle = "#3f2e22";
+      g.beginPath();
+      g.ellipse(cx, topY + 1, wTop / 2 - 4, 5.2, 0, 0, Math.PI * 2);
+      g.fill();
+      return topY;
+    };
+
+    const drawLeaflet = (x0, y0, x1, y1, width, cDark, cLight, shine = true) => {
+      const mx = (x0 + x1) * 0.5;
+      const my = (y0 + y1) * 0.5;
+      const dx = x1 - x0;
+      const dy = y1 - y0;
+      const len = Math.hypot(dx, dy) || 1;
+      const nx = (-dy / len) * width;
+      const ny = (dx / len) * width;
+      const lg = g.createLinearGradient(x0, y0, x1, y1);
+      lg.addColorStop(0.0, cDark);
+      lg.addColorStop(0.65, cLight);
+      lg.addColorStop(1.0, "#bef264");
+      g.fillStyle = lg;
+      g.beginPath();
+      g.moveTo(x0, y0);
+      g.quadraticCurveTo(mx + nx, my + ny, x1, y1);
+      g.quadraticCurveTo(mx - nx, my - ny, x0, y0);
+      g.closePath();
+      g.fill();
+      if (shine) {
+        g.strokeStyle = "rgba(255, 255, 255, 0.28)";
+        g.lineWidth = 1.1;
+        g.beginPath();
+        g.moveTo(x0 + dx * 0.14, y0 + dy * 0.14);
+        g.lineTo(x0 + dx * 0.84, y0 + dy * 0.84);
+        g.stroke();
+      }
+    };
+
+    if (kind === "palm") {
+      const topY = drawPlanter(58, 44, 68, true);
+      const fronds = [
+        { ang: -2.28, len: 118, curve: -24, w: 4.5, back: true },
+        { ang: -0.86, len: 118, curve: 24, w: 4.5, back: true },
+        { ang: -1.92, len: 138, curve: -18, w: 5.0, back: true },
+        { ang: -1.22, len: 138, curve: 18, w: 5.0, back: true },
+        { ang: -1.57, len: 148, curve: 4, w: 5.2, back: false },
+        { ang: -2.52, len: 98, curve: -26, w: 4.2, back: false },
+        { ang: -0.62, len: 98, curve: 26, w: 4.2, back: false },
+        { ang: -2.08, len: 122, curve: -14, w: 4.8, back: false },
+        { ang: -1.06, len: 122, curve: 14, w: 4.8, back: false },
+      ];
+      for (const f of fronds) {
+        const sx0 = cx + Math.cos(f.ang + 0.1) * 4;
+        const sy0 = topY + 2;
+        const ex = sx0 + Math.cos(f.ang) * f.len;
+        const ey = sy0 + Math.sin(f.ang) * f.len + Math.abs(f.curve) * 0.35;
+        const cpx = (sx0 + ex) * 0.5 + f.curve * 0.35;
+        const cpy = (sy0 + ey) * 0.5 - 24;
+        g.strokeStyle = f.back ? "#14532d" : "#15803d";
+        g.lineWidth = 2.6;
+        g.beginPath();
+        g.moveTo(sx0, sy0);
+        g.quadraticCurveTo(cpx, cpy, ex, ey);
+        g.stroke();
+
+        const pairs = 9;
+        for (let p = 2; p <= pairs; p++) {
+          const u = p / pairs;
+          const mu = 1 - u;
+          const bx = mu * mu * sx0 + 2 * mu * u * cpx + u * u * ex;
+          const by = mu * mu * sy0 + 2 * mu * u * cpy + u * u * ey;
+          const tx = 2 * mu * (cpx - sx0) + 2 * u * (ex - cpx);
+          const ty = 2 * mu * (cpy - sy0) + 2 * u * (ey - cpy);
+          const tAng = Math.atan2(ty, tx);
+          const leafLen = (18 + Math.sin(u * Math.PI) * 20) * (1 - u * 0.25);
+          for (const side of [-1, 1]) {
+            const la = tAng + side * (0.72 + u * 0.22);
+            const lx = bx + Math.cos(la) * leafLen;
+            const ly = by + Math.sin(la) * leafLen + 4;
+            drawLeaflet(
+              bx, by, lx, ly,
+              f.w * (1 - u * 0.35),
+              f.back ? "#14532d" : "#166534",
+              f.back ? "#16a34a" : "#4ade80",
+              !f.back
+            );
+          }
+        }
+      }
+    } else if (kind === "fern") {
+      const topY = drawPlanter(72, 54, 52, false);
+      for (let i = 0; i < 15; i++) {
+        const back = i < 7;
+        const uIdx = i / 14;
+        const ang = -2.65 + uIdx * 2.16 + ((i % 2) * 0.08 - 0.04);
+        const len = 74 + (i % 3) * 14 + (back ? 12 : 0);
+        const sx0 = cx + (uIdx - 0.5) * 26;
+        const sy0 = topY + 2;
+        const ex = sx0 + Math.cos(ang) * len;
+        const ey = sy0 + Math.sin(ang) * len + 18;
+        const cpx = (sx0 + ex) * 0.5;
+        const cpy = Math.min(sy0, ey) - 24;
+        g.strokeStyle = back ? "#14532d" : "#166534";
+        g.lineWidth = 2.0;
+        g.beginPath();
+        g.moveTo(sx0, sy0);
+        g.quadraticCurveTo(cpx, cpy, ex, ey);
+        g.stroke();
+        for (let s = 2; s <= 8; s++) {
+          const t = s / 8;
+          const mt = 1 - t;
+          const bx = mt * mt * sx0 + 2 * mt * t * cpx + t * t * ex;
+          const by = mt * mt * sy0 + 2 * mt * t * cpy + t * t * ey;
+          const leafL = 10 + Math.sin(t * Math.PI) * 11;
+          for (const side of [-1, 1]) {
+            const la = ang + side * 1.05;
+            drawLeaflet(
+              bx, by,
+              bx + Math.cos(la) * leafL, by + Math.sin(la) * leafL + 2,
+              3.2,
+              back ? "#14532d" : "#15803d",
+              back ? "#22c55e" : "#86efac",
+              false
+            );
+          }
+        }
+      }
+    } else {
+      // Peace lily (spathiphyllum) with lush broad glossy leaves & crisp white spathe blooms
+      const topY = drawPlanter(62, 46, 58, true);
+      const leaves = [
+        [-2.35, 86, 13], [-0.79, 86, 13], [-2.05, 106, 15], [-1.09, 106, 15],
+        [-1.78, 118, 16], [-1.36, 118, 16], [-2.55, 68, 12], [-0.59, 68, 12],
+        [-1.57, 112, 16],
+      ];
+      leaves.forEach(([ang, len, lw], idx) => {
+        const back = idx < 4;
+        const sx0 = cx + Math.cos(ang + 1.57) * 8;
+        const sy0 = topY + 2;
+        const ex = sx0 + Math.cos(ang) * len;
+        const ey = sy0 + Math.sin(ang) * len + 12;
+        drawLeaflet(sx0, sy0, ex, ey, lw, back ? "#064e3b" : "#14532d", back ? "#15803d" : "#22c55e", true);
+      });
+      // 3 snowy-white peace lily blooms rising cleanly above foliage
+      for (const bl of [
+        { dx: -24, dy: -94, tilt: -0.25, sc: 0.92 },
+        { dx: 4, dy: -116, tilt: 0.08, sc: 1.05 },
+        { dx: 28, dy: -88, tilt: 0.28, sc: 0.88 },
+      ]) {
+        const fx = cx + bl.dx;
+        const fy = topY + bl.dy;
+        g.strokeStyle = "#16a34a";
+        g.lineWidth = 2.6;
+        g.beginPath();
+        g.moveTo(cx + bl.dx * 0.25, topY);
+        g.quadraticCurveTo(fx - bl.dx * 0.2, (topY + fy) * 0.5, fx, fy + 10);
+        g.stroke();
+
+        g.save();
+        g.translate(fx, fy);
+        g.rotate(bl.tilt);
+        g.scale(bl.sc, bl.sc);
+        const wg = g.createLinearGradient(-12, -22, 12, 14);
+        wg.addColorStop(0.0, "#ffffff");
+        wg.addColorStop(0.7, "#f0f9ff");
+        wg.addColorStop(1.0, "#cbd5e1");
+        g.fillStyle = wg;
+        g.beginPath();
+        g.moveTo(0, -24);
+        g.bezierCurveTo(18, -10, 16, 12, 0, 14);
+        g.bezierCurveTo(-16, 12, -18, -10, 0, -24);
+        g.closePath();
+        g.fill();
+        g.strokeStyle = "rgba(148, 163, 184, 0.55)";
+        g.lineWidth = 1.2;
+        g.stroke();
+        // Creamy-gold spadix
+        g.fillStyle = "#fde047";
+        g.beginPath();
+        g.ellipse(0, -2, 3.2, 9.5, 0, 0, Math.PI * 2);
+        g.fill();
+        g.restore();
+      }
+    }
+
+    AERO_PLANT_CACHE[kind] = oc;
+    return oc;
+  }
+
+  function drawAeroPottedPlant(ctx, worldX, camX, baseY, kind, scale = 1.0, t = 0) {
+    const sx = worldX - camX;
+    if (sx < -160 || sx > 1440) return;
+    const spr = getAeroPlantSprite(kind);
+    const dw = spr.width * scale;
+    const dh = spr.height * scale;
+    const sway = Math.sin(t * 1.15 + worldX * 0.02) * 0.012;
+    ctx.save();
+    ctx.translate(sx, baseY);
+    ctx.rotate(sway);
+    ctx.drawImage(spr, -dw / 2, -dh + 12 * scale, dw, dh);
+    ctx.restore();
+  }
+
+  function drawCloudOfficeChair(ctx, worldX, camX, baseY, sprites) {
+    const sx = worldX - camX;
+    if (sx < -220 || sx > 1500) return;
+    const img = sprites && sprites.cloudChairBack;
+    if (!img || !img.complete || img.naturalWidth <= 0) return;
+    const dh = 236;
+    const dw = (img.naturalWidth / img.naturalHeight) * dh;
+    ctx.save();
+    ctx.drawImage(img, sx - dw / 2, baseY - dh + 6, dw, dh);
+    ctx.restore();
+  }
+
+  function drawCloudOfficeBackdrop(ctx, camX, canvasW, canvasH, zone, sprites, t) {
+    const wallW = (zone && zone.width) || 1600;
+    const floorY = 438;
+    const soffitH = 22;
+    ctx.save();
+
+    // 1. High-altitude sky beyond panoramic glass windows (NO ground/trees — only endless sky & moving clouds!)
+    const sky = ctx.createLinearGradient(0, 0, 0, floorY);
+    sky.addColorStop(0.0, "#055ac0");
+    sky.addColorStop(0.36, "#1f8ee8");
+    sky.addColorStop(0.72, "#74cbf8");
+    sky.addColorStop(1.0, "#e2f5ff");
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, canvasW, floorY);
+
+    // Subtle sunlit upper-right atmospheric bloom
+    const sunG = ctx.createRadialGradient(canvasW * 0.82 - camX * 0.12, 48, 12, canvasW * 0.82 - camX * 0.12, 48, 340);
+    sunG.addColorStop(0.0, "rgba(255, 255, 255, 0.55)");
+    sunG.addColorStop(0.35, "rgba(224, 247, 255, 0.24)");
+    sunG.addColorStop(1.0, "rgba(224, 247, 255, 0)");
+    ctx.fillStyle = sunG;
+    ctx.fillRect(0, 0, canvasW, floorY);
+
+    // 2. Live Multi-Layer Drifting Clouds behind the panoramic windows!
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, soffitH, canvasW, floorY - soffitH);
+    ctx.clip();
+
+    const clImg = sprites && sprites.cloudLayerCumulus;
+    const hasCloudImg = Boolean(clImg && clImg.complete && clImg.naturalWidth > 0);
+    const wrapSpan = wallW + 900;
+
+    // Layer A: Continuous billowing cloud sea hugging the lower horizon outside the windows (y = 305..442)
+    for (let i = 0; i < 8; i++) {
+      const span = wrapSpan;
+      const wx = ((i * (span / 8) + t * 9.5) % span) - 420;
+      const sx = wx - camX * 0.18;
+      if (sx < -420 || sx > canvasW + 420) continue;
+      const by = 365 + (i % 3) * 16 + Math.sin(t * 0.45 + i * 1.3) * 2.5;
+      if (hasCloudImg) {
+        const cw = 540 + (i % 2) * 110;
+        const ch = (clImg.naturalHeight / clImg.naturalWidth) * cw;
+        ctx.save();
+        ctx.globalAlpha = 0.72;
+        ctx.drawImage(clImg, sx - cw / 2, by - ch * 0.62, cw, ch);
+        ctx.restore();
+      } else {
+        const cg = ctx.createRadialGradient(sx, by, 18, sx, by, 190);
+        cg.addColorStop(0, "rgba(255, 255, 255, 0.88)");
+        cg.addColorStop(0.65, "rgba(224, 242, 254, 0.45)");
+        cg.addColorStop(1, "rgba(224, 242, 254, 0)");
+        ctx.fillStyle = cg;
+        ctx.beginPath();
+        ctx.ellipse(sx, by, 210, 74, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Soft bright white-blue cloud sea mist band blurring horizon cleanly
+    const seaMist = ctx.createLinearGradient(0, floorY - 115, 0, floorY);
+    seaMist.addColorStop(0.0, "rgba(224, 247, 255, 0)");
+    seaMist.addColorStop(0.55, "rgba(224, 247, 255, 0.46)");
+    seaMist.addColorStop(1.0, "rgba(248, 252, 255, 0.88)");
+    ctx.fillStyle = seaMist;
+    ctx.fillRect(0, floorY - 115, canvasW, 115);
+
+    // Layer B: Tall mid-altitude volumetric Frutiger Aero cumulus banks drifting visibly rightward
+    const midClouds = [
+      { base: 140, y: 245, w: 460, spd: 15, alpha: 0.94, flip: false },
+      { base: 560, y: 215, w: 520, spd: 14, alpha: 0.92, flip: true },
+      { base: 1030, y: 252, w: 470, spd: 16, alpha: 0.95, flip: false },
+      { base: 1510, y: 222, w: 510, spd: 14.5, alpha: 0.92, flip: true },
+      { base: 1990, y: 242, w: 440, spd: 15.5, alpha: 0.90, flip: false },
+    ];
+    for (let i = 0; i < midClouds.length; i++) {
+      const mc = midClouds[i];
+      const wx = ((mc.base + t * mc.spd) % wrapSpan) - 420;
+      const sx = wx - camX * 0.34;
+      if (sx < -440 || sx > canvasW + 440) continue;
+      const cy = mc.y + Math.sin(t * 0.5 + i * 1.7) * 3.0;
+      if (hasCloudImg) {
+        const ch = (clImg.naturalHeight / clImg.naturalWidth) * mc.w;
+        ctx.save();
+        ctx.globalAlpha = mc.alpha;
+        ctx.translate(sx, cy);
+        if (mc.flip) ctx.scale(-1, 1);
+        ctx.drawImage(clImg, -mc.w / 2, -ch / 2, mc.w, ch);
+        ctx.restore();
+      }
+    }
+
+    // Layer C: Higher faster light sky clouds gliding smoothly above (t * 23 px/s)
+    const highClouds = [
+      { base: 80, y: 104, w: 280, spd: 23, flip: true },
+      { base: 640, y: 88, w: 310, spd: 21, flip: false },
+      { base: 1220, y: 112, w: 265, spd: 24, flip: true },
+      { base: 1780, y: 94, w: 295, spd: 22, flip: false },
+    ];
+    for (let i = 0; i < highClouds.length; i++) {
+      const hc = highClouds[i];
+      const wx = ((hc.base + t * hc.spd) % wrapSpan) - 360;
+      const sx = wx - camX * 0.48;
+      if (sx < -360 || sx > canvasW + 360) continue;
+      const cy = hc.y + Math.sin(t * 0.65 + i * 2.1) * 2.2;
+      if (hasCloudImg) {
+        const ch = (clImg.naturalHeight / clImg.naturalWidth) * hc.w;
+        ctx.save();
+        ctx.globalAlpha = 0.72;
+        ctx.translate(sx, cy);
+        if (hc.flip) ctx.scale(-1, 1);
+        ctx.drawImage(clImg, -hc.w / 2, -ch / 2, hc.w, ch);
+        ctx.restore();
+      }
+    }
+
+    // 3. Soft diagonal sunbeams & floating ambient dust motes
     for (let b = 0; b < 4; b++) {
-      const bx = 240 + b * 310 - camX * 0.2;
-      const rayG = ctx.createLinearGradient(bx, 0, bx + 140, 460);
-      rayG.addColorStop(0, "rgba(255, 255, 255, 0.24)");
+      const bx = 260 + b * 360 - camX * 0.28;
+      const rayG = ctx.createLinearGradient(bx, soffitH, bx + 160, floorY);
+      rayG.addColorStop(0, "rgba(255, 255, 255, 0.20)");
       rayG.addColorStop(1, "rgba(255, 255, 255, 0)");
       ctx.fillStyle = rayG;
       ctx.beginPath();
-      ctx.moveTo(bx, 0);
-      ctx.lineTo(bx + 120, 0);
-      ctx.lineTo(bx + 260, 450);
-      ctx.lineTo(bx + 80, 450);
+      ctx.moveTo(bx, soffitH);
+      ctx.lineTo(bx + 125, soffitH);
+      ctx.lineTo(bx + 290, floorY);
+      ctx.lineTo(bx + 115, floorY);
       ctx.closePath();
       ctx.fill();
     }
 
-    // Soft drifting Frutiger Aero clouds outside panoramic glass wall
-    for (let c = 0; c < 7; c++) {
-      const cxCloud = ((c * 280 - camX * 0.35 + t * (8 + (c % 3) * 4)) % (zone.width + 320)) - 120;
-      const cyCloud = 125 + (c % 3) * 62 + Math.sin(t * 0.7 + c) * 6;
-      const cg = ctx.createRadialGradient(cxCloud, cyCloud, 12, cxCloud, cyCloud, 115);
-      cg.addColorStop(0, "rgba(255, 255, 255, 0.94)");
-      cg.addColorStop(0.6, "rgba(224, 242, 254, 0.55)");
-      cg.addColorStop(1, "rgba(255, 255, 255, 0)");
-      ctx.fillStyle = cg;
+    // Ambient Frutiger Aero bubbles outside/on glass
+    for (let i = 0; i < 8; i++) {
+      const bx = 170 + i * 195 - camX * 0.55 + Math.sin(t * 0.95 + i * 1.4) * 16;
+      const by = 240 - ((t * 11 + i * 38) % 190);
+      drawIridescentBubble(ctx, bx, by, 10 + (i % 3) * 4.5, t, i + 2, 0.48);
+    }
+
+    // 4. Glossy translucent blue-cyan Frutiger Aero wave ribbons etched smoothly across the panoramic glass
+    ctx.save();
+    const oxW = -camX;
+    // Lower deep azure translucent wave ribbon
+    const waveG1 = ctx.createLinearGradient(0, 225, 0, floorY);
+    waveG1.addColorStop(0.0, "rgba(2, 132, 199, 0.34)");
+    waveG1.addColorStop(0.55, "rgba(14, 165, 233, 0.22)");
+    waveG1.addColorStop(1.0, "rgba(186, 230, 253, 0.08)");
+    ctx.fillStyle = waveG1;
+    ctx.beginPath();
+    ctx.moveTo(oxW - 40, floorY);
+    ctx.lineTo(oxW - 40, 290);
+    ctx.bezierCurveTo(oxW + 260, 225, oxW + 520, 345, oxW + 810, 275);
+    ctx.bezierCurveTo(oxW + 1090, 205, oxW + 1360, 325, oxW + wallW + 40, 258);
+    ctx.lineTo(oxW + wallW + 40, floorY);
+    ctx.closePath();
+    ctx.fill();
+
+    // Upper bright cyan Aero wave ribbon crossing smoothly
+    const waveG2 = ctx.createLinearGradient(0, 205, 0, floorY);
+    waveG2.addColorStop(0.0, "rgba(103, 232, 249, 0.36)");
+    waveG2.addColorStop(0.5, "rgba(56, 189, 248, 0.20)");
+    waveG2.addColorStop(1.0, "rgba(224, 242, 254, 0.04)");
+    ctx.fillStyle = waveG2;
+    ctx.beginPath();
+    ctx.moveTo(oxW - 40, floorY);
+    ctx.lineTo(oxW - 40, 335);
+    ctx.bezierCurveTo(oxW + 290, 365, oxW + 510, 220, oxW + 830, 285);
+    ctx.bezierCurveTo(oxW + 1140, 350, oxW + 1390, 228, oxW + wallW + 40, 292);
+    ctx.lineTo(oxW + wallW + 40, floorY);
+    ctx.closePath();
+    ctx.fill();
+
+    // Glossy white edge highlight along upper wave crest
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.56)";
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(oxW - 40, 290);
+    ctx.bezierCurveTo(oxW + 260, 225, oxW + 520, 345, oxW + 810, 275);
+    ctx.bezierCurveTo(oxW + 1090, 205, oxW + 1360, 325, oxW + wallW + 40, 258);
+    ctx.stroke();
+
+    // Etched translucent glass bubble circles printed on the panoramic windows
+    const glassCircles = [
+      { x: 185, y: 120, r: 22 }, { x: 475, y: 175, r: 30 }, { x: 540, y: 132, r: 12 },
+      { x: 785, y: 98, r: 26 }, { x: 910, y: 245, r: 18 }, { x: 1410, y: 142, r: 28 },
+      { x: 1490, y: 215, r: 14 },
+    ];
+    for (const gc of glassCircles) {
+      const gx = gc.x - camX;
+      if (gx < -40 || gx > canvasW + 40) continue;
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.34)";
+      ctx.lineWidth = 1.8;
       ctx.beginPath();
-      ctx.ellipse(cxCloud, cyCloud, 125, 42, 0, 0, Math.PI * 2);
+      ctx.arc(gx, gc.y, gc.r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = "rgba(224, 247, 255, 0.10)";
       ctx.fill();
     }
+    ctx.restore();
+    ctx.restore(); // end glass clip
 
-    // Iridescent soap bubbles floating softly behind the panoramic glass
-    for (let i = 0; i < 8; i++) {
-      const bx = 180 + i * 190 - camX * 0.45 + Math.sin(t * 1.1 + i) * 18;
-      const by = 220 - ((t * 14 + i * 35) % 160);
-      drawIridescentBubble(ctx, bx, by, 14 + (i % 3) * 6, t, i, 0.65);
+    // 5. Flat 2D Architectural Panoramic Mullions, Ceiling Soffit & Chrome Windowsill (exact flat plane like Mytishchi/Chim Grad!)
+    // Vertical aluminum/white mullions every 300px (frame shower lift at 220, bubble tube at 660, desk at 1100!)
+    for (const mxWorld of [60, 360, 660, 960, 1260, 1560]) {
+      const mx = mxWorld - camX;
+      if (mx < -24 || mx > canvasW + 24) continue;
+      const mG = ctx.createLinearGradient(mx - 8, 0, mx + 8, 0);
+      mG.addColorStop(0.0, "#cbd5e1");
+      mG.addColorStop(0.32, "#ffffff");
+      mG.addColorStop(0.68, "#e2e8f0");
+      mG.addColorStop(1.0, "#94a3b8");
+      ctx.fillStyle = mG;
+      ctx.fillRect(mx - 8, soffitH - 2, 16, floorY - soffitH + 4);
+      ctx.strokeStyle = "rgba(15, 76, 129, 0.25)";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(mx - 8, soffitH - 2, 16, floorY - soffitH + 4);
     }
 
-    // 2. Crisp white/chrome Frutiger Aero architectural wall mullions & arched panoramic bays
-    const wallY = 398;
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
-    ctx.lineWidth = 6;
-    for (let px = 80; px < zone.width; px += 280) {
-      const sx = px - camX;
-      if (sx < -40 || sx > canvasW + 40) continue;
-      ctx.beginPath();
-      ctx.moveTo(sx, 0);
-      ctx.lineTo(sx, wallY);
-      ctx.stroke();
-      ctx.strokeStyle = "rgba(14, 165, 233, 0.45)";
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
-      ctx.lineWidth = 6;
-    }
+    // Recessed white ceiling cornice + LED cyan trim at top (y = 0..22)
+    const cefG = ctx.createLinearGradient(0, 0, 0, soffitH);
+    cefG.addColorStop(0.0, "#f8fafc");
+    cefG.addColorStop(0.75, "#e2e8f0");
+    cefG.addColorStop(1.0, "#94a3b8");
+    ctx.fillStyle = cefG;
+    ctx.fillRect(0, 0, canvasW, soffitH);
+    ctx.fillStyle = "#38bdf8";
+    ctx.fillRect(0, soffitH - 2, canvasW, 2.5);
 
-    // Smooth glossy cyan trim cornice along top & windowsill ledge
-    ctx.fillStyle = "#f8fafc";
-    ctx.fillRect(0, wallY - 12, canvasW, 18);
-    ctx.fillStyle = "#06b6d4";
-    ctx.fillRect(0, wallY - 12, canvasW, 3);
+    // Sleek silver-white windowsill ledge separating window wall from checkerboard floor (y = 428..440)
+    const sillG = ctx.createLinearGradient(0, floorY - 10, 0, floorY + 2);
+    sillG.addColorStop(0.0, "#ffffff");
+    sillG.addColorStop(0.55, "#e2e8f0");
+    sillG.addColorStop(1.0, "#94a3b8");
+    ctx.fillStyle = sillG;
+    ctx.fillRect(0, floorY - 10, canvasW, 12);
+    ctx.fillStyle = "rgba(56, 189, 248, 0.45)";
+    ctx.fillRect(0, floorY + 1, canvasW, 2);
 
-    // 3. Mirror-glossy sky-marble office floor (y: 398..canvasH)
-    const floorG = ctx.createLinearGradient(0, wallY, 0, canvasH);
-    floorG.addColorStop(0.0, "#e0f2fe");
-    floorG.addColorStop(0.28, "#f8fafc");
-    floorG.addColorStop(0.72, "#bae6fd");
-    floorG.addColorStop(1.0, "#7dd3fc");
-    ctx.fillStyle = floorG;
-    ctx.fillRect(0, wallY + 4, canvasW, canvasH - wallY);
-
-    // Diagonal glossy floor tiles & cyan LED aisle lines
-    ctx.strokeStyle = "rgba(14, 165, 233, 0.22)";
-    ctx.lineWidth = 1.6;
-    for (let tx = 0; tx < zone.width; tx += 120) {
-      const sx = tx - camX;
-      if (sx < -160 || sx > canvasW + 160) continue;
-      ctx.beginPath();
-      ctx.moveTo(sx, wallY + 6);
-      ctx.lineTo(sx - 60, canvasH);
-      ctx.stroke();
-    }
-    for (const fy of [450, 520, 610]) {
-      ctx.beginPath();
-      ctx.moveTo(0, fy);
-      ctx.lineTo(canvasW, fy);
-      ctx.stroke();
-    }
-
-    // 4. Two glowing aqua bubble columns flanking the executive area + lush green plants
-    for (const colX of [690, 1430]) {
-      const sx = colX - camX;
-      if (sx < -120 || sx > canvasW + 120) continue;
-      const colG = ctx.createLinearGradient(sx - 24, 0, sx + 24, 0);
-      colG.addColorStop(0, "rgba(14, 165, 233, 0.55)");
-      colG.addColorStop(0.5, "rgba(224, 247, 255, 0.85)");
-      colG.addColorStop(1, "rgba(6, 182, 212, 0.55)");
-      ctx.fillStyle = colG;
-      ctx.fillRect(sx - 24, 52, 48, 344);
-      ctx.strokeStyle = "#ffffff";
-      ctx.lineWidth = 2;
-      ctx.strokeRect(sx - 24, 52, 48, 344);
-      // Rising bubbles inside glass column
-      for (let b = 0; b < 5; b++) {
-        const bp = ((t * 0.45 + b * 0.2) % 1);
-        drawIridescentBubble(ctx, sx + Math.sin(t * 2 + b) * 10, 380 - bp * 310, 4 + (b % 3) * 2, t, b, 0.85);
+    // 6. Flat 2D Glossy White & Sky-Blue Checkered Tile Floor (y = 440..720, crisp orthographic grid scrolling 1:1 with -camX!)
+    const tileW = 84;
+    const tileRows = [440, 478, 518, 560, 604, 650, 720];
+    const startCol = Math.floor(camX / tileW) - 1;
+    const endCol = Math.ceil((camX + canvasW) / tileW) + 1;
+    for (let r = 0; r < tileRows.length - 1; r++) {
+      const y0 = tileRows[r];
+      const y1 = tileRows[r + 1];
+      const rh = y1 - y0;
+      for (let c = startCol; c <= endCol; c++) {
+        const tx = c * tileW - camX;
+        const isBlue = ((c + r) & 1) === 1;
+        const tg = ctx.createLinearGradient(0, y0, 0, y1);
+        if (isBlue) {
+          tg.addColorStop(0, "#d2effe");
+          tg.addColorStop(1, "#bae5fb");
+        } else {
+          tg.addColorStop(0, "#ffffff");
+          tg.addColorStop(1, "#f0f9ff");
+        }
+        ctx.fillStyle = tg;
+        ctx.fillRect(tx, y0, tileW + 1, rh + 1);
       }
-      // White ceramic planter pedestal + cap
-      ctx.fillStyle = "#ffffff";
+    }
+
+    // Crisp glossy floor grout grid lines & soft sky-window reflection sheen near wall
+    ctx.strokeStyle = "rgba(56, 189, 248, 0.24)";
+    ctx.lineWidth = 1.5;
+    for (let r = 1; r < tileRows.length - 1; r++) {
+      const ry = tileRows[r];
       ctx.beginPath();
-      ctx.roundRect(sx - 34, 384, 68, 22, 8);
+      ctx.moveTo(0, ry);
+      ctx.lineTo(canvasW, ry);
+      ctx.stroke();
+    }
+    for (let c = startCol; c <= endCol; c++) {
+      const lx = c * tileW - camX;
+      ctx.beginPath();
+      ctx.moveTo(lx, floorY);
+      ctx.lineTo(lx, canvasH);
+      ctx.stroke();
+    }
+    const reflG = ctx.createLinearGradient(0, floorY, 0, floorY + 76);
+    reflG.addColorStop(0.0, "rgba(255, 255, 255, 0.38)");
+    reflG.addColorStop(1.0, "rgba(255, 255, 255, 0)");
+    ctx.fillStyle = reflG;
+    ctx.fillRect(0, floorY, canvasW, 76);
+
+    // 7. Central Floor-to-Ceiling Transparent Water-Bubble Tube (x = 660, right between Lift & Desk!)
+    const tubeX = 660 - camX;
+    if (tubeX > -120 && tubeX < canvasW + 120) {
+      const tw = 74;
+      const tTop = soffitH;
+      const tBot = 456;
+      const tLeft = tubeX - tw / 2;
+      ctx.save();
+
+      // Floor pedestal shadow & aqua glow aura
+      const pGlow = ctx.createRadialGradient(tubeX, tBot + 2, 10, tubeX, tBot + 2, 68);
+      pGlow.addColorStop(0, "rgba(14, 165, 233, 0.34)");
+      pGlow.addColorStop(1, "rgba(14, 165, 233, 0)");
+      ctx.fillStyle = pGlow;
+      ctx.beginPath();
+      ctx.ellipse(tubeX, tBot + 2, 68, 12, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Luminous turquoise water column gradient
+      const colG = ctx.createLinearGradient(tLeft, 0, tLeft + tw, 0);
+      colG.addColorStop(0.0, "rgba(14, 116, 194, 0.42)");
+      colG.addColorStop(0.24, "rgba(103, 232, 249, 0.56)");
+      colG.addColorStop(0.50, "rgba(224, 247, 255, 0.72)");
+      colG.addColorStop(0.76, "rgba(56, 189, 248, 0.50)");
+      colG.addColorStop(1.0, "rgba(2, 132, 199, 0.44)");
+      ctx.fillStyle = colG;
+      ctx.fillRect(tLeft, tTop, tw, tBot - tTop);
+
+      // Rising bubbling water stream & aeration foam inside the glass column
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(tLeft + 2, tTop + 2, tw - 4, tBot - tTop - 6);
+      ctx.clip();
+      for (let b = 0; b < 24; b++) {
+        const spd = 0.24 + (b % 4) * 0.06;
+        const ph = (t * spd + b * 0.097) % 1;
+        const bx = tubeX + Math.sin(t * 2.4 + b * 1.8) * (tw * 0.30);
+        const by = (tBot - 12) - ph * (tBot - tTop - 22);
+        const br = 2.0 + (b % 4) * 1.4;
+        drawIridescentBubble(ctx, bx, by, br, t, b, (1 - ph * 0.3) * 0.85);
+      }
+      // Swirling aeration foam pillow at tube base
+      for (let f = 0; f < 5; f++) {
+        const fx = tubeX - 20 + f * 10 + Math.sin(t * 5 + f) * 3;
+        const fy = tBot - 12 + Math.cos(t * 4 + f) * 2.5;
+        ctx.fillStyle = "rgba(255, 255, 255, 0.72)";
+        ctx.beginPath();
+        ctx.arc(fx, fy, 7 + (f % 2) * 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Glossy glass vertical reflections & crisp white chrome tube frame
+      ctx.fillStyle = "rgba(255, 255, 255, 0.34)";
+      ctx.fillRect(tLeft + 7, tTop, 9, tBot - tTop);
+      ctx.fillStyle = "rgba(255, 255, 255, 0.16)";
+      ctx.fillRect(tLeft + tw - 12, tTop, 4, tBot - tTop);
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.90)";
+      ctx.lineWidth = 2.2;
+      ctx.strokeRect(tLeft, tTop, tw, tBot - tTop);
+
+      // Brushed metallic ceiling & floor collars
+      const capG = ctx.createLinearGradient(tLeft - 10, 0, tLeft + tw + 10, 0);
+      capG.addColorStop(0.0, "#64748b");
+      capG.addColorStop(0.35, "#f8fafc");
+      capG.addColorStop(0.70, "#cbd5e1");
+      capG.addColorStop(1.0, "#475569");
+      ctx.fillStyle = capG;
+      ctx.beginPath();
+      ctx.roundRect(tLeft - 8, tTop - 2, tw + 16, 14, 4);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.roundRect(tLeft - 10, tBot - 10, tw + 20, 16, 6);
       ctx.fill();
       ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 1.5;
       ctx.stroke();
+      ctx.restore();
     }
 
-    // 5. Holographic "МЫТИЩИ • ВАЖНЫЕ ДЕЛА" Frutiger Aero dashboard screen behind desk
-    const scrX = 1080 - camX;
-    if (scrX > -220 && scrX < canvasW + 220) {
-      const sy = 152;
-      const hG = ctx.createLinearGradient(0, sy, 0, sy + 110);
-      hG.addColorStop(0, "rgba(14, 165, 233, 0.28)");
-      hG.addColorStop(1, "rgba(224, 242, 254, 0.48)");
+    // 8. Lush Flat-2D Frutiger Aero Potted Plants flanking the glass wall (palms, ferns & white-bloom peace lilies)
+    drawAeroPottedPlant(ctx, 390, camX, 456, "palm", 0.78, t);
+    drawAeroPottedPlant(ctx, 526, camX, 456, "fern", 0.62, t);
+    drawAeroPottedPlant(ctx, 845, camX, 456, "lily", 0.68, t);
+    drawAeroPottedPlant(ctx, 1368, camX, 456, "palm", 0.80, t);
+    drawAeroPottedPlant(ctx, 1495, camX, 456, "fern", 0.64, t);
+
+    // 9. Suspended Biomorphic Rounded Translucent Glass Panels above Reception Desk (x = 1100)
+    const scrX = 1100 - camX;
+    if (scrX > -260 && scrX < canvasW + 260) {
+      const pw = 368;
+      const ph = 116;
+      const px = scrX - pw / 2;
+      const py = 114;
+      ctx.save();
+
+      // Thin stainless suspension cables from ceiling soffit down to both panels
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.75)";
+      ctx.lineWidth = 1.6;
+      for (const wireDx of [-128, 128]) {
+        ctx.beginPath();
+        ctx.moveTo(scrX + wireDx, soffitH);
+        ctx.lineTo(scrX + wireDx, py);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(scrX + wireDx * 0.82, py + ph);
+        ctx.lineTo(scrX + wireDx * 0.82, py + ph + 10);
+        ctx.stroke();
+      }
+
+      // Upper Glass Control Panel ("ЦЕНТР УПРАВЛЕНИЯ МЫТИЩАМИ")
+      const hG = ctx.createLinearGradient(0, py, 0, py + ph);
+      hG.addColorStop(0.0, "rgba(18, 134, 214, 0.56)");
+      hG.addColorStop(0.48, "rgba(14, 165, 233, 0.44)");
+      hG.addColorStop(1.0, "rgba(6, 182, 212, 0.52)");
       ctx.fillStyle = hG;
       ctx.beginPath();
-      ctx.roundRect(scrX - 150, sy, 300, 108, 16);
+      ctx.roundRect(px, py, pw, ph, 20);
       ctx.fill();
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.88)";
-      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.90)";
+      ctx.lineWidth = 2.2;
       ctx.stroke();
-      ctx.fillStyle = "#0369a1";
-      ctx.font = "900 12px Tahoma, Arial";
+
+      // Top glossy Aero glass highlight inside upper screen
+      ctx.fillStyle = "rgba(255, 255, 255, 0.24)";
+      ctx.beginPath();
+      ctx.roundRect(px + 6, py + 5, pw - 12, 30, 14);
+      ctx.fill();
+
+      ctx.shadowColor = "rgba(3, 55, 110, 0.65)";
+      ctx.shadowBlur = 6;
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "900 13.5px Tahoma, Arial";
       ctx.textAlign = "center";
-      ctx.fillText("☁️ ЦЕНТР УПРАВЛЕНИЯ МЫТИЩАМИ", scrX, sy + 24);
-      ctx.fillStyle = "#0f766e";
-      ctx.font = "bold 10.5px Tahoma, Arial";
-      ctx.fillText("• Поток пены в бассейн: 100% ОК", scrX, sy + 48);
-      ctx.fillText("• Автомойка для мытей: АКТИВНА", scrX, sy + 67);
-      ctx.fillText("• Охрана Хим Града (Гига Мытя): НА ПОСТУ", scrX, sy + 86);
+      ctx.fillText("☁️ ЦЕНТР УПРАВЛЕНИЯ МЫТИЩАМИ", scrX, py + 26);
+
+      ctx.font = "bold 12px Tahoma, Arial";
+      ctx.fillStyle = "#f0f9ff";
+      ctx.fillText("• Поток пены в бассейн: 100% ОК", scrX, py + 54);
+      ctx.fillText("• Автомойка для мытей: АКТИВНА", scrX, py + 76);
+      ctx.fillText("• Охрана Хим Града (Гига Мытя): НА ПОСТУ", scrX, py + 98);
+
+      // Lower Suspended Glass Nameplate Pill ("СВЕРХ ОБЛАЧНАЯ СУЩНОСТЬ (E)")
+      const pillW = 320;
+      const pillH = 32;
+      const pillY = py + ph + 10;
+      const pillG = ctx.createLinearGradient(0, pillY, 0, pillY + pillH);
+      pillG.addColorStop(0.0, "rgba(14, 165, 233, 0.58)");
+      pillG.addColorStop(1.0, "rgba(2, 132, 199, 0.48)");
+      ctx.fillStyle = pillG;
+      ctx.beginPath();
+      ctx.roundRect(scrX - pillW / 2, pillY, pillW, pillH, 16);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.92)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = "rgba(255, 255, 255, 0.22)";
+      ctx.beginPath();
+      ctx.roundRect(scrX - pillW / 2 + 5, pillY + 3, pillW - 10, 13, 10);
+      ctx.fill();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "900 12.5px Tahoma, Arial";
+      ctx.fillText("☁️ СВЕРХ ОБЛАЧНАЯ СУЩНОСТЬ (E)", scrX, pillY + 22);
+      ctx.restore();
     }
+
     ctx.restore();
   }
 
   function drawCloudOfficeDeskFront(ctx, camX, canvasW, t, sprites) {
-    if (sprites && sprites.cloudOfficeDeskFront && sprites.cloudOfficeDeskFront.complete && sprites.cloudOfficeDeskFront.naturalWidth > 0) {
-      ctx.drawImage(sprites.cloudOfficeDeskFront, -camX, 0, 1280, 720);
-      return;
-    }
-    const dx = 1080 - camX;
-    if (dx < -240 || dx > canvasW + 240) return;
-    const baseY = 536;
+    const dx = 1100 - camX;
+    if (dx < -260 || dx > canvasW + 260) return;
+    const baseY = 550;
     ctx.save();
 
-    // Soft white-cyan glass shadow under boss desk
-    const shG = ctx.createRadialGradient(dx, baseY + 4, 20, dx, baseY + 4, 175);
-    shG.addColorStop(0, "rgba(2, 132, 199, 0.28)");
-    shG.addColorStop(1, "rgba(2, 132, 199, 0)");
+    // Soft glass-reflection floor shadow beneath sleek Aero desk
+    const shG = ctx.createRadialGradient(dx, baseY + 2, 24, dx, baseY + 2, 182);
+    shG.addColorStop(0, "rgba(2, 102, 168, 0.26)");
+    shG.addColorStop(0.7, "rgba(14, 165, 233, 0.12)");
+    shG.addColorStop(1, "rgba(14, 165, 233, 0)");
     ctx.fillStyle = shG;
     ctx.beginPath();
-    ctx.ellipse(dx, baseY + 4, 175, 16, 0, 0, Math.PI * 2);
+    ctx.ellipse(dx, baseY + 2, 180, 14, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Curved sleek white Frutiger Aero executive desk with glowing aqua front panel
-    const deskW = 290;
-    const deskH = 82;
-    const deskX = dx - deskW / 2;
+    const dImg = sprites && sprites.cloudDeskFront;
+    const deskW = 316;
+    const deskH = dImg && dImg.complete && dImg.naturalWidth > 0
+      ? Math.round((dImg.naturalHeight / dImg.naturalWidth) * deskW)
+      : 148;
     const deskY = baseY - deskH;
 
-    const frontG = ctx.createLinearGradient(0, deskY + 14, 0, baseY);
-    frontG.addColorStop(0, "rgba(255, 255, 255, 0.96)");
-    frontG.addColorStop(0.45, "rgba(207, 250, 254, 0.94)");
-    frontG.addColorStop(1, "rgba(125, 211, 252, 0.96)");
-    ctx.fillStyle = frontG;
-    ctx.beginPath();
-    ctx.roundRect(deskX + 10, deskY + 14, deskW - 20, deskH - 14, 16);
-    ctx.fill();
-    ctx.strokeStyle = "#0ea5e9";
-    ctx.lineWidth = 2.5;
-    ctx.stroke();
+    if (dImg && dImg.complete && dImg.naturalWidth > 0) {
+      ctx.drawImage(dImg, dx - deskW / 2, deskY, deskW, deskH);
+    } else {
+      const deskX = dx - deskW / 2;
+      const frontG = ctx.createLinearGradient(0, deskY + 14, 0, baseY);
+      frontG.addColorStop(0, "#ffffff");
+      frontG.addColorStop(0.45, "#cffafe");
+      frontG.addColorStop(1, "#7dd3fc");
+      ctx.fillStyle = frontG;
+      ctx.beginPath();
+      ctx.roundRect(deskX + 10, deskY + 14, deskW - 20, deskH - 14, 16);
+      ctx.fill();
+      ctx.strokeStyle = "#0ea5e9";
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+    }
 
-    // Illuminated turquoise front glass window strip & nameplate
-    ctx.fillStyle = "rgba(6, 182, 212, 0.22)";
+    // Crisp glowing white/cyan Frutiger Aero nameplate on desk front glass (zero AI text distortion!)
+    const plaqueW = 248;
+    const plaqueH = 30;
+    const plaqueY = deskY + deskH * 0.50;
+    ctx.save();
+    ctx.shadowColor = "rgba(103, 232, 249, 0.92)";
+    ctx.shadowBlur = 10;
+    ctx.fillStyle = "rgba(3, 105, 161, 0.34)";
     ctx.beginPath();
-    ctx.roundRect(deskX + 34, deskY + 32, deskW - 68, 36, 10);
+    ctx.roundRect(dx - plaqueW / 2, plaqueY, plaqueW, plaqueH, 10);
     ctx.fill();
-    ctx.strokeStyle = "#38bdf8";
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.92)";
+    ctx.lineWidth = 1.8;
     ctx.stroke();
-    ctx.fillStyle = "#0369a1";
-    ctx.font = "900 11px Tahoma, Arial";
-    ctx.textAlign = "center";
-    ctx.fillText("☁️ КАБИНЕТ СВЕРХ ОБЛАЧНОЙ СУЩНОСТИ", dx, deskY + 54);
-
-    // Translucent cyan glass desk tabletop + important documents & aqua globe!
-    const topG = ctx.createLinearGradient(deskX, deskY, deskX + deskW, deskY + 18);
-    topG.addColorStop(0, "rgba(255, 255, 255, 0.92)");
-    topG.addColorStop(0.5, "rgba(186, 230, 253, 0.88)");
-    topG.addColorStop(1, "rgba(255, 255, 255, 0.92)");
-    ctx.fillStyle = topG;
-    ctx.beginPath();
-    ctx.roundRect(deskX, deskY, deskW, 18, 9);
-    ctx.fill();
-    ctx.strokeStyle = "#0284c7";
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    // Important document folders & crystal Frutiger Aero globe on desk
+    ctx.shadowColor = "rgba(3, 72, 128, 0.72)";
+    ctx.shadowBlur = 4;
     ctx.fillStyle = "#ffffff";
-    ctx.fillRect(dx - 96, deskY - 8, 42, 9);
+    ctx.font = "900 10.5px Tahoma, Arial";
+    ctx.textAlign = "center";
+    ctx.fillText("КАБИНЕТ СВЕРХ ОБЛАЧНОЙ СУЩНОСТИ", dx, plaqueY + 19);
+    ctx.restore();
+
+    // Important document stack & crystal Frutiger Aero sphere resting neatly on desk top
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(dx - 98, deskY + 4, 40, 7);
     ctx.fillStyle = "#38bdf8";
-    ctx.fillRect(dx - 90, deskY - 12, 34, 5);
-    ctx.fillStyle = "#e0f2fe";
-    ctx.fillRect(dx + 44, deskY - 9, 48, 10);
-    // Mini glowing globe/sphere on desk right
-    drawIridescentBubble(ctx, dx + 110, deskY - 14 + Math.sin(t * 2.2) * 2, 13, t, 3, 0.96);
+    ctx.fillRect(dx - 92, deskY + 1, 32, 4);
+    drawIridescentBubble(ctx, dx + 104, deskY + 2 + Math.sin(t * 2.0) * 1.5, 11, t, 3, 0.96);
 
     ctx.restore();
   }
@@ -3446,6 +4002,7 @@
     drawHumanCarwashFront,
     drawShowerLift,
     drawShowerLiftFront,
+    drawCloudOfficeChair,
     drawCloudOfficeBackdrop,
     drawCloudOfficeDeskFront,
     drawIridescentBubble,

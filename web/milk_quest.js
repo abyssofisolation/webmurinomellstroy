@@ -429,7 +429,7 @@
 
   // ===== CLOUD ENTITY MAIN STORYLINE DIALOGS =====
   function openCloudEntityDialog() {
-    startCameraPan(1068, 465, "player_then_npc");
+    startCameraPan(1100, 534, "player_then_npc");
 
     if (mq.stage === "none" || mq.stage === "declined") {
       const choiceRow = document.createElement("div");
@@ -528,7 +528,7 @@
                 window.MurinoAudio.playLegendaryReveal(api.audioCtx, api.settings.sfxVol);
               }
               api.closeMytDialog();
-              api.pushPopup(1068, 340, "🎫 ПРОЕЗДНОЙ В МОЛОЧНОЕ ПОЛУЧЕН! +5000 $F", "#fde047", 3.0);
+              api.pushPopup(1100, 340, "🎫 ПРОЕЗДНОЙ В МОЛОЧНОЕ ПОЛУЧЕН! +5000 $F", "#fde047", 3.0);
             },
           },
         ],
