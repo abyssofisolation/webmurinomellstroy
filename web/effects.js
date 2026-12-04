@@ -2570,6 +2570,25 @@
 
   function drawCloudOfficeBackdrop(ctx, camX, canvasW, canvasH, zone, sprites, t) {
     ctx.save();
+    if (sprites && sprites.cloudOfficeBg && sprites.cloudOfficeBg.complete && sprites.cloudOfficeBg.naturalWidth > 0) {
+      ctx.drawImage(sprites.cloudOfficeBg, -camX, 0, zone.width || canvasW, canvasH);
+      // Subtle animated bubbles rising inside the central panoramic glass water column
+      const tubeX = 584 - camX;
+      for (let i = 0; i < 14; i++) {
+        const ph = (t * 0.34 + i / 14) % 1;
+        const bx = tubeX + Math.sin(t * 2.1 + i * 1.9) * 14;
+        const by = 505 - ph * 465;
+        drawIridescentBubble(ctx, bx, by, 2.5 + (i % 4), t, i, (1 - ph * 0.45) * 0.65);
+      }
+      // Subtle sunlit ambient soap bubbles drifting near upper windows
+      for (let i = 0; i < 5; i++) {
+        const bx = 220 + i * 210 - camX * 0.45 + Math.sin(t * 0.9 + i) * 14;
+        const by = 185 - ((t * 10 + i * 32) % 135);
+        drawIridescentBubble(ctx, bx, by, 10 + (i % 3) * 4, t, i + 4, 0.42);
+      }
+      ctx.restore();
+      return;
+    }
     // 1. Panoramic luminous sky window backdrop in the Cloud Entity's Sky Office
     const sky = ctx.createLinearGradient(0, 0, 0, canvasH);
     sky.addColorStop(0.0, "#0369a1");
@@ -2721,7 +2740,11 @@
     ctx.restore();
   }
 
-  function drawCloudOfficeDeskFront(ctx, camX, canvasW, t) {
+  function drawCloudOfficeDeskFront(ctx, camX, canvasW, t, sprites) {
+    if (sprites && sprites.cloudOfficeDeskFront && sprites.cloudOfficeDeskFront.complete && sprites.cloudOfficeDeskFront.naturalWidth > 0) {
+      ctx.drawImage(sprites.cloudOfficeDeskFront, -camX, 0, 1280, 720);
+      return;
+    }
     const dx = 1080 - camX;
     if (dx < -240 || dx > canvasW + 240) return;
     const baseY = 536;

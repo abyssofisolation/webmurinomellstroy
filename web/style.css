@@ -3440,17 +3440,20 @@ html, body {
   animation-delay: 0.6s;
 }
 
-.dlg-legendary.dlg-unrevealed {
+.dlg-legendary.dlg-unrevealed,
+.dlg-legendary.dlg-partial {
   animation: none;
   filter: none;
 }
 
 .dlg-legendary.dlg-unrevealed::before,
 .dlg-legendary.dlg-unrevealed::after,
+.dlg-legendary.dlg-partial::before,
 .dlg-legendary.dlg-partial::after {
-  opacity: 0;
-  visibility: hidden;
-  animation: none;
+  content: none !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+  animation: none !important;
 }
 
 @keyframes dlgLegendShine {
