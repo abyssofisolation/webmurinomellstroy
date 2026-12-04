@@ -1472,14 +1472,14 @@
     ctx.restore();
   }
 
-  function drawWrapTiledHorizon(ctx, img, scrollX, canvasW, horizonH, srcHRatio = 0.90) {
+  function drawWrapTiledHorizon(ctx, img, scrollX, canvasW, horizonH, srcHRatio = 0.90, destY = 0) {
     if (!img || !img.complete || img.naturalWidth <= 0) return;
     const sw = img.naturalWidth;
     const sh = Math.round(img.naturalHeight * srcHRatio);
     const tileW = Math.round(horizonH * (sw / sh));
     const ox = -((scrollX % tileW + tileW) % tileW);
     for (let sx = ox; sx < canvasW; sx += tileW) {
-      ctx.drawImage(img, 0, 0, sw, sh, Math.round(sx), 0, tileW + 2, horizonH);
+      ctx.drawImage(img, 0, 0, sw, sh, Math.round(sx), destY, tileW + 2, horizonH);
     }
   }
 
@@ -4520,8 +4520,192 @@
       ctx.drawImage(zhkImg, leftX, topY, drawW, drawH);
     }
 
-    // Crisp native Frutiger Aero glass signboard matching Душевой Лифт style across clean chest shoulder
-    drawGlassSign(ctx, cx, topY + drawH * 0.290, "🧴 ЖК «ОТБЕЛЕННЫЙ»", "Хим Град • Кристальная чистота 99.9%", "#0ea5e9");
+    // --- Architectural Frutiger Aero Lights & Clean-Tech Gadgets («света и приблуд») ---
+    // 1. Rooftop purity telemetry antenna mast, aqua dish & pulsing aviation-cleanliness beacon on blue screw cap
+    const capX = leftX + drawW * 0.748;
+    const capTopY = topY + drawH * 0.036;
+    ctx.strokeStyle = "#cbd5e1";
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.moveTo(capX, capTopY + 3);
+    ctx.lineTo(capX, capTopY - 42);
+    ctx.stroke();
+    ctx.strokeStyle = "#f8fafc";
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(capX - 0.6, capTopY + 2);
+    ctx.lineTo(capX - 0.6, capTopY - 40);
+    ctx.stroke();
+    // Side aqua-glass satellite dish bracket on mast
+    ctx.strokeStyle = "#94a3b8";
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.moveTo(capX, capTopY - 19);
+    ctx.lineTo(capX - 16, capTopY - 24);
+    ctx.stroke();
+    ctx.strokeStyle = "#38bdf8";
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.arc(capX - 18, capTopY - 26, 11, 0.35 * Math.PI, 1.35 * Math.PI);
+    ctx.stroke();
+    const beaconPulse = 0.45 + 0.55 * Math.sin(t * 3.8);
+    const beaconG = ctx.createRadialGradient(capX, capTopY - 44, 1, capX, capTopY - 44, 18);
+    beaconG.addColorStop(0.0, `rgba(255, 255, 255, ${0.85 * beaconPulse})`);
+    beaconG.addColorStop(0.45, `rgba(56, 189, 248, ${0.58 * beaconPulse})`);
+    beaconG.addColorStop(1.0, "rgba(14, 165, 233, 0)");
+    ctx.fillStyle = beaconG;
+    ctx.beginPath();
+    ctx.arc(capX, capTopY - 44, 18, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = beaconPulse > 0.5 ? "#e0f2fe" : "#0284c7";
+    ctx.beginPath();
+    ctx.arc(capX, capTopY - 44, 3.6, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 2. Warm cozy interior glow in occupied windows & luminous lobby entrance behind double glass doors
+    for (const [wx, wy, ww, wh, phaseOff] of [
+      [0.105, 0.435, 0.095, 0.075, 0.0],
+      [0.578, 0.422, 0.082, 0.062, 1.4],
+      [0.408, 0.598, 0.082, 0.062, 2.7],
+      [0.888, 0.608, 0.095, 0.075, 3.9],
+      [0.184, 0.855, 0.044, 0.110, 5.1],
+      [0.800, 0.855, 0.044, 0.110, 0.8],
+    ]) {
+      const gx = leftX + drawW * wx;
+      const gy = topY + drawH * wy;
+      const glowA = 0.16 + 0.07 * Math.sin(t * 1.4 + phaseOff);
+      const wg = ctx.createRadialGradient(gx, gy, 4, gx, gy, drawW * ww * 0.85);
+      wg.addColorStop(0.0, `rgba(254, 243, 199, ${glowA})`);
+      wg.addColorStop(0.65, `rgba(186, 230, 253, ${glowA * 0.45})`);
+      wg.addColorStop(1.0, "rgba(186, 230, 253, 0)");
+      ctx.fillStyle = wg;
+      ctx.beginPath();
+      ctx.ellipse(gx, gy, drawW * ww * 0.72, drawH * wh * 0.72, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    const lobbyG = ctx.createRadialGradient(cx, topY + drawH * 0.895, 10, cx, topY + drawH * 0.895, drawW * 0.11);
+    lobbyG.addColorStop(0.0, "rgba(224, 247, 255, 0.34)");
+    lobbyG.addColorStop(0.55, "rgba(103, 232, 249, 0.18)");
+    lobbyG.addColorStop(1.0, "rgba(14, 165, 233, 0)");
+    ctx.fillStyle = lobbyG;
+    ctx.beginPath();
+    ctx.ellipse(cx, topY + drawH * 0.895, drawW * 0.095, drawH * 0.088, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 3. Glowing cyan LED architectural cornice strips & gliding sunlight sheen on all 3 floor ledges
+    for (const [fIdx, yNorm] of [[0, 0.360], [1, 0.538], [2, 0.712]]) {
+      const ly = topY + drawH * yNorm;
+      const lx0 = leftX + drawW * 0.042;
+      const lx1 = leftX + drawW * 0.958;
+      ctx.strokeStyle = "rgba(103, 232, 249, 0.48)";
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(lx0, ly);
+      ctx.lineTo(lx1, ly);
+      ctx.stroke();
+      const pProg = ((t * 0.24 + fIdx * 0.33) % 1);
+      const pxLedge = lx0 + (lx1 - lx0) * pProg;
+      const lg = ctx.createRadialGradient(pxLedge, ly, 2, pxLedge, ly, 46);
+      lg.addColorStop(0.0, "rgba(255, 255, 255, 0.82)");
+      lg.addColorStop(0.45, "rgba(56, 189, 248, 0.42)");
+      lg.addColorStop(1.0, "rgba(56, 189, 248, 0)");
+      ctx.fillStyle = lg;
+      ctx.beginPath();
+      ctx.ellipse(pxLedge, ly, 46, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 4. Shimmering entrance globe sconces casting soft warm-pearl light pools onto facade
+    for (const [lxN, lyN] of [[0.368, 0.835], [0.630, 0.835]]) {
+      const gx = leftX + drawW * lxN;
+      const gy = topY + drawH * lyN;
+      const lp = 0.78 + 0.22 * Math.sin(t * 2.8 + lxN * 10);
+      const wallPool = ctx.createRadialGradient(gx, gy + 14, 2, gx, gy + 18, 28);
+      wallPool.addColorStop(0.0, `rgba(254, 249, 195, ${0.26 * lp})`);
+      wallPool.addColorStop(1.0, "rgba(254, 249, 195, 0)");
+      ctx.fillStyle = wallPool;
+      ctx.beginPath();
+      ctx.ellipse(gx, gy + 18, 20, 28, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      const bulbG = ctx.createRadialGradient(gx, gy, 1, gx, gy, 18);
+      bulbG.addColorStop(0.0, `rgba(255, 255, 255, ${0.90 * lp})`);
+      bulbG.addColorStop(0.42, `rgba(254, 249, 195, ${0.46 * lp})`);
+      bulbG.addColorStop(1.0, "rgba(186, 230, 253, 0)");
+      ctx.fillStyle = bulbG;
+      ctx.beginPath();
+      ctx.arc(gx, gy, 18, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 5. Six spinning outdoor AC fans + green readiness LEDs
+    for (const [idxAc, axN, ayN] of [
+      [0, 0.273, 0.408],
+      [1, 0.273, 0.580],
+      [2, 0.728, 0.408],
+      [3, 0.696, 0.486],
+      [4, 0.728, 0.580],
+      [5, 0.696, 0.658],
+    ]) {
+      const ax = leftX + drawW * axN;
+      const ay = topY + drawH * ayN;
+      ctx.save();
+      ctx.translate(ax, ay);
+      ctx.rotate(t * (7.2 + (idxAc % 2) * 1.6));
+      ctx.strokeStyle = "rgba(15, 23, 42, 0.34)";
+      ctx.lineWidth = 2.0;
+      for (let b = 0; b < 3; b++) {
+        ctx.rotate((Math.PI * 2) / 3);
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(6.2, 0);
+        ctx.stroke();
+      }
+      ctx.restore();
+      const ledOn = Math.sin(t * 3.0 + idxAc * 1.1) > -0.3;
+      ctx.fillStyle = ledOn ? "#4ade80" : "#166534";
+      ctx.beginPath();
+      ctx.arc(ax + 15, ay - 6, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 6. Animated wall-mounted soap/bleach dispenser right of doors & glowing digital №1 plaque left of doors
+    const dxDisp = leftX + drawW * 0.585;
+    const dyDisp = topY + drawH * 0.878;
+    const dGlow = ctx.createRadialGradient(dxDisp, dyDisp, 2, dxDisp, dyDisp, 16);
+    dGlow.addColorStop(0.0, "rgba(56, 189, 248, 0.48)");
+    dGlow.addColorStop(1.0, "rgba(56, 189, 248, 0)");
+    ctx.fillStyle = dGlow;
+    ctx.beginPath();
+    ctx.arc(dxDisp, dyDisp, 16, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#22d3ee";
+    ctx.beginPath();
+    ctx.arc(dxDisp, dyDisp + 6, 1.7, 0, Math.PI * 2);
+    ctx.fill();
+
+    const plX = leftX + drawW * 0.415;
+    const plY = topY + drawH * 0.870;
+    ctx.fillStyle = "rgba(12, 74, 110, 0.88)";
+    ctx.beginPath();
+    ctx.roundRect(plX - 13, plY - 9, 26, 18, 4);
+    ctx.fill();
+    ctx.strokeStyle = "#67e8f9";
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    ctx.fillStyle = "#e0f2fe";
+    ctx.font = "900 9px Tahoma, Arial";
+    ctx.textAlign = "center";
+    ctx.fillText("№ 1", plX, plY + 3.5);
+
+    // Subtle sunlit chrome collar spark on chimney mid-pipe
+    ctx.fillStyle = "rgba(103, 232, 249, 0.65)";
+    ctx.beginPath();
+    ctx.arc(leftX + drawW * 0.9435, topY + drawH * 0.145, 2.6, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Crisp native Frutiger Aero glass signboard matching Душевой Лифт style across clean upper chest shoulder
+    drawGlassSign(ctx, cx, topY + drawH * 0.265, "🧴 ЖК «ОТБЕЛЕННЫЙ»", "Хим Град • Кристальная чистота 99.9%", "#0ea5e9");
 
     // Animated procedural volumetric smoke plume rising from the smokeless far-right chrome chimney cap
     const pipeX = leftX + drawW * 0.9435;
@@ -4558,39 +4742,50 @@
   }
 
   function drawHimGradBackdrop(ctx, camX, canvasW, canvasH, zone, sprites, t, camLookY = 0) {
-    // 1. Sky backdrop (extended high above canvas so looking up reveals ЖК roof & chimney smoke cleanly!)
-    const sky = ctx.createLinearGradient(0, -480, 0, 405);
-    sky.addColorStop(0.0, "#0459c8");
-    sky.addColorStop(0.45, "#0b7ef0");
-    sky.addColorStop(0.78, "#32aef9");
+    // 1. Sky backdrop (matches extended himgrad_sky_blend zenith seamlessly high above y = -336)
+    const sky = ctx.createLinearGradient(0, -520, 0, 405);
+    sky.addColorStop(0.0, "#0452be");
+    sky.addColorStop(0.32, "#0666da");
+    sky.addColorStop(0.75, "#2eaaf8");
     sky.addColorStop(1.0, "#b2e6ff");
     ctx.fillStyle = sky;
-    ctx.fillRect(0, -480, canvasW, 885);
+    ctx.fillRect(0, -520, canvasW, 925);
 
-    // High-altitude sunlit clouds & iridescent soap bubbles visible when panning camera upward
+    // 2. Seamless clover lawn + extended 2400x760 sky-and-horizon sprite (covers y = -336 .. 424 cleanly!)
+    drawWholeMeadowGrass(ctx, camX, canvasW, canvasH, zone, sprites);
+    drawWrapTiledHorizon(ctx, sprites.himGradBg, camX * 0.30, canvasW, 760, 1.0, -336);
+
+    // 2.5. Live drifting Cloud Office volumetric cumulus clouds + iridescent soap bubbles across high sky
+    const cl1 = sprites && sprites.cloudLayerCumulus;
+    const cl2 = sprites && sprites.cloudLayerCumulus2;
+    const hasCl1 = Boolean(cl1 && cl1.complete && cl1.naturalWidth > 0);
+    const hasCl2 = Boolean(cl2 && cl2.complete && cl2.naturalWidth > 0);
+    if (hasCl1 || hasCl2) {
+      const wrapSpan = (zone && zone.width ? zone.width : 4400) * 0.45 + 900;
+      const pickCloud = (alt) => (alt && hasCl2 ? cl2 : hasCl1 ? cl1 : cl2);
+      ctx.save();
+      for (let i = 0; i < 7; i++) {
+        const img = pickCloud(i % 2 === 0);
+        if (!img) continue;
+        const speed = i % 2 === 0 ? 7.5 : 11.5;
+        const parallax = i % 2 === 0 ? 0.16 : 0.24;
+        const wx = ((i * (wrapSpan / 7) + t * speed) % wrapSpan) - 420;
+        const sx = wx - camX * parallax;
+        if (sx < -420 || sx > canvasW + 420) continue;
+        const cw = 390 + (i % 3) * 95;
+        const ch = (img.naturalHeight / img.naturalWidth) * cw;
+        const cy = -110 - (i % 3) * 78 + Math.sin(t * 0.35 + i * 1.7) * 4;
+        ctx.save();
+        ctx.globalAlpha = i % 2 === 0 ? 0.62 : 0.74;
+        ctx.translate(sx, cy);
+        if (i % 3 === 1) ctx.scale(-1, 1);
+        ctx.drawImage(img, -cw / 2, -ch / 2, cw, ch);
+        ctx.restore();
+      }
+      ctx.restore();
+    }
     if (camLookY > 2) {
       ctx.save();
-      const cloudDefs = [
-        { x: 240, y: -290, s: 1.15 },
-        { x: 640, y: -350, s: 1.35 },
-        { x: 1060, y: -260, s: 1.10 },
-        { x: 1480, y: -330, s: 1.25 },
-        { x: 1920, y: -295, s: 1.20 },
-      ];
-      const parallax = camX * 0.22;
-      for (const cd of cloudDefs) {
-        const cx = ((cd.x - parallax + t * 5) % (canvasW + 420) + (canvasW + 420)) % (canvasW + 420) - 210;
-        const cg = ctx.createRadialGradient(cx, cd.y, 12, cx, cd.y, 130 * cd.s);
-        cg.addColorStop(0.0, "rgba(255, 255, 255, 0.86)");
-        cg.addColorStop(0.55, "rgba(240, 249, 255, 0.50)");
-        cg.addColorStop(1.0, "rgba(224, 242, 254, 0)");
-        ctx.fillStyle = cg;
-        ctx.beginPath();
-        ctx.ellipse(cx, cd.y, 130 * cd.s, 46 * cd.s, 0, 0, Math.PI * 2);
-        ctx.ellipse(cx - 58 * cd.s, cd.y + 12 * cd.s, 72 * cd.s, 30 * cd.s, 0, 0, Math.PI * 2);
-        ctx.ellipse(cx + 62 * cd.s, cd.y + 10 * cd.s, 78 * cd.s, 32 * cd.s, 0, 0, Math.PI * 2);
-        ctx.fill();
-      }
       for (let b = 0; b < 5; b++) {
         const bx = ((b * 310 + 180 - camX * 0.28 + Math.sin(t * 0.7 + b) * 18) % canvasW + canvasW) % canvasW;
         const by = -95 - ((b * 73) % 210) + Math.cos(t * 1.1 + b) * 10;
@@ -4598,9 +4793,6 @@
       }
       ctx.restore();
     }
-
-    drawWholeMeadowGrass(ctx, camX, canvasW, canvasH, zone, sprites);
-    drawWrapTiledHorizon(ctx, sprites.himGradBg, camX * 0.30, canvasW, 424, 1.0);
 
     // 3. Realistic grounded Chim Grad loungers & liquid soap bottles cleanly left of ЖК «Отбеленный»
     const backDecs = [

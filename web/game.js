@@ -527,12 +527,12 @@
   sprites.symGrape.src = "assets/sym_grape.png";
   sprites.sym777.src = "assets/sym_777.png";
   sprites.symFog.src = "assets/sym_fog.png";
-  sprites.mytRealBg.src = "assets/mytishchi_sky_blend.png?v=20261205e";
-  sprites.himGradBg.src = "assets/himgrad_sky_blend.png?v=20261205e";
-  sprites.mytRealGrass.src = "assets/mytishchi_real_grass.jpg?v=20261205e";
-  sprites.himGradGrass.src = "assets/himgrad_grass.jpg?v=20261205e";
-  sprites.zhkOtbelenny.src = "assets/zhk_otbelenny.png?v=20261205e";
-  sprites.mytPoolDeck.src = "assets/mytishchi_pool_deck.png?v=20261205e";
+  sprites.mytRealBg.src = "assets/mytishchi_sky_blend.png?v=20261205f";
+  sprites.himGradBg.src = "assets/himgrad_sky_blend.png?v=20261205f";
+  sprites.mytRealGrass.src = "assets/mytishchi_real_grass.jpg?v=20261205f";
+  sprites.himGradGrass.src = "assets/himgrad_grass.jpg?v=20261205f";
+  sprites.zhkOtbelenny.src = "assets/zhk_otbelenny.png?v=20261205f";
+  sprites.mytPoolDeck.src = "assets/mytishchi_pool_deck.png?v=20261205f";
   sprites.mytPoolWater.src = "assets/mytishchi_pool_water.jpg";
   sprites.mytHeadO.src = "assets/mytishchi_myt_head_o.png";
   sprites.mytHeadLaugh.src = "assets/mytishchi_myt_head_laugh.png";
