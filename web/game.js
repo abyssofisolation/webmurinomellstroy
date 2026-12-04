@@ -368,6 +368,7 @@
     litArenaBg: new Image(),
     litFactoryBg: new Image(),
     mytishchiFacade: new Image(),
+    zhkBezRazvodov: new Image(),
     dormFacade: new Image(),
     armyBaseBg: new Image(),
     basementEntrance: new Image(),
@@ -525,10 +526,11 @@
   sprites.symGrape.src = "assets/sym_grape.png";
   sprites.sym777.src = "assets/sym_777.png";
   sprites.symFog.src = "assets/sym_fog.png";
-  sprites.mytRealBg.src = "assets/mytishchi_sky_blend.png?v=20261205b";
-  sprites.himGradBg.src = "assets/himgrad_sky_blend.png";
-  sprites.mytRealGrass.src = "assets/mytishchi_real_grass.jpg?v=20261205b";
-  sprites.himGradGrass.src = "assets/himgrad_grass.jpg";
+  sprites.mytRealBg.src = "assets/mytishchi_sky_blend.png?v=20261205c";
+  sprites.himGradBg.src = "assets/himgrad_sky_blend.png?v=20261205c";
+  sprites.mytRealGrass.src = "assets/mytishchi_real_grass.jpg?v=20261205c";
+  sprites.himGradGrass.src = "assets/himgrad_grass.jpg?v=20261205c";
+  sprites.zhkBezRazvodov.src = "assets/zhk_bez_razvodov.png?v=20261205c";
   sprites.mytPoolWater.src = "assets/mytishchi_pool_water.jpg";
   sprites.mytHeadO.src = "assets/mytishchi_myt_head_o.png";
   sprites.mytHeadLaugh.src = "assets/mytishchi_myt_head_laugh.png";
@@ -1631,7 +1633,7 @@
         { x: 1220, y: 470, label: "СПАСАТЕЛЬ НА ВЫШКЕ", action: "talk_lifeguard" },
         { x: 1920, y: 468, label: "АЭРО-БАР «МЫТИЩИ»", action: "talk_merchant", merchantId: "bar_myt" },
         { x: 2500, y: 476, label: "ПУЗЫРЕГЕНЕРАТОР", action: "activate_foam_station" },
-        { x: 3078, y: 512, label: "АВТОМОЙКА ДЛЯ ЛЮДЕЙ", action: "use_human_carwash" },
+        { x: 3150, y: 512, label: "АВТОМОЙКА ДЛЯ ЛЮДЕЙ", action: "use_human_carwash" },
       ],
       exits: [
         {
@@ -2017,14 +2019,14 @@
       artur: { x: 960, y: 598, dir: 1, minX: 520, maxX: 1680, speed: 68, walkPhase: 0 },
       giga: { x: 1480, y: 596, dir: 1, minX: 640, maxX: 3650, speed: 68, walkPhase: 0 },
       roamers: [
-        { id: "r1", zone: "mytishchi", x: 2420, y: 516, dir: 1, speed: 78, variant: "swim_blue", mode: "goto_wash", timer: 2.5, phase: 0.4, cleanTimer: 0, washSpotX: 2945 },
-        { id: "r2", zone: "mytishchi", x: 980, y: 584, dir: 1, speed: 72, variant: "swim_blue", mode: "walk", timer: 4.5, phase: 1.7, cleanTimer: 0, washSpotX: 3085 },
-        { id: "r3", zone: "mytishchi", x: 3440, y: 565, dir: 1, speed: 74, variant: "swim_white", mode: "walk", timer: 5.5, phase: 2.9, cleanTimer: 12, washSpotX: 3190 },
-        { id: "r4", zone: "him_grad", x: 1220, y: 585, dir: -1, speed: 70, variant: "swim_white", mode: "walk", timer: 4.0, phase: 0.8, cleanTimer: 9, washSpotX: 3030 },
-        { id: "r5", zone: "him_grad", x: 2880, y: 562, dir: -1, speed: 75, variant: "swim_purple", mode: "walk", timer: 6.0, phase: 2.1, cleanTimer: 6, washSpotX: 3130 },
-        { id: "r6", zone: "him_grad", x: 3650, y: 572, dir: -1, speed: 68, variant: "swim_purple", mode: "walk", timer: 5.0, phase: 3.4, cleanTimer: 4, washSpotX: 2980 },
-        { id: "r7", zone: "him_grad", x: 640, y: 580, dir: 1, speed: 66, variant: "mini_big", mode: "walk", timer: 4.5, phase: 1.1, cleanTimer: 0, washSpotX: 3060 },
-        { id: "r8", zone: "mytishchi", x: 1740, y: 590, dir: -1, speed: 70, variant: "swim_blue", mode: "walk", timer: 5.2, phase: 4.2, cleanTimer: 10, washSpotX: 3160 },
+        { id: "r1", zone: "mytishchi", x: 2420, y: 516, dir: 1, speed: 78, variant: "swim_blue", mode: "goto_wash", timer: 2.5, phase: 0.4, cleanTimer: 0, washSpotX: 3017 },
+        { id: "r2", zone: "mytishchi", x: 980, y: 584, dir: 1, speed: 72, variant: "swim_blue", mode: "walk", timer: 4.5, phase: 1.7, cleanTimer: 0, washSpotX: 3157 },
+        { id: "r3", zone: "mytishchi", x: 3512, y: 565, dir: 1, speed: 74, variant: "swim_white", mode: "walk", timer: 5.5, phase: 2.9, cleanTimer: 12, washSpotX: 3262 },
+        { id: "r4", zone: "him_grad", x: 1220, y: 585, dir: -1, speed: 70, variant: "swim_white", mode: "walk", timer: 4.0, phase: 0.8, cleanTimer: 9, washSpotX: 3102 },
+        { id: "r5", zone: "him_grad", x: 2880, y: 562, dir: -1, speed: 75, variant: "swim_purple", mode: "walk", timer: 6.0, phase: 2.1, cleanTimer: 6, washSpotX: 3202 },
+        { id: "r6", zone: "him_grad", x: 3650, y: 572, dir: -1, speed: 68, variant: "swim_purple", mode: "walk", timer: 5.0, phase: 3.4, cleanTimer: 4, washSpotX: 3052 },
+        { id: "r7", zone: "him_grad", x: 640, y: 580, dir: 1, speed: 66, variant: "mini_big", mode: "walk", timer: 4.5, phase: 1.1, cleanTimer: 0, washSpotX: 3132 },
+        { id: "r8", zone: "mytishchi", x: 1740, y: 590, dir: -1, speed: 70, variant: "swim_blue", mode: "walk", timer: 5.2, phase: 4.2, cleanTimer: 10, washSpotX: 3232 },
       ],
       capturedGryazny: [],
       washedCount: (() => {
@@ -2175,6 +2177,8 @@
     bratvaCooldown: 0,
     bratvaSummons: [],
     cameraX: 0,
+    camLookY: 0,
+    pointerActive: false,
     camZoom: 1,
     camFocusX: CANVAS_W * 0.5,
     camFocusY: CANVAS_H * 0.5,
@@ -5728,6 +5732,10 @@
     coop.pointerX = (e.clientX - rect.left) / rect.width * CANVAS_W;
     coop.pointerY = (e.clientY - rect.top) / rect.height * CANVAS_H;
     coop.inputType = e.pointerType === "touch" ? "touch" : "mouse";
+    state.pointerActive = true;
+  });
+  canvas.addEventListener("pointerleave", () => {
+    state.pointerActive = false;
   });
   joystickZone.addEventListener("pointerdown", () => { coop.inputType = "touch"; });
   window.addEventListener("keydown", (e) => {
@@ -7003,7 +7011,6 @@
     state.wizardOpen = false;
     state.tajikOpen = false;
     state.wbOpen = false;
-    if (state.myt && state.myt.lift) state.myt.lift.active = false;
     if (state.paused) setPaused(false);
     try {
       closeMytDialog(true);
@@ -8179,6 +8186,8 @@
     state.camZoom = 1;
     state.camFocusX = CANVAS_W * 0.5;
     state.camFocusY = CANVAS_H * 0.5;
+    state.camLookY = 0;
+    if (state.myt && state.myt.lift) state.myt.lift.active = false;
     state.myt.dialogOpen = false;
     state.myt.activeDialogNpc = null;
     if (window.MurinoMilkQuest && window.MurinoMilkQuest.stopCameraPan) {
@@ -8286,17 +8295,19 @@
     if (state.wizardOpen || state.teleportOpen || state.tajikOpen || state.wbOpen || state.invOpen || state.range.open || state.casino.open || state.myt.dialogOpen || (window.MurinoMilkQuest && window.MurinoMilkQuest.isOverlayOpen())) return;
 
     const p = state.player;
-    if (state.myt.lift && state.myt.lift.active && !state.transition.active) {
+    if (state.myt.lift && state.myt.lift.active) {
       const lf = state.myt.lift;
       const cabX = lf.goingUp ? 2475 : 220;
       const cabY = 514;
       p.x += (cabX - p.x) * Math.min(1, dt * 18);
       p.y = cabY;
       p.isMoving = false;
-      lf.timer -= dt;
-      if (lf.timer <= 0) {
-        lf.active = false;
-        startTransition({ targetZone: lf.targetZone, spawnX: lf.spawnX, spawnY: lf.spawnY });
+      if (!lf.transitionStarted && !state.transition.active) {
+        lf.timer -= dt;
+        if (lf.timer <= 0) {
+          lf.transitionStarted = true;
+          startTransition({ targetZone: lf.targetZone, spawnX: lf.spawnX, spawnY: lf.spawnY });
+        }
       }
     }
     if (state.zoneId === "wb_pvz" && !state.wb.introSeen && !state.transition.active) {
@@ -8892,6 +8903,29 @@
     state.camFocusX += (targetFocusX - state.camFocusX) * Math.min(1, dt * 4.8);
     state.camFocusY += (targetFocusY - state.camFocusY) * Math.min(1, dt * 4.8);
 
+    let targetLookY = 0;
+    const modalBlocked =
+      state.wizardOpen ||
+      state.teleportOpen ||
+      state.tajikOpen ||
+      state.wbOpen ||
+      state.invOpen ||
+      state.range.open ||
+      state.casino.open ||
+      state.myt.dialogOpen ||
+      state.transition.active ||
+      Boolean(state.myt.lift && state.myt.lift.active) ||
+      (window.MurinoMilkQuest && window.MurinoMilkQuest.isOverlayOpen && window.MurinoMilkQuest.isOverlayOpen());
+    if (state.zoneId === "him_grad" && state.pointerActive && !modalBlocked && coop.pointerY < 290) {
+      const upRatio = Math.max(0, Math.min(1, (290 - coop.pointerY) / 245));
+      const eased = upRatio * upRatio * (3 - 2 * upRatio);
+      const distZhk = Math.abs(p.x - 2040);
+      const zhkProx = distZhk <= 750 ? 1 : Math.max(0, 1 - (distZhk - 750) / 450);
+      const maxLook = 130 + zhkProx * 250;
+      targetLookY = eased * maxLook;
+    }
+    state.camLookY += (targetLookY - state.camLookY) * Math.min(1, dt * 6.0);
+
     if (!state.transition.active) {
       for (const ex of zone.exits) {
         if (ex.requiresBoss && !state.litBossDefeated) continue;
@@ -9381,7 +9415,7 @@
       return;
     }
     if (zone.exteriorType === "him_grad" && window.MurinoEffects) {
-      window.MurinoEffects.drawHimGradBackdrop(ctx, camX, CANVAS_W, CANVAS_H, zone, sprites, state.time);
+      window.MurinoEffects.drawHimGradBackdrop(ctx, camX, CANVAS_W, CANVAS_H, zone, sprites, state.time, state.camLookY);
       return;
     }
     if (zone.exteriorType === "granitsa" && window.MurinoEffects) {
@@ -11021,11 +11055,11 @@
         window.MurinoEffects && window.MurinoEffects.getShowerLiftHoverY
           ? window.MurinoEffects.getShowerLiftHoverY(state.time, true)
           : -20;
-      const liftProg = Math.max(0, Math.min(1, 1 - state.myt.lift.timer / 0.68));
-      const beamSlide = liftProg > 0.62 ? ((liftProg - 0.62) / 0.38) * (state.myt.lift.goingUp ? -28 : 18) : 0;
+      const liftProg = Math.max(0, Math.min(1, 1 - Math.max(0, state.myt.lift.timer) / 0.68));
+      const beamSlide = liftProg > 0.62 ? ((liftProg - 0.62) / 0.38) * (state.myt.lift.goingUp ? -24 : 0) : 0;
       sy = 542 - 38 + hoverY + beamSlide;
-      if (liftProg > 0.62) {
-        ctx.globalAlpha = Math.max(0.22, 1 - ((liftProg - 0.62) / 0.38) * 0.78);
+      if (liftProg > 0.58) {
+        ctx.globalAlpha = Math.max(0, 1 - (liftProg - 0.58) / 0.42);
       }
       const cabTop = 542 - 266 + hoverY;
       ctx.beginPath();
@@ -11305,6 +11339,9 @@
         ctx.translate(CANVAS_W * 0.5, CANVAS_H * 0.5);
         ctx.scale(z, z);
         ctx.translate(-cx, -cy);
+      }
+      if (state.camLookY > 0.4) {
+        ctx.translate(0, Math.round(state.camLookY));
       }
 
       drawScaryMurinoBackdrop(zone, camX);
@@ -13621,7 +13658,7 @@
   function useHumanCarwash() {
     if (state.myt.carwashTimer > 0) {
       state.popups.push({
-        x: 3078,
+        x: 3150,
         y: 370,
         text: "🚿 МОЧАЛКИ КРУТЯТ! ПРОХОДИ ПОД СТРУЯМИ!",
         color: "#7dd3fc",
@@ -13633,7 +13670,7 @@
     if (state.myt.carwashCd > 0) {
       if (window.MurinoAudio) window.MurinoAudio.playBubblePop(audioCtx, settings.sfxVol);
       state.popups.push({
-        x: 3078,
+        x: 3150,
         y: 370,
         text: `🚿 АВТОМОЙКА ПЕРЕЗАРЯЖАЕТСЯ (${Math.ceil(state.myt.carwashCd)}с)`,
         color: "#bae6fd",
@@ -13657,7 +13694,7 @@
       window.MurinoAudio.playCarwashCycle(audioCtx, settings.sfxVol);
     }
     state.popups.push({
-      x: 3078,
+      x: 3150,
       y: 238,
       text: "🚿 АВТОМОЙКА ДЛЯ ЛЮДЕЙ: СТЕРИЛЬНАЯ ЧИСТОТА! +100 HP +5 $F",
       color: "#34d399",
@@ -13683,6 +13720,7 @@
     state.myt.lift = {
       active: true,
       timer: 0.68,
+      transitionStarted: false,
       targetZone,
       spawnX,
       spawnY,
@@ -14071,9 +14109,9 @@
       }
 
       if (r.zone === "mytishchi" && r.mode === "goto_wash") {
-        // Approach right beside the pool-side carwash entrance (x=2758..3398, y=508)
-        const entryX = r.x <= 3078 ? 2762 : 3394;
-        const needEntryFirst = r.y > 542 && (r.x < 2750 || r.x > 3405);
+        // Approach right beside the pool-side carwash entrance (x=2830..3470, y=508)
+        const entryX = r.x <= 3150 ? 2834 : 3466;
+        const needEntryFirst = r.y > 542 && (r.x < 2822 || r.x > 3478);
         const targetX = needEntryFirst ? entryX : r.washSpotX;
         const targetY = needEntryFirst ? 572 : 508;
         const dx = targetX - r.x;
@@ -14130,7 +14168,7 @@
       }
 
       if (r.zone === "mytishchi" && r.mode === "leaving_wash") {
-        const exitDoorX = 3440;
+        const exitDoorX = 3512;
         const dx = exitDoorX - r.x;
         const dy = 568 - r.y;
         const dist = Math.hypot(dx, dy);
@@ -14174,7 +14212,7 @@
       } else if (r.zone === "him_grad") {
         if (r.x < 55) {
           r.zone = "mytishchi";
-          r.x = 3540;
+          r.x = 3610;
           r.y = 578;
           r.dir = -1;
           if (r.cleanTimer <= 4) r.mode = "goto_wash";

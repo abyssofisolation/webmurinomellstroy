@@ -2478,7 +2478,7 @@
   function drawFoamStation(ctx, camX, canvasW, sprites, t, burstTimer = 0) {
     const fx = 2500 - camX;
     if (fx < -240 || fx > canvasW + 240) return;
-    const groundY = 424;
+    const groundY = 406;
     const isBurst = burstTimer > 0;
     ctx.save();
 
@@ -2619,7 +2619,7 @@
     drawGlassSign(
       ctx,
       fx,
-      Math.max(46, topY - 40),
+      Math.max(40, topY - 34),
       isBurst ? "✨ ПУЗЫРЕГЕНЕРАТОР НА МАКСИМУМЕ!" : "✨ ПУЗЫРЕГЕНЕРАТОР (E)",
       "Мыльные пузыри • Бирюзовая энергия (+25 HP)",
       "#06b6d4"
@@ -2638,7 +2638,7 @@
   }
 
   function drawHumanCarwash(ctx, camX, canvasW, sprites, t, washTimer = 0) {
-    const cx = 3078 - camX;
+    const cx = 3150 - camX;
     if (cx < -400 || cx > canvasW + 400) return;
     const isWashing = washTimer > 0;
     ctx.save();
@@ -2646,9 +2646,9 @@
     const cwImg = sprites.humanCarwash;
     const { baseY, drawW, drawH, leftX, topY } = getHumanCarwashBounds(cx, sprites);
 
-    // Grounded foundation apron connecting flush to pool curb + double-layer contact AO shadow so Car Wash never floats!
-    const apronLeft = Math.min(leftX - 8, 2746 - camX);
-    const apronW = (leftX + drawW + 10) - apronLeft;
+    // Grounded foundation apron clear of the pool curb + double-layer contact AO shadow
+    const apronLeft = leftX - 8;
+    const apronW = drawW + 16;
 
     // 1) Broad soft cast shadow extending onto the grass in front of the whole structure
     const castG = ctx.createLinearGradient(0, baseY - 2, 0, baseY + 28);
@@ -2884,7 +2884,7 @@
   }
 
   function drawHumanCarwashFront(ctx, camX, canvasW, sprites, t, washTimer = 0) {
-    const cx = 3078 - camX;
+    const cx = 3150 - camX;
     if (cx < -400 || cx > canvasW + 400) return;
     const isWashing = washTimer > 0;
     ctx.save();
@@ -3069,15 +3069,6 @@
 
     const drawPlanter = (wTop, wBot, hPot, metallic = true) => {
       const topY = botY - hPot;
-      // Soft floor reflection shadow under planter
-      const sg = g.createRadialGradient(cx, botY + 1, 6, cx, botY + 1, wBot * 0.8);
-      sg.addColorStop(0, "rgba(15, 58, 92, 0.30)");
-      sg.addColorStop(0.65, "rgba(14, 165, 233, 0.12)");
-      sg.addColorStop(1, "rgba(14, 165, 233, 0)");
-      g.fillStyle = sg;
-      g.beginPath();
-      g.ellipse(cx, botY + 1, wBot * 0.78, 9, 0, 0, Math.PI * 2);
-      g.fill();
 
       // Planter body (sleek brushed steel vs modern matte ceramic grey)
       const pg = g.createLinearGradient(cx - wTop / 2, 0, cx + wTop / 2, 0);
@@ -3889,25 +3880,6 @@
       { x: 1495, y: 456, k: "fern", sc: 0.64 },
     ];
     for (const pl of officePlants) {
-      const psx = pl.x - camX;
-      if (psx > -120 && psx < canvasW + 120) {
-        const spr = getAeroPlantSprite(pl.k);
-        const dw = spr.width * pl.sc;
-        const dh = spr.height * pl.sc;
-        ctx.save();
-        ctx.globalAlpha = 0.14;
-        ctx.translate(psx, pl.y + 4);
-        ctx.scale(1, -0.34);
-        ctx.drawImage(spr, -dw / 2, -dh + 12 * pl.sc, dw, dh);
-        ctx.restore();
-        const psh = ctx.createRadialGradient(psx, pl.y + 1, 4, psx, pl.y + 1, 34 * pl.sc);
-        psh.addColorStop(0, "rgba(12, 42, 68, 0.46)");
-        psh.addColorStop(1, "rgba(12, 42, 68, 0)");
-        ctx.fillStyle = psh;
-        ctx.beginPath();
-        ctx.ellipse(psx, pl.y + 1, 34 * pl.sc, 6.5 * pl.sc, 0, 0, Math.PI * 2);
-        ctx.fill();
-      }
       drawAeroPottedPlant(ctx, pl.x, camX, pl.y, pl.k, pl.sc, t);
     }
 
@@ -4505,26 +4477,149 @@
     }
   }
 
-  function drawHimGradBackdrop(ctx, camX, canvasW, canvasH, zone, sprites, t) {
-    // 1. Sky backdrop + Photo 2 grass drawn first, then blended alpha-feathered Photo 2 horizon over grass for zero seam!
-    const sky = ctx.createLinearGradient(0, 0, 0, 405);
-    sky.addColorStop(0, "#1d70b8");
-    sky.addColorStop(0.55, "#4fa6e8");
-    sky.addColorStop(1, "#cce8fa");
+  function drawZhkBezRazvodov(ctx, camX, canvasW, sprites, t) {
+    const cx = 2040 - camX;
+    const drawH = 700;
+    const zhkImg = sprites && sprites.zhkBezRazvodov;
+    const aspect =
+      zhkImg && zhkImg.complete && zhkImg.naturalWidth > 0
+        ? zhkImg.naturalWidth / zhkImg.naturalHeight
+        : 513 / 760;
+    const drawW = Math.round(drawH * aspect);
+    if (cx < -drawW - 140 || cx > canvasW + drawW + 140) return;
+
+    const baseY = 436;
+    const leftX = cx - drawW / 2;
+    const topY = baseY - drawH;
+    ctx.save();
+
+    // Soft cast shadow & glossy Frutiger Aero porcelain-aqua entrance plaza apron
+    const shG = ctx.createRadialGradient(cx, baseY + 6, drawW * 0.22, cx, baseY + 8, drawW * 0.62);
+    shG.addColorStop(0.0, "rgba(8, 30, 12, 0.56)");
+    shG.addColorStop(0.6, "rgba(10, 36, 16, 0.24)");
+    shG.addColorStop(1.0, "rgba(10, 36, 16, 0)");
+    ctx.fillStyle = shG;
+    ctx.beginPath();
+    ctx.ellipse(cx, baseY + 7, drawW * 0.60, 18, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    const plazaG = ctx.createLinearGradient(leftX - 24, baseY - 6, leftX + drawW + 24, baseY + 14);
+    plazaG.addColorStop(0.0, "#bae6fd");
+    plazaG.addColorStop(0.5, "#f0f9ff");
+    plazaG.addColorStop(1.0, "#7dd3fc");
+    ctx.fillStyle = plazaG;
+    ctx.beginPath();
+    ctx.roundRect(leftX - 22, baseY - 6, drawW + 44, 18, 6);
+    ctx.fill();
+    ctx.strokeStyle = "#38bdf8";
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+
+    // Real-scale 5-story Frutiger Aero residential building sprite
+    if (zhkImg && zhkImg.complete && zhkImg.naturalWidth > 0) {
+      ctx.drawImage(zhkImg, leftX, topY, drawW, drawH);
+    }
+
+    // Subtle living cyan neon glow pulsing gently on the "ЖК БЕЗ РАЗВОДОВ" signboard
+    const pulse = 0.20 + Math.sin(t * 2.4) * 0.06;
+    const signCx = leftX + drawW * 0.50;
+    const signCy = topY + drawH * 0.742;
+    const neonG = ctx.createRadialGradient(signCx, signCy, 8, signCx, signCy, drawW * 0.24);
+    neonG.addColorStop(0.0, `rgba(56, 189, 248, ${pulse})`);
+    neonG.addColorStop(0.6, `rgba(14, 165, 233, ${pulse * 0.4})`);
+    neonG.addColorStop(1.0, "rgba(14, 165, 233, 0)");
+    ctx.fillStyle = neonG;
+    ctx.beginPath();
+    ctx.ellipse(signCx, signCy, drawW * 0.23, 28, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Animated procedural volumetric smoke plume rising from the smokeless right chimney cap
+    const pipeX = leftX + drawW * 0.7362;
+    const pipeY = topY + drawH * 0.0053;
+    const puffCount = 22;
+    for (let i = 0; i < puffCount; i++) {
+      const prog = ((t * 0.19 + i / puffCount) % 1);
+      const ease = Math.pow(prog, 0.85);
+      const px = pipeX + ease * 102 + Math.sin(t * 1.35 + i * 1.7 + prog * 4.2) * (4 + ease * 14);
+      const py = pipeY - 3 - prog * 192;
+      const rad = 8 + ease * 34 + (i % 3) * 3;
+      const alpha = Math.min(1, prog * 6.5) * Math.pow(1 - prog, 1.35) * 0.78;
+      if (alpha <= 0.015) continue;
+
+      const sg = ctx.createRadialGradient(px - rad * 0.25, py - rad * 0.28, rad * 0.12, px, py, rad);
+      sg.addColorStop(0.0, `rgba(255, 255, 255, ${alpha})`);
+      sg.addColorStop(0.55, `rgba(241, 249, 255, ${alpha * 0.76})`);
+      sg.addColorStop(0.85, `rgba(186, 230, 253, ${alpha * 0.34})`);
+      sg.addColorStop(1.0, "rgba(186, 230, 253, 0)");
+      ctx.fillStyle = sg;
+      ctx.beginPath();
+      ctx.arc(px, py, rad, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Subtle sunlit chrome cap rim sparkle on chimney
+    const capPulse = 0.5 + 0.5 * Math.sin(t * 3.1);
+    ctx.fillStyle = `rgba(255, 255, 255, ${0.35 + capPulse * 0.3})`;
+    ctx.beginPath();
+    ctx.ellipse(pipeX, pipeY + 1, 8, 2.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  function drawHimGradBackdrop(ctx, camX, canvasW, canvasH, zone, sprites, t, camLookY = 0) {
+    // 1. Sky backdrop (extended high above canvas so looking up reveals ЖК roof & chimney smoke cleanly!)
+    const sky = ctx.createLinearGradient(0, -480, 0, 405);
+    sky.addColorStop(0.0, "#0459c8");
+    sky.addColorStop(0.45, "#0b7ef0");
+    sky.addColorStop(0.78, "#32aef9");
+    sky.addColorStop(1.0, "#b2e6ff");
     ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, canvasW, 405);
+    ctx.fillRect(0, -480, canvasW, 885);
+
+    // High-altitude sunlit clouds & iridescent soap bubbles visible when panning camera upward
+    if (camLookY > 2) {
+      ctx.save();
+      const cloudDefs = [
+        { x: 240, y: -290, s: 1.15 },
+        { x: 640, y: -350, s: 1.35 },
+        { x: 1060, y: -260, s: 1.10 },
+        { x: 1480, y: -330, s: 1.25 },
+        { x: 1920, y: -295, s: 1.20 },
+      ];
+      const parallax = camX * 0.22;
+      for (const cd of cloudDefs) {
+        const cx = ((cd.x - parallax + t * 5) % (canvasW + 420) + (canvasW + 420)) % (canvasW + 420) - 210;
+        const cg = ctx.createRadialGradient(cx, cd.y, 12, cx, cd.y, 130 * cd.s);
+        cg.addColorStop(0.0, "rgba(255, 255, 255, 0.86)");
+        cg.addColorStop(0.55, "rgba(240, 249, 255, 0.50)");
+        cg.addColorStop(1.0, "rgba(224, 242, 254, 0)");
+        ctx.fillStyle = cg;
+        ctx.beginPath();
+        ctx.ellipse(cx, cd.y, 130 * cd.s, 46 * cd.s, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx - 58 * cd.s, cd.y + 12 * cd.s, 72 * cd.s, 30 * cd.s, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx + 62 * cd.s, cd.y + 10 * cd.s, 78 * cd.s, 32 * cd.s, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      for (let b = 0; b < 5; b++) {
+        const bx = ((b * 310 + 180 - camX * 0.28 + Math.sin(t * 0.7 + b) * 18) % canvasW + canvasW) % canvasW;
+        const by = -95 - ((b * 73) % 210) + Math.cos(t * 1.1 + b) * 10;
+        drawIridescentBubble(ctx, bx, by, 14 + (b % 3) * 5, t, b + 11, 0.65);
+      }
+      ctx.restore();
+    }
 
     drawWholeMeadowGrass(ctx, camX, canvasW, canvasH, zone, sprites);
-    drawWrapTiledHorizon(ctx, sprites.himGradBg, camX * 0.42, canvasW, 364, 1.0);
+    drawWrapTiledHorizon(ctx, sprites.himGradBg, camX * 0.30, canvasW, 424, 1.0);
 
-    // 3. Realistic grounded Chim Grad loungers (with periodic relaxing Myts!) & liquid soap bottles above canal
+    // 3. Realistic grounded Chim Grad loungers & liquid soap bottles above canal
     const backDecs = [
       { type: "lounger", x: 340, y: 416, c: "lime", flip: false, idx: 0 },
       { type: "bottle", x: 520, y: 422, a: "#38bdf8", b: "#0284c7", h: 86 },
       { type: "lounger", x: 890, y: 418, c: "blue", flip: true, idx: 1 },
       { type: "bottle", x: 1210, y: 420, a: "#a3e635", b: "#4d7c0f", h: 92 },
       { type: "lounger", x: 1510, y: 416, c: "lime", flip: false, idx: 2 },
-      { type: "bottle", x: 1850, y: 424, a: "#bae6fd", b: "#0284c7", h: 88 },
+      { type: "bottle", x: 1680, y: 424, a: "#bae6fd", b: "#0284c7", h: 88 },
     ];
     for (const dec of backDecs) {
       const sx = dec.x - camX;
@@ -4532,6 +4627,9 @@
       if (dec.type === "lounger") drawAeroLounger(ctx, sx, dec.y, dec.c, dec.flip, sprites, t, dec.idx);
       else drawChemDispenserBottle(ctx, sx, dec.y, dec.a, dec.b, dec.h);
     }
+
+    // 3.5. Real-scale ЖК «Без Разводов» right beside the end of the lazy-river pool
+    drawZhkBezRazvodov(ctx, camX, canvasW, sprites, t);
 
     // 4. Winding white-rimmed Frutiger Aero lazy-river canal across the left-mid grass (world x: 170..1920)
     const startWx = Math.max(170, Math.floor((camX - 40) / 16) * 16);
@@ -4695,18 +4793,107 @@
     if (pR > pL) {
       const pw = pR - pL;
       ctx.save();
-      // Soft layered cast shadow on the meadow beneath & around the pool steel skirt (no harsh flat rectangle!)
-      const sideSh = ctx.createLinearGradient(0, 560, 0, 586);
-      sideSh.addColorStop(0.0, "rgba(8, 32, 10, 0.52)");
-      sideSh.addColorStop(0.42, "rgba(12, 42, 14, 0.24)");
+      // Soft cast shadow on meadow directly below the poolside ceramic tile deck (y = 605..624)
+      const deckBottomY = 606;
+      const sideSh = ctx.createLinearGradient(0, deckBottomY - 2, 0, deckBottomY + 20);
+      sideSh.addColorStop(0.0, "rgba(8, 32, 10, 0.48)");
+      sideSh.addColorStop(0.45, "rgba(12, 42, 14, 0.22)");
       sideSh.addColorStop(1.0, "rgba(12, 42, 14, 0)");
       ctx.fillStyle = sideSh;
       ctx.beginPath();
-      ctx.roundRect(pL - 12, 560, pw + 24, 26, 8);
+      ctx.roundRect(pL - 12, deckBottomY - 2, pw + 24, 22, 7);
       ctx.fill();
       ctx.fillStyle = "rgba(8, 28, 10, 0.24)";
-      ctx.fillRect(pL - 11, 441, 8, 123);
-      ctx.fillRect(pR + 3, 441, 8, 123);
+      ctx.fillRect(pL - 11, 441, 8, deckBottomY - 441);
+      ctx.fillRect(pR + 3, 441, 8, deckBottomY - 441);
+
+      // Flush pool-colored glossy ceramic tile promenade hugging bottom wall of pool (y = 564..606, zero gap!)
+      const tileDeckTop = 564;
+      const tileDeckH = 42;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(pL - 8, tileDeckTop, pw + 16, tileDeckH);
+      ctx.clip();
+
+      const tileW = 44;
+      const tileH = 20;
+      const startCol = Math.floor((camX + pL - 8) / tileW);
+      const endCol = Math.ceil((camX + pR + 8) / tileW);
+      for (let row = 0; row < 2; row++) {
+        const ty = tileDeckTop + row * tileH;
+        const stagger = row === 1 ? tileW * 0.5 : 0;
+        for (let col = startCol - 1; col <= endCol + 1; col++) {
+          const tx = col * tileW + stagger - camX;
+          const variant = Math.abs(col + row * 3) % 3;
+          const tg = ctx.createLinearGradient(tx, ty, tx + tileW, ty + tileH);
+          if (variant === 0) {
+            tg.addColorStop(0.0, "#7dd3fc");
+            tg.addColorStop(0.45, "#38bdf8");
+            tg.addColorStop(1.0, "#0284c7");
+          } else if (variant === 1) {
+            tg.addColorStop(0.0, "#bae6fd");
+            tg.addColorStop(0.5, "#60c5f7");
+            tg.addColorStop(1.0, "#0ea5e9");
+          } else {
+            tg.addColorStop(0.0, "#93d8fc");
+            tg.addColorStop(0.52, "#46b8f3");
+            tg.addColorStop(1.0, "#0369a1");
+          }
+          ctx.fillStyle = tg;
+          ctx.fillRect(tx, ty, tileW + 0.5, tileH + 0.5);
+
+          // Glossy wet-ceramic top bevel highlight & diagonal sun glare
+          ctx.fillStyle = "rgba(255, 255, 255, 0.28)";
+          ctx.fillRect(tx + 2, ty + 1, tileW - 4, 2.2);
+          ctx.fillStyle = "rgba(255, 255, 255, 0.12)";
+          ctx.beginPath();
+          ctx.moveTo(tx + 4, ty + tileH);
+          ctx.lineTo(tx + 16, ty);
+          ctx.lineTo(tx + 24, ty);
+          ctx.lineTo(tx + 12, ty + tileH);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+
+      // Crisp aqua-chrome grout lines
+      ctx.strokeStyle = "rgba(186, 230, 253, 0.62)";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(pL - 8, tileDeckTop + tileH);
+      ctx.lineTo(pR + 8, tileDeckTop + tileH);
+      ctx.stroke();
+      for (let row = 0; row < 2; row++) {
+        const ty = tileDeckTop + row * tileH;
+        const stagger = row === 1 ? tileW * 0.5 : 0;
+        for (let col = startCol - 1; col <= endCol + 1; col++) {
+          const tx = col * tileW + stagger - camX;
+          ctx.beginPath();
+          ctx.moveTo(tx, ty);
+          ctx.lineTo(tx, ty + tileH);
+          ctx.stroke();
+        }
+      }
+
+      // Subtle damp reflection sheen right where tile deck meets corrugated pool wall
+      const dampG = ctx.createLinearGradient(0, tileDeckTop, 0, tileDeckTop + 12);
+      dampG.addColorStop(0.0, "rgba(7, 89, 133, 0.44)");
+      dampG.addColorStop(0.4, "rgba(224, 242, 254, 0.24)");
+      dampG.addColorStop(1.0, "rgba(14, 165, 233, 0)");
+      ctx.fillStyle = dampG;
+      ctx.fillRect(pL - 8, tileDeckTop, pw + 16, 12);
+      ctx.restore();
+
+      // Beveled pool-blue chrome bullnose front curb framing the tile deck seamlessly
+      const curbG = ctx.createLinearGradient(0, tileDeckTop + 38, 0, deckBottomY);
+      curbG.addColorStop(0.0, "#e0f2fe");
+      curbG.addColorStop(0.45, "#7dd3fc");
+      curbG.addColorStop(1.0, "#0284c7");
+      ctx.fillStyle = curbG;
+      ctx.fillRect(pL - 8, tileDeckTop + 38, pw + 16, 5);
+      ctx.strokeStyle = "#0369a1";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(pL - 8, tileDeckTop, pw + 16, tileDeckH);
 
       // Corrugated steel outer skirt at front edge (reference 3 frame!)
       const skirtG = ctx.createLinearGradient(0, 545, 0, 566);
