@@ -527,12 +527,12 @@
   sprites.symGrape.src = "assets/sym_grape.png";
   sprites.sym777.src = "assets/sym_777.png";
   sprites.symFog.src = "assets/sym_fog.png";
-  sprites.mytRealBg.src = "assets/mytishchi_sky_blend.png?v=20261205d";
-  sprites.himGradBg.src = "assets/himgrad_sky_blend.png?v=20261205d";
-  sprites.mytRealGrass.src = "assets/mytishchi_real_grass.jpg?v=20261205d";
-  sprites.himGradGrass.src = "assets/himgrad_grass.jpg?v=20261205d";
-  sprites.zhkOtbelenny.src = "assets/zhk_otbelenny.png?v=20261205d";
-  sprites.mytPoolDeck.src = "assets/mytishchi_pool_deck.png?v=20261205d";
+  sprites.mytRealBg.src = "assets/mytishchi_sky_blend.png?v=20261205e";
+  sprites.himGradBg.src = "assets/himgrad_sky_blend.png?v=20261205e";
+  sprites.mytRealGrass.src = "assets/mytishchi_real_grass.jpg?v=20261205e";
+  sprites.himGradGrass.src = "assets/himgrad_grass.jpg?v=20261205e";
+  sprites.zhkOtbelenny.src = "assets/zhk_otbelenny.png?v=20261205e";
+  sprites.mytPoolDeck.src = "assets/mytishchi_pool_deck.png?v=20261205e";
   sprites.mytPoolWater.src = "assets/mytishchi_pool_water.jpg";
   sprites.mytHeadO.src = "assets/mytishchi_myt_head_o.png";
   sprites.mytHeadLaugh.src = "assets/mytishchi_myt_head_laugh.png";
@@ -2055,8 +2055,8 @@
         { zone: "mytishchi", x: 590, y: 585, collected: false },
         { zone: "mytishchi", x: 1840, y: 590, collected: false },
         { zone: "mytishchi", x: 3040, y: 595, collected: false },
-        { zone: "him_grad", x: 420, y: 604, collected: false },
-        { zone: "him_grad", x: 1440, y: 592, collected: false },
+        { zone: "him_grad", x: 420, y: 636, collected: false },
+        { zone: "him_grad", x: 1440, y: 634, collected: false },
         { zone: "him_grad", x: 3250, y: 596, collected: false },
       ],
     },
@@ -7103,9 +7103,9 @@
       }
     }
 
-    // Solid building footprint collider for ЖК «Отбеленный» in Chim Grad (prevents walking onto windows/facade!)
+    // Solid building footprint collider for wide 3-story ЖК «Отбеленный» in Chim Grad (prevents walking onto windows/facade!)
     if (zone.id === "him_grad") {
-      const zhkBox = { left: 1776, right: 2304, top: 300, bottom: 454 };
+      const zhkBox = { left: 1451, right: 2269, top: 300, bottom: 454 };
       if (x > zhkBox.left && x < zhkBox.right && y > zhkBox.top && y < zhkBox.bottom) {
         const dLeft = Math.abs(x - zhkBox.left);
         const dRight = Math.abs(zhkBox.right - x);
@@ -8935,9 +8935,9 @@
     if (state.zoneId === "him_grad" && state.pointerActive && !modalBlocked && coop.pointerY < 290) {
       const upRatio = Math.max(0, Math.min(1, (290 - coop.pointerY) / 245));
       const eased = upRatio * upRatio * (3 - 2 * upRatio);
-      const distZhk = Math.abs(p.x - 2040);
-      const zhkProx = distZhk <= 750 ? 1 : Math.max(0, 1 - (distZhk - 750) / 450);
-      const maxLook = 130 + zhkProx * 250;
+      const distZhk = Math.abs(p.x - 1860);
+      const zhkProx = distZhk <= 900 ? 1 : Math.max(0, 1 - (distZhk - 900) / 450);
+      const maxLook = 130 + zhkProx * 195;
       targetLookY = eased * maxLook;
     }
     state.camLookY += (targetLookY - state.camLookY) * Math.min(1, dt * 6.0);
@@ -14123,7 +14123,7 @@
       if (r.zone === "him_grad" && r.x >= 2365 && r.x <= 2585 && r.y < 558) {
         r.y = Math.min(562, r.y + 70 * dt);
       }
-      if (r.zone === "him_grad" && r.x >= 1770 && r.x <= 2310 && r.y < 456) {
+      if (r.zone === "him_grad" && r.x >= 1445 && r.x <= 2275 && r.y < 456) {
         r.y = Math.min(460, r.y + 70 * dt);
       }
 
@@ -14390,7 +14390,7 @@
             ctx.strokeStyle = "rgba(255, 255, 255, 0.52)";
             ctx.lineWidth = 1.6;
             ctx.beginPath();
-            ctx.ellipse(sx, pb.y + 4, pb.r * 0.9, 8, 0, 0, Math.PI * 2);
+            ctx.ellipse(sx, baseCanalY + 4, pb.r * 0.9, 8, 0, 0, Math.PI * 2);
             ctx.stroke();
 
             const headImg = pb.seed % 2 === 0 ? sprites.mytHeadO : sprites.mytHeadLaugh;

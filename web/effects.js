@@ -1484,7 +1484,7 @@
   }
 
   function getHimGradCanalY(wx) {
-    return 486 + Math.sin(wx * 0.0046) * 32 + Math.cos(wx * 0.0020) * 12;
+    return 542 + Math.sin(wx * 0.0046) * 22 + Math.cos(wx * 0.0020) * 10;
   }
 
   function drawWholeMeadowGrass(ctx, camX, canvasW, canvasH, zone, sprites) {
@@ -4478,13 +4478,13 @@
   }
 
   function drawZhkBezRazvodov(ctx, camX, canvasW, sprites, t) {
-    const cx = 2040 - camX;
-    const drawH = 710;
+    const cx = 1860 - camX;
+    const drawH = 590;
     const zhkImg = sprites && sprites.zhkOtbelenny;
     const aspect =
       zhkImg && zhkImg.complete && zhkImg.naturalWidth > 0
         ? zhkImg.naturalWidth / zhkImg.naturalHeight
-        : 547 / 760;
+        : 843 / 620;
     const drawW = Math.round(drawH * aspect);
     if (cx < -drawW - 140 || cx > canvasW + drawW + 140) return;
 
@@ -4494,13 +4494,13 @@
     ctx.save();
 
     // Soft cast shadow & glossy Frutiger Aero porcelain-aqua entrance plaza apron
-    const shG = ctx.createRadialGradient(cx, baseY + 6, drawW * 0.22, cx, baseY + 8, drawW * 0.62);
+    const shG = ctx.createRadialGradient(cx, baseY + 6, drawW * 0.22, cx, baseY + 8, drawW * 0.56);
     shG.addColorStop(0.0, "rgba(8, 30, 12, 0.56)");
     shG.addColorStop(0.6, "rgba(10, 36, 16, 0.24)");
     shG.addColorStop(1.0, "rgba(10, 36, 16, 0)");
     ctx.fillStyle = shG;
     ctx.beginPath();
-    ctx.ellipse(cx, baseY + 7, drawW * 0.60, 18, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx, baseY + 7, drawW * 0.54, 18, 0, 0, Math.PI * 2);
     ctx.fill();
 
     const plazaG = ctx.createLinearGradient(leftX - 24, baseY - 6, leftX + drawW + 24, baseY + 14);
@@ -4515,27 +4515,17 @@
     ctx.lineWidth = 1.6;
     ctx.stroke();
 
-    // Real-scale bleach-jug Frutiger Aero residential complex «ЖК «Отбеленный»»
+    // Wide 3-story bleach-jug Frutiger Aero residential complex «ЖК «Отбеленный»»
     if (zhkImg && zhkImg.complete && zhkImg.naturalWidth > 0) {
       ctx.drawImage(zhkImg, leftX, topY, drawW, drawH);
     }
 
-    // Subtle living cyan neon glow pulsing gently along the curved «ЖК «Отбеленный»» signboard
-    const pulse = 0.18 + Math.sin(t * 2.4) * 0.06;
-    const signCx = leftX + drawW * 0.50;
-    const signCy = topY + drawH * 0.32;
-    const neonG = ctx.createRadialGradient(signCx, signCy, 10, signCx, signCy, drawW * 0.28);
-    neonG.addColorStop(0.0, `rgba(56, 189, 248, ${pulse})`);
-    neonG.addColorStop(0.6, `rgba(14, 165, 233, ${pulse * 0.4})`);
-    neonG.addColorStop(1.0, "rgba(14, 165, 233, 0)");
-    ctx.fillStyle = neonG;
-    ctx.beginPath();
-    ctx.ellipse(signCx, signCy, drawW * 0.28, 34, 0, 0, Math.PI * 2);
-    ctx.fill();
+    // Crisp native Frutiger Aero glass signboard matching Душевой Лифт style across clean chest shoulder
+    drawGlassSign(ctx, cx, topY + drawH * 0.290, "🧴 ЖК «ОТБЕЛЕННЫЙ»", "Хим Град • Кристальная чистота 99.9%", "#0ea5e9");
 
     // Animated procedural volumetric smoke plume rising from the smokeless far-right chrome chimney cap
-    const pipeX = leftX + drawW * 0.9775;
-    const pipeY = topY + drawH * 0.0382;
+    const pipeX = leftX + drawW * 0.9435;
+    const pipeY = topY + drawH * 0.0468;
     const puffCount = 22;
     for (let i = 0; i < puffCount; i++) {
       const prog = ((t * 0.19 + i / puffCount) % 1);
@@ -4612,14 +4602,12 @@
     drawWholeMeadowGrass(ctx, camX, canvasW, canvasH, zone, sprites);
     drawWrapTiledHorizon(ctx, sprites.himGradBg, camX * 0.30, canvasW, 424, 1.0);
 
-    // 3. Realistic grounded Chim Grad loungers & liquid soap bottles above canal
+    // 3. Realistic grounded Chim Grad loungers & liquid soap bottles cleanly left of ЖК «Отбеленный»
     const backDecs = [
       { type: "lounger", x: 340, y: 416, c: "lime", flip: false, idx: 0 },
       { type: "bottle", x: 520, y: 422, a: "#38bdf8", b: "#0284c7", h: 86 },
       { type: "lounger", x: 890, y: 418, c: "blue", flip: true, idx: 1 },
       { type: "bottle", x: 1210, y: 420, a: "#a3e635", b: "#4d7c0f", h: 92 },
-      { type: "lounger", x: 1510, y: 416, c: "lime", flip: false, idx: 2 },
-      { type: "bottle", x: 1680, y: 424, a: "#bae6fd", b: "#0284c7", h: 88 },
     ];
     for (const dec of backDecs) {
       const sx = dec.x - camX;
@@ -4628,7 +4616,7 @@
       else drawChemDispenserBottle(ctx, sx, dec.y, dec.a, dec.b, dec.h);
     }
 
-    // 3.5. Real-scale ЖК «Без Разводов» right beside the end of the lazy-river pool
+    // 3.5. Wide 3-story bleach-jug «ЖК «Отбеленный»» cleanly behind the lowered lazy-river canal
     drawZhkBezRazvodov(ctx, camX, canvasW, sprites, t);
 
     // 4. Winding white-rimmed Frutiger Aero lazy-river canal across the left-mid grass (world x: 170..1920)
@@ -4682,11 +4670,11 @@
         const wxBase = camX - drift;
         const startTile = Math.floor(wxBase / tileW) * tileW;
         for (let wx = startTile; wx < wxBase + canvasW + tileW; wx += tileW) {
-          ctx.drawImage(waterImg, wx - wxBase, 395, tileW + 2, tileH);
+          ctx.drawImage(waterImg, wx - wxBase, 452, tileW + 2, 185);
         }
       } else {
         ctx.fillStyle = "#38bdf8";
-        ctx.fillRect(0, 400, canvasW, 170);
+        ctx.fillRect(0, 452, canvasW, 185);
       }
 
       ctx.strokeStyle = "rgba(3, 105, 161, 0.25)";
@@ -4697,17 +4685,14 @@
       ctx.restore();
     }
 
-    // 5. Blue glass capsule tables & foreground loungers cleanly below canal (y ~ 605..640)
+    // 5. Blue glass capsule tables cleanly below lowered canal (interfering foreground loungers removed!)
     for (const fg of [
-      { type: "table", x: 420, y: 618 },
-      { type: "lounger", x: 740, y: 635, c: "lime", flip: false, idx: 3 },
-      { type: "table", x: 1440, y: 605 },
-      { type: "lounger", x: 1820, y: 638, c: "blue", flip: true, idx: 4 },
+      { type: "table", x: 420, y: 650 },
+      { type: "table", x: 1440, y: 648 },
     ]) {
       const sx = fg.x - camX;
       if (sx < -120 || sx > canvasW + 120) continue;
-      if (fg.type === "table") drawGlassCapsuleTable(ctx, sx, fg.y);
-      else drawAeroLounger(ctx, sx, fg.y, fg.c, fg.flip, sprites, t, fg.idx);
+      drawGlassCapsuleTable(ctx, sx, fg.y);
     }
 
     // 6. Frutiger Aero Laundry Base ("Прачечная Мойдодыра") tiled terrace extended left to x=2370 for Shower Lift + MoyDodyr!
