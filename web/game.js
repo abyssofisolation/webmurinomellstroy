@@ -590,9 +590,9 @@
   sprites.kppGigaMyt.src = "assets/kpp_giga_myt.png?v=20261205i";
   sprites.gigaKppWorld.src = "assets/giga_kpp_world.png?v=20261205i";
   sprites.mytBorderBg.src = "assets/mytishchi_border_bg.jpg?v=20261205i";
-  sprites.tramDepotBg.src = "assets/tram_depot_bg.jpg?v=20261205i";
-  sprites.tramExterior.src = "assets/tram_exterior.png?v=20261205i";
-  sprites.tramInteriorBg.src = "assets/tram_interior_bg.jpg?v=20261205i";
+  sprites.tramDepotBg.src = "assets/tram_depot_bg.jpg?v=20261206a";
+  sprites.tramExterior.src = "assets/tram_exterior.png?v=20261206a";
+  sprites.tramInteriorBg.src = "assets/tram_interior_bg.jpg?v=20261206a";
   sprites.projSeedShell.src = "assets/proj_seed_shell.png";
   sprites.projStone.src = "assets/proj_stone.png";
   for (let i = 1; i <= 5; i++) {
@@ -1881,7 +1881,7 @@
       guys: [],
       doors: [
         { x: 225, y: 628, label: "ГИГА МЫТЯ • ДЕПО", action: "talk_giga_depot" },
-        { x: 648, y: 594, label: "ВОЙТИ В ТРАМВАЙ", targetZone: "tram_interior", spawnX: 581, spawnY: 372, doorSound: "metal" },
+        { x: 648, y: 586, label: "ВОЙТИ В ТРАМВАЙ", targetZone: "tram_interior", spawnX: 592, spawnY: 362, doorSound: "metal" },
       ],
       exits: [
         {
@@ -1906,7 +1906,7 @@
       guys: [],
       exits: [],
       doors: [
-        { x: 581, y: 386, label: "ВЫЙТИ В ДЕПО", targetZone: "tram_depot", spawnX: 648, spawnY: 612, doorSound: "metal" },
+        { x: 592, y: 386, label: "ВЫЙТИ В ДЕПО", targetZone: "tram_depot", spawnX: 648, spawnY: 612, doorSound: "metal" },
       ],
     },
   };
@@ -7193,7 +7193,7 @@
         : zone.interior === "cloud_office"
         ? 456
         : zone.interior === "tram_interior"
-        ? 352
+        ? 330
         : zone.exteriorType === "mytishchi_aero"
         ? 462
         : zone.exteriorType === "mytishchi_border"
@@ -7203,9 +7203,9 @@
         : zone.exteriorType === "him_grad" || zone.exteriorType === "granitsa"
         ? 395
         : 365;
-    const maxY = zone.interior === "wb_pvz" ? 695 : zone.interior === "tram_interior" ? 388 : 682;
+    const maxY = zone.interior === "wb_pvz" ? 695 : zone.interior === "tram_interior" ? 392 : 682;
     if (zone.interior === "tram_interior") {
-      x = Math.max(205, Math.min(965, x));
+      x = Math.max(185, Math.min(1005, x));
     }
     let y = Math.max(minY, Math.min(maxY, py));
 
@@ -11317,7 +11317,7 @@
     ctx.save();
     if (state.zoneId === "tram_interior") {
       ctx.translate(sx, sy);
-      ctx.scale(0.68, 0.68);
+      ctx.scale(0.72, 0.72);
       ctx.translate(-sx, -sy);
     }
     if (inShowerLift) {

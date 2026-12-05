@@ -5662,11 +5662,11 @@
 
   function drawOverheadPowerLines(ctx, camX, zoneWidth, t, pantographX, contactY) {
     ctx.save();
-    const wireY = contactY; // 238 (touches collector shoe)
-    const messengerY = wireY - 52; // 186
+    const wireY = contactY; // 228 (touches collector shoe)
+    const messengerY = wireY - 52; // 176
 
-    // Steel ceiling drop hangers from dark-red roof trusses + glossy brown ceramic insulators
-    const spanXs = [150, 410, 643, 880, 1140, 1410];
+    // Steel ceiling drop hangers from Murino hangar steel trusses + ceramic insulators
+    const spanXs = [150, 385, 643, 895, 1170, 1380];
     for (const wx of spanXs) {
       const sx = wx - camX;
       // Vertical steel dropper rod down from depot trusses
@@ -5779,7 +5779,7 @@
     if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
       ctx.drawImage(bgImg, -camX, 0, zone.width, canvasH);
     } else {
-      ctx.fillStyle = "#2b2d29";
+      ctx.fillStyle = "#192026";
       ctx.fillRect(0, 0, canvasW, canvasH);
     }
 
@@ -5793,27 +5793,50 @@
       installed.battery
     );
 
-    // Depot tram placement (exact rail Y = 594)
+    // Subtle Murino ambient caged-lamp warm flicker halos & wet puddle sheen
+    ctx.save();
+    const lampSpots = [58, 380, 718, 1044];
+    for (let li = 0; li < lampSpots.length; li++) {
+      const lx = lampSpots[li] - camX;
+      if (lx < -160 || lx > canvasW + 160) continue;
+      const pulse = 0.85 + 0.15 * Math.sin(t * 5.2 + li * 2.1);
+      const lg = ctx.createRadialGradient(lx, 326, 6, lx, 326, 128);
+      lg.addColorStop(0, `rgba(251, 191, 36, ${0.22 * pulse})`);
+      lg.addColorStop(0.5, `rgba(217, 119, 6, ${0.08 * pulse})`);
+      lg.addColorStop(1, "rgba(217, 119, 6, 0)");
+      ctx.fillStyle = lg;
+      ctx.beginPath();
+      ctx.arc(lx, 326, 128, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Depot tram placement matching Murino steel rail bed (exact rail Y = 584)
     const tramW = 1040;
     const tramH = 267;
     const tramLeft = 175 - camX;
-    const tramBottom = 594;
-    const tramTop = tramBottom - tramH; // 327
+    const tramBottom = 584;
+    const tramTop = tramBottom - tramH; // 317
     const pantographX = 643;
-    const roofContactY = 335;
-    const catenaryY = 238;
+    const roofContactY = 325;
+    const catenaryY = 228;
 
     // 1. Draw Overhead Catenary Power Lines ONLY once Pantograph is installed!
     if (installed.pantograph) {
       drawOverheadPowerLines(ctx, camX, zone.width, t, pantographX, catenaryY);
     }
 
-    // 2. Ground cast shadow under vintage dolphin tram
+    // 2. Ground cast shadow & damp Murino concrete puddle reflection under dolphin tram
     ctx.save();
-    ctx.fillStyle = "rgba(12, 16, 12, 0.56)";
+    ctx.fillStyle = "rgba(8, 12, 16, 0.68)";
     ctx.beginPath();
-    ctx.ellipse(tramLeft + tramW * 0.5, tramBottom + 2, tramW * 0.49, 13, 0, 0, Math.PI * 2);
+    ctx.ellipse(tramLeft + tramW * 0.5, tramBottom + 3, tramW * 0.49, 14, 0, 0, Math.PI * 2);
     ctx.fill();
+    const reflG = ctx.createLinearGradient(0, tramBottom + 4, 0, tramBottom + 42);
+    reflG.addColorStop(0, "rgba(24, 96, 118, 0.18)");
+    reflG.addColorStop(1, "rgba(24, 96, 118, 0)");
+    ctx.fillStyle = reflG;
+    ctx.fillRect(tramLeft + 24, tramBottom + 4, tramW - 48, 38);
 
     // 3. Wheelless tram rests firmly on industrial workshop jack stands (front & rear chassis cradles)
     drawJackStand(ctx, tramLeft + 152, tramBottom - 38, tramBottom + 4);
@@ -5844,6 +5867,13 @@
     if (tramImg && tramImg.complete && tramImg.naturalWidth > 0) {
       const drawBodyH = Math.round(tramW * (tramImg.naturalHeight / tramImg.naturalWidth));
       ctx.drawImage(tramImg, tramLeft, tramTop, tramW, drawBodyH);
+      // Soft Murino overcast vignette glaze so bright paintwork feels integrated in dusk hangar
+      const duskTint = ctx.createLinearGradient(0, tramTop, 0, tramBottom);
+      duskTint.addColorStop(0, "rgba(15, 25, 36, 0.14)");
+      duskTint.addColorStop(0.55, "rgba(15, 25, 36, 0.04)");
+      duskTint.addColorStop(1, "rgba(8, 12, 18, 0.24)");
+      ctx.fillStyle = duskTint;
+      ctx.fillRect(tramLeft + 8, tramTop + 6, tramW - 16, drawBodyH - 6);
     }
 
     // 5b. Solid tempered glass replacement over broken window panes when parts get installed!
@@ -5858,8 +5888,8 @@
         wg.addColorStop(0, "rgba(254, 240, 138, 0.96)");
         wg.addColorStop(1, "rgba(234, 179, 8, 0.92)");
       } else {
-        wg.addColorStop(0, "rgba(126, 160, 175, 0.97)");
-        wg.addColorStop(1, "rgba(86, 114, 128, 0.97)");
+        wg.addColorStop(0, "rgba(116, 150, 166, 0.97)");
+        wg.addColorStop(1, "rgba(76, 102, 118, 0.97)");
       }
       ctx.fillStyle = wg;
       ctx.beginPath();
@@ -5895,7 +5925,7 @@
     if (installed.motor && sprites && sprites.questTractionMotor && sprites.questTractionMotor.complete) {
       const mImg = sprites.questTractionMotor;
       const mx = 867 - camX;
-      const my = 556;
+      const my = 546;
       const mh = 46;
       const srcH = Math.round(mImg.naturalHeight * 0.92);
       const mw = Math.round((mImg.naturalWidth / srcH) * mh);
@@ -5907,7 +5937,7 @@
       ctx.drawImage(mImg, 0, 0, mImg.naturalWidth, srcH, mx - mw / 2, my - mh / 2, mw, mh);
     }
 
-    // 7. Physically mount Pantograph on roof connecting cleanly from y=335 up to catenaryY=238
+    // 7. Physically mount Pantograph on roof connecting cleanly from y=325 up to catenaryY=228
     if (installed.pantograph && sprites && sprites.questPantograph && sprites.questPantograph.complete) {
       const pImg = sprites.questPantograph;
       const px = pantographX - camX;
@@ -5934,7 +5964,7 @@
       const hx = tramLeft + tramW * 0.992;
       const hy = tramTop + tramH * 0.655;
       const beam = ctx.createLinearGradient(hx, hy, hx + 270, hy + 40);
-      beam.addColorStop(0, allDone ? "rgba(254, 240, 138, 0.72)" : "rgba(254, 240, 138, 0.48)");
+      beam.addColorStop(0, allDone ? "rgba(254, 240, 138, 0.78)" : "rgba(254, 240, 138, 0.54)");
       beam.addColorStop(1, "rgba(254, 240, 138, 0)");
       ctx.fillStyle = beam;
       ctx.beginPath();
@@ -5956,7 +5986,7 @@
     drawGlassSign(
       ctx,
       doorX,
-      498,
+      488,
       allDone ? "🚋 ТРАМВАЙ ГОТОВ (E)" : "🚋 ВОЙТИ В ТРАМВАЙ (E)",
       "",
       allDone ? "#10b981" : "#38bdf8",
@@ -5989,89 +6019,112 @@
     if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
       ctx.drawImage(bgImg, -camX, 0, zone.width, canvasH);
     } else {
-      ctx.fillStyle = "#32372f";
+      ctx.fillStyle = "#192026";
       ctx.fillRect(0, 0, canvasW, canvasH);
     }
 
     const installed = opts.installed || {};
     ctx.save();
 
-    // Warm interior cabin glow once Battery is installed
+    // Warm salon ceiling lamps glow along the entire central walkway once Battery is installed
     if (installed.battery) {
-      const g = ctx.createRadialGradient(640 - camX, 345, 40, 640 - camX, 345, 520);
-      g.addColorStop(0, "rgba(253, 224, 71, 0.20)");
-      g.addColorStop(1, "rgba(253, 224, 71, 0)");
-      ctx.fillStyle = g;
-      ctx.fillRect(80 - camX, 180, 1100, 380);
+      for (const lx of [340, 620, 885, 1105]) {
+        const g = ctx.createRadialGradient(lx - camX, 310, 24, lx - camX, 310, 240);
+        g.addColorStop(0, "rgba(253, 224, 71, 0.16)");
+        g.addColorStop(1, "rgba(253, 224, 71, 0)");
+        ctx.fillStyle = g;
+        ctx.fillRect(lx - camX - 240, 140, 480, 320);
+      }
     }
 
     // Restore cracked upper-middle window pane in cutaway interior when fuse or battery is installed
     if (installed.fuse || installed.battery) {
-      const igx = 659 - camX;
-      const igy = 195;
-      const igw = 102;
-      const igh = 42;
-      ctx.fillStyle = installed.battery ? "rgba(253, 224, 71, 0.88)" : "rgba(126, 160, 175, 0.94)";
+      const igx = 660 - camX;
+      const igy = 128;
+      const igw = 104;
+      const igh = 68;
+      ctx.fillStyle = installed.battery ? "rgba(253, 224, 71, 0.85)" : "rgba(116, 150, 166, 0.94)";
       ctx.beginPath();
       ctx.roundRect(igx, igy, igw, igh, 4);
       ctx.fill();
       ctx.strokeStyle = "#1e293b";
-      ctx.lineWidth = 1.6;
+      ctx.lineWidth = 1.8;
       ctx.stroke();
       ctx.beginPath();
+      ctx.moveTo(igx + 2, igy + 23);
+      ctx.lineTo(igx + igw - 2, igy + 23);
       ctx.moveTo(igx + igw * 0.5, igy);
-      ctx.lineTo(igx + igw * 0.5, igy + igh);
+      ctx.lineTo(igx + igw * 0.5, igy + 23);
       ctx.stroke();
     }
 
-    // Physically mount each installed interior part sprite right onto its tram bay!
-    if (installed.sandbox && sprites && sprites.questSandbox && sprites.questSandbox.complete) {
-      const sImg = sprites.questSandbox;
-      const sh = 64;
-      const sw = Math.round((sImg.naturalWidth / sImg.naturalHeight) * sh);
-      ctx.drawImage(sImg, 411 - camX - sw / 2, 289 - sh / 2, sw, sh);
+    // Physically mount each installed interior part sprite right onto its dedicated engineering bay!
+    if (installed.battery && sprites && sprites.questTramBattery && sprites.questTramBattery.complete) {
+      const bx = 776 - camX;
+      const by = 369;
+      ctx.fillStyle = "rgba(15, 23, 42, 0.82)";
+      ctx.beginPath();
+      ctx.roundRect(bx - 52, by - 31, 104, 62, 6);
+      ctx.fill();
+      ctx.strokeStyle = "#475569";
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+      const bImg = sprites.questTramBattery;
+      const bh = 54;
+      const bw = Math.round((bImg.naturalWidth / bImg.naturalHeight) * bh);
+      ctx.drawImage(bImg, bx - bw / 2, by - bh / 2, bw, bh);
     }
 
-    if (installed.battery && sprites && sprites.questTramBattery && sprites.questTramBattery.complete) {
-      const bImg = sprites.questTramBattery;
-      const bh = 68;
-      const bw = Math.round((bImg.naturalWidth / bImg.naturalHeight) * bh);
-      ctx.drawImage(bImg, 886 - camX - bw / 2, 442 - bh / 2, bw, bh);
+    if (installed.sandbox && sprites && sprites.questSandbox && sprites.questSandbox.complete) {
+      const sx = 907 - camX;
+      const sy = 420;
+      ctx.fillStyle = "rgba(12, 16, 20, 0.72)";
+      ctx.beginPath();
+      ctx.roundRect(sx - 44, sy - 25, 88, 50, 6);
+      ctx.fill();
+      const sImg = sprites.questSandbox;
+      const sh = 50;
+      const sw = Math.round((sImg.naturalWidth / sImg.naturalHeight) * sh);
+      ctx.drawImage(sImg, sx - sw / 2, sy - sh / 2, sw, sh);
     }
 
     if (installed.fuse && sprites && sprites.questFuseRelay && sprites.questFuseRelay.complete) {
+      const fx = 1063 - camX;
+      const fy = 166;
       const fImg = sprites.questFuseRelay;
-      const fh = 76;
+      const fh = 62;
       const fw = Math.round((fImg.naturalWidth / fImg.naturalHeight) * fh);
-      ctx.drawImage(fImg, 983 - camX - fw / 2, 272 - fh / 2, fw, fh);
+      ctx.drawImage(fImg, fx - fw / 2, fy - fh / 2, fw, fh);
       if (installed.battery) {
         ctx.fillStyle = "#22c55e";
         ctx.beginPath();
-        ctx.arc(983 - camX + 12, 272 - 14, 4, 0, Math.PI * 2);
+        ctx.arc(fx + 10, fy - 12, 4, 0, Math.PI * 2);
         ctx.fill();
       }
     }
 
     if (installed.controller && sprites && sprites.questControllerHandle && sprites.questControllerHandle.complete) {
+      const cx = 1126 - camX;
+      const cy = 315;
       const cImg = sprites.questControllerHandle;
-      const ch = 66;
+      const ch = 58;
       const cw = Math.round((cImg.naturalWidth / cImg.naturalHeight) * ch);
-      ctx.drawImage(cImg, 1107 - camX - cw / 2, 330 - ch / 2, cw, ch);
+      ctx.drawImage(cImg, cx - cw / 2, cy - ch / 2, cw, ch);
     }
 
-    // Subtle dashboard indicator glow once Battery + Controller/Fuse are ready
+    // Subtle dashboard indicator glow once Battery + Fuse are ready
     if (installed.battery && installed.fuse) {
       ctx.fillStyle = "rgba(56, 189, 248, 0.45)";
       ctx.beginPath();
-      ctx.arc(1148 - camX, 308, 18, 0, Math.PI * 2);
+      ctx.arc(1158 - camX, 278, 16, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // Minimal Exit Door plaque at middle staircase (clear of bottom quick-hotbar!)
+    // Minimal Exit Door plaque at middle staircase (clear of bottom quick-hotbar and slots!)
     drawGlassSign(
       ctx,
-      581 - camX,
-      526,
+      592 - camX,
+      514,
       "🚪 ВЫЙТИ В ДЕПО (E)",
       "",
       "#38bdf8",
