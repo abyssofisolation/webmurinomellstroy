@@ -5318,6 +5318,638 @@
     drawFoamStation(ctx, camX, canvasW, sprites, t, foamBurst);
   }
 
+  // ===== FINAL MYTISHCHI BORDER (КПП ГИГА МЫТИ) & TRAM DEPOT RENDERERS =====
+  function drawTramSlotWindow(ctx, sx, sy, w, h, label, owned, hovered, t) {
+    const pulse = 0.5 + 0.5 * Math.sin(t * 4.5);
+    ctx.save();
+
+    // Target cutout window box
+    ctx.fillStyle = hovered
+      ? "rgba(250, 204, 21, 0.24)"
+      : owned
+      ? `rgba(16, 185, 129, ${0.14 + pulse * 0.12})`
+      : "rgba(15, 23, 42, 0.36)";
+    ctx.beginPath();
+    ctx.roundRect(sx - w / 2, sy - h / 2, w, h, 10);
+    ctx.fill();
+
+    ctx.setLineDash([7, 5]);
+    ctx.lineDashOffset = -t * 16;
+    ctx.strokeStyle = hovered
+      ? "#fde047"
+      : owned
+      ? "#34d399"
+      : "#f59e0b";
+    ctx.lineWidth = hovered ? 3 : 2.2;
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Minimal floating pill with ONLY "!" icon + part name (no extra text!)
+    ctx.font = "900 12px Tahoma, Arial, sans-serif";
+    const textW = ctx.measureText(label).width;
+    const badgeR = 10;
+    const pillW = Math.ceil(textW + badgeR * 2 + 24);
+    const pillH = 26;
+    const pillX = sx;
+    const pillY = Math.max(18, sy - h / 2 - 18);
+
+    ctx.fillStyle = "rgba(9, 14, 24, 0.90)";
+    ctx.beginPath();
+    ctx.roundRect(pillX - pillW / 2, pillY - pillH / 2, pillW, pillH, 13);
+    ctx.fill();
+    ctx.strokeStyle = hovered ? "#fde047" : owned ? "#34d399" : "#f59e0b";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Exclamation circle "!"
+    const icoX = pillX - pillW / 2 + 14;
+    ctx.fillStyle = owned ? "#22c55e" : "#f59e0b";
+    ctx.beginPath();
+    ctx.arc(icoX, pillY, badgeR - 1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#090e18";
+    ctx.font = "900 13px Tahoma, Arial, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("!", icoX, pillY + 0.5);
+
+    // Part name strictly next to "!"
+    ctx.fillStyle = hovered ? "#fef08a" : owned ? "#a7f3d0" : "#fde68a";
+    ctx.font = "900 12px Tahoma, Arial, sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText(label, icoX + 14, pillY + 0.5);
+    ctx.restore();
+  }
+
+  function drawMytishchiBorderBackdrop(ctx, camX, canvasW, canvasH, zone, sprites, t, opts = {}) {
+    const bgImg = sprites && sprites.mytBorderBg;
+    if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
+      ctx.drawImage(bgImg, -camX, 0, zone.width, canvasH);
+    } else {
+      ctx.fillStyle = "#38bdf8";
+      ctx.fillRect(0, 0, canvasW, 380);
+      ctx.fillStyle = "#786246";
+      ctx.fillRect(0, 380, canvasW, canvasH - 380);
+    }
+
+    // Subtle rising smog wisps above the distant factory stacks on the right side
+    for (let s = 0; s < 4; s++) {
+      const stackX = (s % 2 === 0 ? 1212 : 1368) - camX;
+      if (stackX < -120 || stackX > canvasW + 120) continue;
+      const phase = (t * 0.28 + s * 0.25) % 1;
+      const sx = stackX + phase * 65;
+      const sy = 248 - phase * 110;
+      const r = 18 + phase * 30;
+      const g = ctx.createRadialGradient(sx, sy, 4, sx, sy, r);
+      g.addColorStop(0, `rgba(71, 66, 58, ${0.26 * (1 - phase)})`);
+      g.addColorStop(1, "rgba(71, 66, 58, 0)");
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(sx, sy, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Grounded Frutiger Aero KPP Booth of Giga Myt at x = 530, baseY = 552
+    const kppX = 530 - camX;
+    const kppBaseY = 552;
+    const kppH = 315;
+    const kppImg = sprites && sprites.kppGigaMyt;
+    const kppAspect =
+      kppImg && kppImg.complete && kppImg.naturalWidth > 0
+        ? kppImg.naturalWidth / kppImg.naturalHeight
+        : 760 / 670;
+    const kppW = Math.round(kppH * kppAspect);
+
+    if (kppX > -kppW && kppX < canvasW + kppW) {
+      ctx.save();
+      const sh = ctx.createRadialGradient(kppX, kppBaseY + 2, kppW * 0.16, kppX, kppBaseY + 2, kppW * 0.52);
+      sh.addColorStop(0, "rgba(18, 28, 16, 0.56)");
+      sh.addColorStop(0.7, "rgba(18, 28, 16, 0.22)");
+      sh.addColorStop(1, "rgba(18, 28, 16, 0)");
+      ctx.fillStyle = sh;
+      ctx.beginPath();
+      ctx.ellipse(kppX, kppBaseY + 2, kppW * 0.50, 19, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (kppImg && kppImg.complete && kppImg.naturalWidth > 0) {
+        ctx.drawImage(kppImg, Math.round(kppX - kppW / 2), Math.round(kppBaseY - kppH), kppW, kppH);
+      }
+      drawGlassSign(
+        ctx,
+        kppX + 6,
+        kppBaseY - kppH - 56,
+        "🚧 КПП ГИГА МЫТИ",
+        opts.borderDone ? "Проезд в депо открыт →" : "Финальная граница Мытищ • Охрана",
+        opts.borderDone ? "#10b981" : "#0284c7",
+        1.10
+      );
+      ctx.restore();
+    }
+
+    // Animated red-and-white striped boom barrier pedestal & arm at x = 965, y = 552
+    const barX = 965 - camX;
+    const barBaseY = 552;
+    const barOpen = Math.max(0, Math.min(1, Number(opts.barrierOpen) || 0));
+    if (barX > -280 && barX < canvasW + 280) {
+      ctx.save();
+      // Cast shadow under pedestal & arm
+      ctx.fillStyle = "rgba(15, 20, 14, 0.42)";
+      ctx.beginPath();
+      ctx.ellipse(barX, barBaseY + 4, 44, 11, 0, 0, Math.PI * 2);
+      ctx.fill();
+      if (barOpen < 0.7) {
+        ctx.fillStyle = `rgba(15, 20, 14, ${0.28 * (1 - barOpen)})`;
+        ctx.fillRect(barX, barBaseY - 2, 238 * (1 - barOpen * 0.6), 9);
+      }
+
+      // Striped boom arm rotating smoothly around pivot (barX, barBaseY - 78)
+      ctx.save();
+      ctx.translate(barX, barBaseY - 78);
+      ctx.rotate(-barOpen * 1.32);
+      const armLen = 236;
+      ctx.fillStyle = "#f8fafc";
+      ctx.beginPath();
+      ctx.roundRect(-12, -8, armLen, 16, 4);
+      ctx.fill();
+      ctx.fillStyle = "#dc2626";
+      for (let sx = 18; sx < armLen - 20; sx += 42) {
+        ctx.fillRect(sx, -8, 22, 16);
+      }
+      ctx.strokeStyle = "#1e293b";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(-12, -8, armLen, 16, 4);
+      ctx.stroke();
+      ctx.restore();
+
+      // Crimson steel pedestal housing
+      ctx.fillStyle = "#475569";
+      ctx.fillRect(barX - 24, barBaseY - 12, 48, 12);
+      const pedG = ctx.createLinearGradient(barX - 18, 0, barX + 18, 0);
+      pedG.addColorStop(0, "#b91c1c");
+      pedG.addColorStop(0.5, "#ef4444");
+      pedG.addColorStop(1, "#991b1b");
+      ctx.fillStyle = pedG;
+      ctx.beginPath();
+      ctx.roundRect(barX - 18, barBaseY - 98, 36, 88, 6);
+      ctx.fill();
+      ctx.strokeStyle = "#450a0a";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Pivot bolt & signal LED
+      ctx.fillStyle = "#e2e8f0";
+      ctx.beginPath();
+      ctx.arc(barX, barBaseY - 78, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = opts.borderDone ? "#22c55e" : "#ef4444";
+      ctx.beginPath();
+      ctx.arc(barX, barBaseY - 52, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  function drawOverheadPowerLines(ctx, camX, zoneWidth, t, pantographX, contactY) {
+    ctx.save();
+    const wireY = contactY; // 238 (touches collector shoe)
+    const messengerY = wireY - 52; // 186
+
+    // Steel ceiling drop hangers from dark-red roof trusses + glossy brown ceramic insulators
+    const spanXs = [150, 410, 643, 880, 1140, 1410];
+    for (const wx of spanXs) {
+      const sx = wx - camX;
+      // Vertical steel dropper rod down from depot trusses
+      ctx.strokeStyle = "#475569";
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(sx, 78);
+      ctx.lineTo(sx, messengerY - 6);
+      ctx.stroke();
+      // Insulator ribbed ceramic barrel
+      ctx.fillStyle = "#7c2d12";
+      ctx.fillRect(sx - 6, messengerY - 12, 12, 14);
+      ctx.strokeStyle = "#334155";
+      ctx.lineWidth = 1.4;
+      ctx.strokeRect(sx - 6, messengerY - 12, 12, 14);
+      // Horizontal cantilever arm to wire
+      ctx.strokeStyle = "#94a3b8";
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(sx, messengerY);
+      ctx.lineTo(sx, wireY);
+      ctx.stroke();
+    }
+
+    // Upper steel messenger wire with subtle catenary sag between hangers
+    ctx.strokeStyle = "#94a3b8";
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(-camX, messengerY - 4);
+    for (let i = 0; i < spanXs.length - 1; i++) {
+      const x0 = spanXs[i] - camX;
+      const x1 = spanXs[i + 1] - camX;
+      const mx = (x0 + x1) * 0.5;
+      ctx.quadraticCurveTo(mx, messengerY + 14, x1, messengerY);
+    }
+    ctx.lineTo(zoneWidth - camX, messengerY - 2);
+    ctx.stroke();
+
+    // Vertical catenary droppers between messenger wire and lower copper contact wire
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.78)";
+    ctx.lineWidth = 1.5;
+    for (let dx = 190; dx < zoneWidth - 20; dx += 58) {
+      const sx = dx - camX;
+      ctx.beginPath();
+      ctx.moveTo(sx, messengerY + 6);
+      ctx.lineTo(sx, wireY);
+      ctx.stroke();
+    }
+
+    // Taut energized copper contact wire across entire depot hangar + subtle cyan electric sheen
+    ctx.strokeStyle = "#d97706";
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.moveTo(-camX, wireY);
+    ctx.lineTo(zoneWidth - camX, wireY);
+    ctx.stroke();
+
+    ctx.strokeStyle = "rgba(125, 211, 252, 0.42)";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(-camX, wireY - 1);
+    ctx.lineTo(zoneWidth - camX, wireY - 1);
+    ctx.stroke();
+
+    // Electric arc flash where pantograph shoe contacts the live overhead copper wire
+    const px = pantographX - camX;
+    const sparkPulse = Math.max(0, Math.sin(t * 17) * Math.cos(t * 23));
+    if (sparkPulse > 0.25) {
+      const r = 14 + sparkPulse * 14;
+      const sg = ctx.createRadialGradient(px, wireY, 2, px, wireY, r);
+      sg.addColorStop(0, "rgba(255, 255, 255, 0.95)");
+      sg.addColorStop(0.4, "rgba(56, 189, 248, 0.85)");
+      sg.addColorStop(1, "rgba(56, 189, 248, 0)");
+      ctx.fillStyle = sg;
+      ctx.beginPath();
+      ctx.arc(px, wireY, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawJackStand(ctx, sx, topY, footY) {
+    ctx.save();
+    ctx.fillStyle = "rgba(15, 18, 14, 0.42)";
+    ctx.beginPath();
+    ctx.ellipse(sx, footY + 3, 24, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Tripod orange/rust industrial jack stand
+    ctx.fillStyle = "#9a3412";
+    ctx.beginPath();
+    ctx.moveTo(sx - 18, footY);
+    ctx.lineTo(sx - 7, topY + 12);
+    ctx.lineTo(sx + 7, topY + 12);
+    ctx.lineTo(sx + 18, footY);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = "#431407";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    // Upright ratchet post & saddle
+    ctx.fillStyle = "#334155";
+    ctx.fillRect(sx - 5, topY, 10, 14);
+    ctx.fillStyle = "#cbd5e1";
+    ctx.fillRect(sx - 12, topY - 3, 24, 5);
+    ctx.restore();
+  }
+
+  function drawTramDepotBackdrop(ctx, camX, canvasW, canvasH, zone, sprites, t, opts = {}) {
+    const bgImg = sprites && sprites.tramDepotBg;
+    if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
+      ctx.drawImage(bgImg, -camX, 0, zone.width, canvasH);
+    } else {
+      ctx.fillStyle = "#2b2d29";
+      ctx.fillRect(0, 0, canvasW, canvasH);
+    }
+
+    const installed = opts.installed || {};
+    const allDone = Boolean(
+      installed.pantograph &&
+      installed.controller &&
+      installed.sandbox &&
+      installed.fuse &&
+      installed.motor &&
+      installed.battery
+    );
+
+    // Depot tram placement (exact rail Y = 594)
+    const tramW = 1040;
+    const tramH = 267;
+    const tramLeft = 175 - camX;
+    const tramBottom = 594;
+    const tramTop = tramBottom - tramH; // 327
+    const pantographX = 643;
+    const roofContactY = 335;
+    const catenaryY = 238;
+
+    // 1. Draw Overhead Catenary Power Lines ONLY once Pantograph is installed!
+    if (installed.pantograph) {
+      drawOverheadPowerLines(ctx, camX, zone.width, t, pantographX, catenaryY);
+    }
+
+    // 2. Ground cast shadow under vintage dolphin tram
+    ctx.save();
+    ctx.fillStyle = "rgba(12, 16, 12, 0.56)";
+    ctx.beginPath();
+    ctx.ellipse(tramLeft + tramW * 0.5, tramBottom + 2, tramW * 0.49, 13, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 3. Before Motor installed: traction bogie is missing, tram rests on industrial jack stands
+    if (!installed.motor) {
+      drawJackStand(ctx, tramLeft + 150, tramBottom - 36, tramBottom + 4);
+      drawJackStand(ctx, tramLeft + 810, tramBottom - 36, tramBottom + 4);
+    }
+
+    // 4. Warm interior cabin window glow (when Battery or Fuse are installed!)
+    if (installed.battery || allDone) {
+      const glowA = allDone ? 0.52 : 0.36;
+      const winBands = [
+        [0.168, 0.273],
+        [0.282, 0.388],
+        [0.517, 0.625],
+        [0.634, 0.742],
+        [0.875, 0.962],
+      ];
+      for (const [fx0, fx1] of winBands) {
+        const wx = tramLeft + fx0 * tramW;
+        const ww = (fx1 - fx0) * tramW;
+        const wy = tramTop + tramH * 0.17;
+        const wh = tramH * 0.28;
+        ctx.fillStyle = `rgba(253, 224, 71, ${glowA})`;
+        ctx.fillRect(wx, wy, ww, wh);
+      }
+    }
+
+    // 5. Base Vintage Dolphin Tram exterior sprite
+    const tramImg = sprites && sprites.tramExterior;
+    if (tramImg && tramImg.complete && tramImg.naturalWidth > 0) {
+      ctx.drawImage(tramImg, tramLeft, tramTop, tramW, tramH);
+    }
+
+    // 5b. Solid tempered glass replacement over broken window panes when parts get installed!
+    const drawRestoredGlass = (fx0, fx1) => {
+      const gx = tramLeft + fx0 * tramW;
+      const gw = (fx1 - fx0) * tramW;
+      const gy = tramTop + tramH * 0.165;
+      const gh = tramH * 0.285;
+      ctx.save();
+      const wg = ctx.createLinearGradient(gx, gy, gx + gw, gy + gh);
+      if (installed.battery) {
+        wg.addColorStop(0, "rgba(254, 240, 138, 0.96)");
+        wg.addColorStop(1, "rgba(234, 179, 8, 0.92)");
+      } else {
+        wg.addColorStop(0, "rgba(126, 160, 175, 0.97)");
+        wg.addColorStop(1, "rgba(86, 114, 128, 0.97)");
+      }
+      ctx.fillStyle = wg;
+      ctx.beginPath();
+      ctx.roundRect(gx, gy, gw, gh, 5);
+      ctx.fill();
+
+      // Horizontal transom frame & vertical mullion matching neighboring intact Tatra windows
+      ctx.strokeStyle = "#1e293b";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(gx + 2, gy + gh * 0.34);
+      ctx.lineTo(gx + gw - 2, gy + gh * 0.34);
+      ctx.moveTo(gx + gw * 0.5, gy + 2);
+      ctx.lineTo(gx + gw * 0.5, gy + gh * 0.34);
+      ctx.stroke();
+
+      // Subtle glass sheen diagonal streak
+      ctx.fillStyle = "rgba(255, 255, 255, 0.24)";
+      ctx.beginPath();
+      ctx.moveTo(gx + 10, gy + gh - 6);
+      ctx.lineTo(gx + 26, gy + 6);
+      ctx.lineTo(gx + 40, gy + 6);
+      ctx.lineTo(gx + 24, gy + gh - 6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    };
+    if (installed.sandbox || installed.controller) drawRestoredGlass(0.282, 0.388);
+    if (installed.fuse || installed.battery) drawRestoredGlass(0.517, 0.625);
+
+    // 6. Physically bolt Traction Motor onto front bogie bay once installed
+    if (installed.motor && sprites && sprites.questTractionMotor && sprites.questTractionMotor.complete) {
+      const mImg = sprites.questTractionMotor;
+      const mx = 867 - camX;
+      const my = 556;
+      const mh = 46;
+      const srcH = Math.round(mImg.naturalHeight * 0.92);
+      const mw = Math.round((mImg.naturalWidth / srcH) * mh);
+      // Dark steel undercarriage mount plate
+      ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+      ctx.beginPath();
+      ctx.roundRect(mx - mw * 0.52, my - mh * 0.52, mw * 1.04, mh * 0.96, 6);
+      ctx.fill();
+      ctx.drawImage(mImg, 0, 0, mImg.naturalWidth, srcH, mx - mw / 2, my - mh / 2, mw, mh);
+    }
+
+    // 7. Physically mount Pantograph on roof connecting cleanly from y=335 up to catenaryY=238
+    if (installed.pantograph && sprites && sprites.questPantograph && sprites.questPantograph.complete) {
+      const pImg = sprites.questPantograph;
+      const px = pantographX - camX;
+      const ph = roofContactY - catenaryY + 6; // 103px bridging roof to wire cleanly
+      const pw = Math.round((pImg.naturalWidth / pImg.naturalHeight) * ph);
+      ctx.drawImage(pImg, px - pw / 2, catenaryY - 4, pw, ph);
+    }
+
+    // 8. High-voltage Fuse indicator & Battery headlight beam on front nose
+    if (installed.fuse) {
+      const fx = 1138 - camX;
+      const fy = tramTop + 14;
+      ctx.fillStyle = "#22c55e";
+      ctx.beginPath();
+      ctx.arc(fx, fy, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "rgba(34, 197, 94, 0.35)";
+      ctx.beginPath();
+      ctx.arc(fx, fy, 11, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    if (installed.battery) {
+      const hx = tramLeft + tramW * 0.992;
+      const hy = tramTop + tramH * 0.655;
+      const beam = ctx.createLinearGradient(hx, hy, hx + 270, hy + 40);
+      beam.addColorStop(0, allDone ? "rgba(254, 240, 138, 0.72)" : "rgba(254, 240, 138, 0.48)");
+      beam.addColorStop(1, "rgba(254, 240, 138, 0)");
+      ctx.fillStyle = beam;
+      ctx.beginPath();
+      ctx.moveTo(hx, hy - 7);
+      ctx.lineTo(hx + 270, hy - 58);
+      ctx.lineTo(hx + 270, hy + 72);
+      ctx.lineTo(hx, hy + 7);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = "#fef9c3";
+      ctx.beginPath();
+      ctx.arc(hx, hy, 8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 9. Clean subtle "Enter Tram (E)" plaque right at center door threshold (above hotbar HUD!)
+    const doorX = 648 - camX;
+    drawGlassSign(
+      ctx,
+      doorX,
+      542,
+      allDone ? "🚋 ТРАМВАЙ ГОТОВ (E)" : "🚋 ВОЙТИ В ТРАМВАЙ (E)",
+      allDone ? "Салон восстановлен 6/6" : "Зайти в салон трамвая",
+      allDone ? "#10b981" : "#38bdf8",
+      0.76
+    );
+
+    // 10. Clean minimal "!" repair windows ONLY for uninstalled exterior slots
+    const slots = opts.slots || [];
+    for (const s of slots) {
+      if (installed[s.id]) continue;
+      const owned = opts.ownedMap ? Boolean(opts.ownedMap[s.id]) : false;
+      drawTramSlotWindow(
+        ctx,
+        s.x - camX,
+        s.y,
+        s.w,
+        s.h,
+        s.shortName,
+        owned,
+        opts.hoveredSlotId === s.id,
+        t
+      );
+    }
+
+    ctx.restore();
+  }
+
+  function drawTramInteriorBackdrop(ctx, camX, canvasW, canvasH, zone, sprites, t, opts = {}) {
+    const bgImg = sprites && sprites.tramInteriorBg;
+    if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
+      ctx.drawImage(bgImg, -camX, 0, zone.width, canvasH);
+    } else {
+      ctx.fillStyle = "#32372f";
+      ctx.fillRect(0, 0, canvasW, canvasH);
+    }
+
+    const installed = opts.installed || {};
+    ctx.save();
+
+    // Warm interior cabin glow once Battery is installed
+    if (installed.battery) {
+      const g = ctx.createRadialGradient(640 - camX, 345, 40, 640 - camX, 345, 520);
+      g.addColorStop(0, "rgba(253, 224, 71, 0.20)");
+      g.addColorStop(1, "rgba(253, 224, 71, 0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(80 - camX, 180, 1100, 380);
+    }
+
+    // Restore cracked upper-middle window pane in cutaway interior when fuse or battery is installed
+    if (installed.fuse || installed.battery) {
+      const igx = 659 - camX;
+      const igy = 195;
+      const igw = 102;
+      const igh = 42;
+      ctx.fillStyle = installed.battery ? "rgba(253, 224, 71, 0.88)" : "rgba(126, 160, 175, 0.94)";
+      ctx.beginPath();
+      ctx.roundRect(igx, igy, igw, igh, 4);
+      ctx.fill();
+      ctx.strokeStyle = "#1e293b";
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(igx + igw * 0.5, igy);
+      ctx.lineTo(igx + igw * 0.5, igy + igh);
+      ctx.stroke();
+    }
+
+    // Physically mount each installed interior part sprite right onto its tram bay!
+    if (installed.sandbox && sprites && sprites.questSandbox && sprites.questSandbox.complete) {
+      const sImg = sprites.questSandbox;
+      const sh = 64;
+      const sw = Math.round((sImg.naturalWidth / sImg.naturalHeight) * sh);
+      ctx.drawImage(sImg, 411 - camX - sw / 2, 289 - sh / 2, sw, sh);
+    }
+
+    if (installed.battery && sprites && sprites.questTramBattery && sprites.questTramBattery.complete) {
+      const bImg = sprites.questTramBattery;
+      const bh = 68;
+      const bw = Math.round((bImg.naturalWidth / bImg.naturalHeight) * bh);
+      ctx.drawImage(bImg, 886 - camX - bw / 2, 442 - bh / 2, bw, bh);
+    }
+
+    if (installed.fuse && sprites && sprites.questFuseRelay && sprites.questFuseRelay.complete) {
+      const fImg = sprites.questFuseRelay;
+      const fh = 76;
+      const fw = Math.round((fImg.naturalWidth / fImg.naturalHeight) * fh);
+      ctx.drawImage(fImg, 983 - camX - fw / 2, 272 - fh / 2, fw, fh);
+      if (installed.battery) {
+        ctx.fillStyle = "#22c55e";
+        ctx.beginPath();
+        ctx.arc(983 - camX + 12, 272 - 14, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    if (installed.controller && sprites && sprites.questControllerHandle && sprites.questControllerHandle.complete) {
+      const cImg = sprites.questControllerHandle;
+      const ch = 66;
+      const cw = Math.round((cImg.naturalWidth / cImg.naturalHeight) * ch);
+      ctx.drawImage(cImg, 1107 - camX - cw / 2, 330 - ch / 2, cw, ch);
+    }
+
+    // Subtle dashboard indicator glow once Battery + Controller/Fuse are ready
+    if (installed.battery && installed.fuse) {
+      ctx.fillStyle = "rgba(56, 189, 248, 0.45)";
+      ctx.beginPath();
+      ctx.arc(1148 - camX, 308, 18, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Minimal Exit Door plaque at middle staircase (clear of bottom quick-hotbar!)
+    drawGlassSign(
+      ctx,
+      581 - camX,
+      526,
+      "🚪 ВЫЙТИ В ДЕПО (E)",
+      "",
+      "#38bdf8",
+      0.80
+    );
+
+    // Minimal "!" windows ONLY for uninstalled interior slots
+    const slots = opts.slots || [];
+    for (const s of slots) {
+      if (installed[s.id]) continue;
+      const owned = opts.ownedMap ? Boolean(opts.ownedMap[s.id]) : false;
+      drawTramSlotWindow(
+        ctx,
+        s.x - camX,
+        s.y,
+        s.w,
+        s.h,
+        s.shortName,
+        owned,
+        opts.hoveredSlotId === s.id,
+        t
+      );
+    }
+
+    ctx.restore();
+  }
+
   window.MurinoEffects = {
     FLAVOR_META,
     getFlavorMeta,
@@ -5344,6 +5976,9 @@
     drawMytishchiAeroBackdrop,
     drawHimGradBackdrop,
     drawGranitsaBackdrop,
+    drawMytishchiBorderBackdrop,
+    drawTramDepotBackdrop,
+    drawTramInteriorBackdrop,
     drawAeroWashingMachine,
     drawLaundryBathtub,
     drawLaundryStation,

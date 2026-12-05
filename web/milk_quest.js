@@ -123,7 +123,101 @@
     arturStarted: false,
     kadyrovGreeted: false,
     raceAttempts: 0,
+    gigaBorderDone: false,
+    installed: {
+      pantograph: false,
+      controller: false,
+      sandbox: false,
+      fuse: false,
+      motor: false,
+      battery: false,
+    },
   };
+
+  const INV_ITEM_BY_PART = {
+    pantograph: "quest_pantograph",
+    controller: "quest_controller_handle",
+    sandbox: "quest_sandbox",
+    fuse: "quest_fuse_relay",
+    motor: "quest_traction_motor",
+    battery: "quest_tram_battery",
+  };
+
+  // Exact pixel-measured slot boxes in tram_depot (world coords) and tram_interior (1280x720 world coords)
+  const TRAM_SLOTS = [
+    {
+      id: "pantograph",
+      zone: "tram_depot",
+      shortName: "Пантограф",
+      x: 643,
+      y: 286,
+      w: 176,
+      h: 72,
+      interactX: 643,
+      interactY: 560,
+      badgeOffsetY: -12,
+    },
+    {
+      id: "motor",
+      zone: "tram_depot",
+      shortName: "Тяговый электродвигатель",
+      x: 867,
+      y: 556,
+      w: 190,
+      h: 64,
+      interactX: 867,
+      interactY: 572,
+      badgeOffsetY: -6,
+    },
+    {
+      id: "sandbox",
+      zone: "tram_interior",
+      shortName: "Песочница",
+      x: 411,
+      y: 289,
+      w: 120,
+      h: 66,
+      interactX: 411,
+      interactY: 365,
+      badgeOffsetY: -8,
+    },
+    {
+      id: "battery",
+      zone: "tram_interior",
+      shortName: "Аккумуляторная батарея",
+      x: 886,
+      y: 442,
+      w: 162,
+      h: 68,
+      interactX: 886,
+      interactY: 382,
+      badgeOffsetY: 0,
+    },
+    {
+      id: "fuse",
+      zone: "tram_interior",
+      shortName: "Высоковольтный предохранитель",
+      x: 983,
+      y: 272,
+      w: 126,
+      h: 82,
+      interactX: 938,
+      interactY: 365,
+      badgeOffsetY: -10,
+    },
+    {
+      id: "controller",
+      zone: "tram_interior",
+      shortName: "Рукоятка контроллера",
+      x: 1107,
+      y: 337,
+      w: 108,
+      h: 78,
+      interactX: 960,
+      interactY: 365,
+      badgeOffsetY: -10,
+    },
+  ];
 
   // Live transient scene state (camera pan, sandbox waves, flying Priora, overlays)
   const runtime = {
@@ -227,6 +321,12 @@
           mq.arturStarted = Boolean(parsed.arturStarted);
           mq.kadyrovGreeted = Boolean(parsed.kadyrovGreeted);
           mq.raceAttempts = Number(parsed.raceAttempts) || 0;
+          mq.gigaBorderDone = Boolean(parsed.gigaBorderDone);
+          if (parsed.installed && typeof parsed.installed === "object") {
+            for (const k of Object.keys(mq.installed)) {
+              mq.installed[k] = Boolean(parsed.installed[k]);
+            }
+          }
         }
       }
     } catch (_) {}
@@ -645,21 +745,25 @@
       const washed = api.state.myt.washedCount || 0;
       const pods = api.getInvQty("tide_pod");
       for (const part of PARTS_META) {
-        const done = Boolean(mq.parts[part.id]);
+        const owned = Boolean(mq.parts[part.id]);
+        const installed = Boolean(mq.installed[part.id]);
         let extra = "";
-        if (part.id === "motor" && !done && mq.arturStarted) {
+        if (part.id === "motor" && !owned && mq.arturStarted) {
           extra = `<div style="font-size:10px;font-weight:700;color:#7e22ce;margin-top:3px">Прогресс: помыто грязней ${washed}/30 • капсул ${pods}/15</div>`;
-        } else if (part.id === "controller" && !done && mq.praporStarted) {
+        } else if (part.id === "controller" && !owned && mq.praporStarted) {
           const hasAk = api.getInvQty("ak_for_prapor") > 0 || api.getInvQty("weapon_ak") > 0;
           const hasCuc = api.getInvQty("cucumber") > 0;
           extra = `<div style="font-size:10px;font-weight:700;color:#15803d;margin-top:3px">Бартер: АК-47 ${hasAk ? "✅" : "⏳"} • Огурец ${hasCuc ? "✅" : "⏳"}</div>`;
+        } else if (owned && !installed) {
+          extra = `<div style="font-size:10px;font-weight:800;color:#d97706;margin-top:3px">🔧 Неси в Трамвайное депо им. Гига Мыти и ставь на место!</div>`;
         }
+        const statusIcon = installed ? "🔧 " : owned ? "✅ " : "⏳ ";
         const tile = document.createElement("div");
-        tile.className = "milk-part-tile" + (done ? " done" : "");
+        tile.className = "milk-part-tile" + (owned ? " done" : "");
         tile.innerHTML = `
           <img src="${part.img}" alt="${part.title}" />
           <div style="flex:1;min-width:0">
-            <div style="font-weight:900;font-size:13px;color:${done ? "#065f46" : "#0c4a6e"}">${done ? "✅ " : "⏳ "}${part.title}</div>
+            <div style="font-weight:900;font-size:13px;color:${owned ? "#065f46" : "#0c4a6e"}">${statusIcon}${part.title}</div>
             <div style="font-size:11px;font-weight:700;color:#0284c7;margin:2px 0">${part.place}</div>
             <div style="font-size:11px;color:#334155">${part.hint}</div>
             ${extra}
@@ -2338,6 +2442,216 @@
     ctx.restore();
   }
 
+  // ===== GIGA MYT BORDER CHECKPOINT & TRAM DEPOT REPAIR =====
+  function gigaKppPortraitFor(em) {
+    if (em === "salute") return "assets/giga_kpp_salute_portrait.jpg";
+    if (em === "wave") return "assets/giga_kpp_wave_portrait.jpg";
+    if (em === "cry") return "assets/giga_kpp_cry_portrait.jpg";
+    if (em === "think") return "assets/giga_kpp_think_portrait.jpg";
+    return "assets/giga_kpp_calm_portrait.jpg";
+  }
+
+  function setGigaKppEmotion(em) {
+    const p = document.getElementById("myt-dialog-portrait");
+    if (p) p.src = gigaKppPortraitFor(em);
+  }
+
+  function countInstalled() {
+    return Object.values(mq.installed).filter(Boolean).length;
+  }
+
+  function allPartsInstalled() {
+    return countInstalled() >= PARTS_META.length;
+  }
+
+  function isPartOwned(partId) {
+    if (!partId) return false;
+    if (mq.parts[partId]) return true;
+    const invId = INV_ITEM_BY_PART[partId];
+    return Boolean(invId && api && api.getInvQty(invId) > 0);
+  }
+
+  function escapeHtmlText(str) {
+    return String(str || "МЕЛЛСТРОЙ")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+  }
+
+  function openGigaBorderDialog() {
+    if (!api) return;
+    const rawNick = typeof api.getPlayerNick === "function" ? api.getPlayerNick() : "МЕЛЛСТРОЙ";
+    const safeNick = escapeHtmlText(rawNick || "МЕЛЛСТРОЙ");
+    startCameraPan(835, 545, "player_then_npc");
+
+    const finishCheckpoint = () => {
+      const firstOpen = !mq.gigaBorderDone;
+      mq.gigaBorderDone = true;
+      saveState();
+      api.closeMytDialog();
+      if (firstOpen) {
+        if (window.MurinoAudio) window.MurinoAudio.playMytSplash(api.audioCtx, api.settings.sfxVol);
+        api.pushPopup(960, 315, "🚧 ШЛАГБАУМ ПОДНЯТ! ПУТЬ В ДЕПО ОТКРЫТ →", "#4ade80", 2.8);
+      }
+    };
+
+    const lines = [
+      "«Здорово, путник! Добро пожаловать на <b>последний рубеж Мытищ</b>. За этим шлагбаумом наша чистота и защита заканчиваются — будь там предельно осторожен!»",
+      `<b>${safeNick}:</b> «А как пройти в <b>«Трамвайное депо им. Гига Мыти»</b>? И погоди… это депо случайно не в твою честь названо?»`,
+      "«Ха… прямо по дороге за шлагбаумом выйдешь прямо к воротам депо. А названо оно не в мою честь — в честь моего <b>деда</b>. Когда-то давно мой дед и дед <b>Облачного</b> вместе построили эту ветку метро и трамвая до самого Молочного.»",
+      "«Потом начались дела у Облачного, пополз чёртов <b>Фог</b>… они перестали её обслуживать. А следом сюда прорвались <b>вандалы из Мурино</b> и разгромили там всё до голых стен…»",
+      "«Ладно… знаешь что? Я, наверное, схожу с тобой — хоть деда вспомню…»",
+      "«…[[PAUSE:650]]Погоди. А если я плачу — значит, я <b>выплакиваю самого себя же</b>?..»",
+      `«Ладно, <b>${safeNick}</b>, пойдём — нечего штаны просиживать! Шлагбаум поднимаю, встретимся прямо внутри депо у трамвая!»`,
+    ];
+
+    showStoryDialog({
+      tag: "КПП МЫТИЩ • ГИГА МЫТЯ",
+      portrait: gigaKppPortraitFor("wave"),
+      title: "ГИГА МЫТЯ • ПОГРАНИЧНЫЙ ПОСТ",
+      npcId: "giga_kpp_border",
+      lines,
+      onLineStart: (idx) => {
+        if (idx === 0) {
+          setCameraSpeaker("npc");
+          setGigaKppEmotion("wave");
+        } else if (idx === 1) {
+          setCameraSpeaker("player");
+          setGigaKppEmotion("calm");
+        } else if (idx === 2 || idx === 3) {
+          setCameraSpeaker("npc");
+          setGigaKppEmotion("calm");
+        } else if (idx === 4) {
+          setCameraSpeaker("npc");
+          setGigaKppEmotion("cry");
+        } else if (idx === 5) {
+          setCameraSpeaker("npc");
+          setGigaKppEmotion("think");
+        } else {
+          setCameraSpeaker("npc");
+          setGigaKppEmotion("salute");
+        }
+      },
+      actions: [
+        {
+          label: "🚧 ОТКРЫТЬ ШЛАГБАУМ И ПОЙТИ В ДЕПО",
+          green: true,
+          onClick: finishCheckpoint,
+        },
+      ],
+      onDone: finishCheckpoint,
+    });
+  }
+
+  function openGigaDepotDialog() {
+    if (!api) return;
+    const rawNick = typeof api.getPlayerNick === "function" ? api.getPlayerNick() : "МЕЛЛСТРОЙ";
+    const safeNick = escapeHtmlText(rawNick || "МЕЛЛСТРОЙ");
+    const installedCount = countInstalled();
+    startCameraPan(225, 628, "player_then_npc");
+
+    if (allPartsInstalled()) {
+      showStoryDialog({
+        tag: "ТРАМВАЙНОЕ ДЕПО ИМ. ГИГА МЫТИ • 6/6 ГОТОВО!",
+        portrait: gigaKppPortraitFor("salute"),
+        title: "ГИГА МЫТЯ • ДЕПО",
+        npcId: "giga_kpp_depot",
+        lines: [
+          `«Ну ты монстр, <b>${safeNick}</b>! Все 6 узлов на месте — контактная сеть гудит, мотор ревёт, фары бьют прямо на выезд!»`,
+          "«Мой дед и дед Облачного гордились бы таким Мастером-Депо. Трамвай полностью готов к отправке в <b>село Молочное</b>!»",
+        ],
+        actions: [],
+      });
+      return;
+    }
+
+    const missing = PARTS_META.filter((p) => !mq.installed[p.id]).map((p) => p.title.replace(/^\d+\.\s*/, ""));
+    const missingText = missing.length > 0 ? missing.join(", ") : "ничего не осталось";
+
+    showStoryDialog({
+      tag: `ТРАМВАЙНОЕ ДЕПО ИМ. ГИГА МЫТИ • ${installedCount}/6`,
+      portrait: gigaKppPortraitFor("calm"),
+      title: "ГИГА МЫТЯ • ДЕПО",
+      npcId: "giga_kpp_depot",
+      lines: [
+        `«Вот оно, <b>${safeNick}</b>… <b>«Трамвайное депо им. Гига Мыти»</b>. Смотри, как всё разнесли вандалы, ни крыши целой, ни проводов сверху.»`,
+        `«Но корпус дельфина ещё крепкий! Внешние узлы ставь прямо здесь (<b>Пантограф</b> на крышу — тогда и провода ЛЭП подключатся! — и <b>Двигатель</b> в тележку), а за остальным заходи внутрь через среднюю дверь (<b>E</b>).<br />Осталось поставить: <b>${missingText}</b>.»`,
+      ],
+      actions: [
+        {
+          label: "📋 КВЕСТОВЫЙ ЖУРНАЛ",
+          onClick: () => {
+            api.closeMytDialog();
+            openJournalOverlay();
+          },
+        },
+        {
+          label: "📖 ВСПОМНИТЬ ИСТОРИЮ ДЕДА",
+          green: true,
+          onClick: () => openGigaBorderDialog(),
+        },
+      ],
+    });
+  }
+
+  function tryInstallSlot(partId) {
+    const slot = TRAM_SLOTS.find((s) => s.id === partId);
+    if (!slot || !api) return false;
+    if (mq.installed[partId]) return false;
+
+    if (!isPartOwned(partId)) {
+      api.pushPopup(
+        slot.x,
+        slot.y - 34,
+        `❗ НУЖНА ДЕТАЛЬ: ${slot.shortName.toUpperCase()} (СМ. 📜 КВЕСТЫ)`,
+        "#fbbf24",
+        2.0
+      );
+      if (window.MurinoAudio) window.MurinoAudio.playBubblePop(api.audioCtx, api.settings.sfxVol * 0.65);
+      return false;
+    }
+
+    mq.parts[partId] = true;
+    mq.installed[partId] = true;
+    const invId = INV_ITEM_BY_PART[partId];
+    if (invId && api.getInvQty(invId) > 0) {
+      api.removeInvItem(invId, 1);
+    }
+    saveState();
+
+    if (window.MurinoAudio) {
+      window.MurinoAudio.playCashRegister(api.audioCtx, api.settings.sfxVol);
+    }
+    if (window.MurinoEffects) {
+      window.MurinoEffects.spawnHitSparks(
+        slot.x,
+        slot.y,
+        partId === "pantograph" ? "#38bdf8" : "#4ade80",
+        24
+      );
+    }
+
+    const doneNow = countInstalled();
+    const msg =
+      partId === "pantograph"
+        ? "⚡ ПАНТОГРАФ УСТАНОВЛЕН! ЛИНИИ ЭЛЕКТРОПЕРЕДАЧ ПОДКЛЮЧЕНЫ!"
+        : partId === "motor"
+        ? "⚙️ ДВИГАТЕЛЬ УСТАНОВЛЕН! ДОМКРАТЫ УБРАНЫ!"
+        : `🔧 ${slot.shortName.toUpperCase()} УСТАНОВЛЕНО! (${doneNow}/6)`;
+    api.pushPopup(slot.x, Math.max(95, slot.y - 42), msg, partId === "pantograph" ? "#38bdf8" : "#4ade80", 2.8);
+
+    if (allPartsInstalled()) {
+      if (window.MurinoAudio && window.MurinoAudio.playLegendaryReveal) {
+        window.MurinoAudio.playLegendaryReveal(api.audioCtx, api.settings.sfxVol);
+      }
+      if (window.MurinoEffects) {
+        window.MurinoEffects.spawnHitSparks(650, 420, "#fde047", 36);
+      }
+      api.pushPopup(640, 180, "🚋 ТРАМВАЙ ПОЛНОСТЬЮ ВОССТАНОВЛЕН! (6/6)", "#fde047", 3.6);
+    }
+    return true;
+  }
+
   function finishDragRace(won) {
     closeRaceOverlay();
     if (won) {
@@ -2468,5 +2782,15 @@
     isKadyrovGreeted: () => mq.kadyrovGreeted,
     isWbReady: () => Boolean(mq.wbOrdered && !mq.parts.fuse && Date.now() >= mq.wbReadyAt),
     needsPraporAk: () => Boolean(mq.stage === "active" && mq.praporStarted && !mq.parts.controller),
+    isBorderDone: () => Boolean(mq.gigaBorderDone),
+    openGigaBorderDialog,
+    openGigaDepotDialog,
+    getTramSlots: (zoneId) => TRAM_SLOTS.filter((s) => !zoneId || s.zone === zoneId),
+    isPartOwned,
+    isPartInstalled: (partId) => Boolean(mq.installed[partId]),
+    countInstalled,
+    allPartsInstalled,
+    tryInstallSlot,
+    getInstalledMap: () => ({ ...mq.installed }),
   };
 })();

@@ -23,6 +23,8 @@
     { id: "granitsa", name: "🚧 Граница", sub: "Зона грязней • Общага на границе", x: 240, y: 550, requiresBoss: true },
     { id: "dorm_yard", name: "🎓 Общага универа", sub: "Общежитие №3", x: 1150, y: 520, requiresBoss: true },
     { id: "army_base", name: "🪖 Воинская часть", sub: "КПП • Прапорщик", x: 300, y: 520, requiresBoss: true },
+    { id: "mytishchi_border", name: "🚧 Финальная граница Мытищ", sub: "КПП Гига Мыти • Путь к депо", x: 240, y: 560, requiresBoss: true },
+    { id: "tram_depot", name: "🚋 Трамвайное депо", sub: "Трамвай в с. Молочное • Гига Мытя", x: 160, y: 615, requiresBoss: true },
   ];
   const NICK_KEY = "mellstroy_murino_nick_v1";
   const SERVER_KEY = "mellstroy_murino_server_v1";
@@ -446,6 +448,12 @@
     questKadyrovTesla: new Image(),
     basementTesla: new Image(),
     questCucumber: new Image(),
+    kppGigaMyt: new Image(),
+    gigaKppWorld: new Image(),
+    mytBorderBg: new Image(),
+    tramDepotBg: new Image(),
+    tramExterior: new Image(),
+    tramInteriorBg: new Image(),
     projSeedShell: new Image(),
     projStone: new Image(),
     janitorsCalm: [],
@@ -580,6 +588,12 @@
   sprites.questKadyrovTesla.src = "assets/quest_kadyrov_tesla.png";
   sprites.basementTesla.src = "assets/basement_tesla.png";
   sprites.questCucumber.src = "assets/quest_cucumber.png";
+  sprites.kppGigaMyt.src = "assets/kpp_giga_myt.png?v=20261205h";
+  sprites.gigaKppWorld.src = "assets/giga_kpp_world.png?v=20261205h";
+  sprites.mytBorderBg.src = "assets/mytishchi_border_bg.jpg?v=20261205h";
+  sprites.tramDepotBg.src = "assets/tram_depot_bg.jpg?v=20261205h";
+  sprites.tramExterior.src = "assets/tram_exterior.png?v=20261205h";
+  sprites.tramInteriorBg.src = "assets/tram_interior_bg.jpg?v=20261205h";
   sprites.projSeedShell.src = "assets/proj_seed_shell.png";
   sprites.projStone.src = "assets/proj_stone.png";
   for (let i = 1; i <= 5; i++) {
@@ -829,7 +843,7 @@
       mytPomylsyaEl.play().catch(() => {});
     } catch (_) {}
   }
-  const MURINO_NON_THEME_ZONES = new Set(["lit_arena", "mytishchi", "him_grad", "granitsa", "dorm_yard", "dorm_interior", "army_base", "army_barracks", "cloud_office"]);
+  const MURINO_NON_THEME_ZONES = new Set(["lit_arena", "mytishchi", "him_grad", "granitsa", "dorm_yard", "dorm_interior", "army_base", "army_barracks", "cloud_office", "mytishchi_border", "tram_depot", "tram_interior"]);
 
   function isMurinoThemeZone(zoneId) {
     return !MURINO_NON_THEME_ZONES.has(zoneId);
@@ -1791,6 +1805,12 @@
           spawnX: 2180, spawnY: 520,
           label: "← ОБЩАГА",
         },
+        {
+          x: 2290, y: 350, w: 110, h: 340,
+          targetZone: "mytishchi_border",
+          spawnX: 185, spawnY: 565,
+          label: "ФИНАЛЬНАЯ ГРАНИЦА →",
+        },
       ],
     },
     army_barracks: {
@@ -1849,6 +1869,79 @@
       doors: [
         { x: 220, y: 528, label: "ЛИФТ К МОЙДОДЫРУ (ХИМ ГРАД)", action: "exit_cloud_office" },
         { x: 1100, y: 556, label: "СВЕРХ ОБЛАЧНАЯ СУЩНОСТЬ • ВАЖНЫЕ ДЕЛА", action: "talk_cloud_entity" },
+      ],
+    },
+    mytishchi_border: {
+      id: "mytishchi_border",
+      name: "🚧 ФИНАЛЬНАЯ ГРАНИЦА МЫТИЩ • КПП ГИГА МЫТИ",
+      width: 1520,
+      fogDensity: 0.14,
+      exteriorType: "mytishchi_border",
+      entrances: [],
+      lamps: [],
+      benches: [],
+      shops: [],
+      priora: null,
+      guys: [],
+      doors: [
+        { x: 835, y: 552, label: "ГИГА МЫТЯ • КПП ГРАНИЦЫ", action: "talk_giga_border" },
+      ],
+      exits: [
+        {
+          x: 0, y: 380, w: 110, h: 340,
+          targetZone: "army_base",
+          spawnX: 2150, spawnY: 530,
+          label: "← ВОИНСКАЯ ЧАСТЬ",
+        },
+        {
+          x: 1410, y: 380, w: 110, h: 340,
+          targetZone: "tram_depot",
+          spawnX: 145, spawnY: 615,
+          label: "ТРАМВАЙНОЕ ДЕПО →",
+          requiresGigaBorder: true,
+        },
+      ],
+    },
+    tram_depot: {
+      id: "tram_depot",
+      name: "🚋 ТРАМВАЙНОЕ ДЕПО ИМ. ГИГА МЫТИ",
+      width: 1440,
+      fogDensity: 0.08,
+      exteriorType: "tram_depot",
+      entrances: [],
+      lamps: [],
+      benches: [],
+      shops: [],
+      priora: null,
+      guys: [],
+      doors: [
+        { x: 225, y: 628, label: "ГИГА МЫТЯ • ДЕПО", action: "talk_giga_depot" },
+        { x: 648, y: 594, label: "ВОЙТИ В ТРАМВАЙ", targetZone: "tram_interior", spawnX: 581, spawnY: 372, doorSound: "metal" },
+      ],
+      exits: [
+        {
+          x: 0, y: 460, w: 110, h: 250,
+          targetZone: "mytishchi_border",
+          spawnX: 1320, spawnY: 560,
+          label: "← КПП МЫТИЩ",
+        },
+      ],
+    },
+    tram_interior: {
+      id: "tram_interior",
+      name: "🚋 САЛОН ТРАМВАЯ В С. МОЛОЧНОЕ",
+      width: 1280,
+      fogDensity: 0,
+      interior: "tram_interior",
+      entrances: [],
+      lamps: [],
+      benches: [],
+      shops: [],
+      priora: null,
+      guys: [],
+      exits: [],
+      doors: [
+        { x: 581, y: 386, label: "ВЫЙТИ В ДЕПО", targetZone: "tram_depot", spawnX: 648, spawnY: 612, doorSound: "metal" },
       ],
     },
   };
@@ -2008,6 +2101,9 @@
       activeDialogNpc: null,
       inBasin: false,
       boomboxMuted: false,
+      kppBarrierOpen: 0,
+      kppBarrierHintCd: 0,
+      hoveredTramSlot: null,
       foamBurstTimer: 0,
       carwashTimer: 0,
       carwashCd: 0,
@@ -2297,6 +2393,8 @@
       case "bar_myt": return 1920;
       case "artur": return state.myt.artur.x;
       case "giga_myt": return state.myt.giga.x;
+      case "giga_kpp_border": return 835;
+      case "giga_kpp_depot": return 225;
       case "moydodyr": return 2675;
       case "border_mytya": return 4030;
       case "wizard": return 278;
@@ -2859,10 +2957,39 @@
 
   window.addEventListener("keyup", (e) => keys.delete(e.code));
 
+  function hitTestTramSlot(worldX, worldY) {
+    if ((state.zoneId !== "tram_depot" && state.zoneId !== "tram_interior") || !window.MurinoMilkQuest || !window.MurinoMilkQuest.getTramSlots) {
+      return null;
+    }
+    const slots = window.MurinoMilkQuest.getTramSlots(state.zoneId);
+    for (const s of slots) {
+      if (window.MurinoMilkQuest.isPartInstalled && window.MurinoMilkQuest.isPartInstalled(s.id)) continue;
+      if (
+        worldX >= s.x - s.w / 2 - 10 &&
+        worldX <= s.x + s.w / 2 + 10 &&
+        worldY >= s.y - s.h / 2 - 32 &&
+        worldY <= s.y + s.h / 2 + 10
+      ) {
+        return s;
+      }
+    }
+    return null;
+  }
+
   canvas.addEventListener("pointerdown", (e) => {
     if (!state.started || state.dead || state.paused || state.wizardOpen || state.teleportOpen || state.tajikOpen || state.wbOpen || state.invOpen || state.range.open || state.casino.open || state.myt.dialogOpen) return;
     if (e.pointerType === "mouse") {
       unlockAudio();
+      if (state.zoneId === "tram_depot" || state.zoneId === "tram_interior") {
+        const rect = canvas.getBoundingClientRect();
+        const cx = ((e.clientX - rect.left) / rect.width) * CANVAS_W;
+        const cy = ((e.clientY - rect.top) / rect.height) * CANVAS_H;
+        const slot = hitTestTramSlot(cx + state.cameraX, cy);
+        if (slot && window.MurinoMilkQuest && window.MurinoMilkQuest.tryInstallSlot) {
+          window.MurinoMilkQuest.tryInstallSlot(slot.id);
+          return;
+        }
+      }
       triggerAttack();
     }
   });
@@ -4855,6 +4982,18 @@
       openArturDialog();
     } else if (d.action === "talk_giga_myt") {
       openGigaMytDialog();
+    } else if (d.action === "talk_giga_border") {
+      if (window.MurinoMilkQuest && window.MurinoMilkQuest.openGigaBorderDialog) {
+        window.MurinoMilkQuest.openGigaBorderDialog();
+      }
+    } else if (d.action === "talk_giga_depot") {
+      if (window.MurinoMilkQuest && window.MurinoMilkQuest.openGigaDepotDialog) {
+        window.MurinoMilkQuest.openGigaDepotDialog();
+      }
+    } else if (d.action === "install_tram_part" && d.partId) {
+      if (window.MurinoMilkQuest && window.MurinoMilkQuest.tryInstallSlot) {
+        window.MurinoMilkQuest.tryInstallSlot(d.partId);
+      }
     } else if (d.action === "talk_moydodyr") {
       openMoyDodyrDialog();
     } else if (d.action === "use_laundry_tub") {
@@ -5735,9 +5874,14 @@
     coop.pointerY = (e.clientY - rect.top) / rect.height * CANVAS_H;
     coop.inputType = e.pointerType === "touch" ? "touch" : "mouse";
     state.pointerActive = true;
+    const hitSlot = hitTestTramSlot(coop.pointerX + state.cameraX, coop.pointerY);
+    state.myt.hoveredTramSlot = hitSlot ? hitSlot.id : null;
+    canvas.style.cursor = hitSlot ? "pointer" : "";
   });
   canvas.addEventListener("pointerleave", () => {
     state.pointerActive = false;
+    state.myt.hoveredTramSlot = null;
+    canvas.style.cursor = "";
   });
   joystickZone.addEventListener("pointerdown", () => { coop.inputType = "touch"; });
   window.addEventListener("keydown", (e) => {
@@ -6448,6 +6592,9 @@
     syncQuickHotbarHUD();
     syncChistolovHUD();
     if (state.zoneId === "shops_plaza") startPrioraMusicRandom();
+    if (state.zoneId === "mytishchi_border") {
+      state.myt.kppBarrierOpen = window.MurinoMilkQuest && window.MurinoMilkQuest.isBorderDone && window.MurinoMilkQuest.isBorderDone() ? 1 : 0;
+    }
   }
 
   function findAutoAimTarget() {
@@ -7076,13 +7223,50 @@
         ? 395
         : zone.interior === "cloud_office"
         ? 456
+        : zone.interior === "tram_interior"
+        ? 352
         : zone.exteriorType === "mytishchi_aero"
         ? 462
+        : zone.exteriorType === "mytishchi_border"
+        ? 475
+        : zone.exteriorType === "tram_depot"
+        ? 582
         : zone.exteriorType === "him_grad" || zone.exteriorType === "granitsa"
         ? 395
         : 365;
-    const maxY = zone.interior === "wb_pvz" ? 695 : 682;
+    const maxY = zone.interior === "wb_pvz" ? 695 : zone.interior === "tram_interior" ? 388 : 682;
+    if (zone.interior === "tram_interior") {
+      x = Math.max(205, Math.min(965, x));
+    }
     let y = Math.max(minY, Math.min(maxY, py));
+
+    if (zone.id === "mytishchi_border") {
+      const kppBox = { left: 375, right: 695, top: 470, bottom: 562 };
+      if (x > kppBox.left && x < kppBox.right && y > kppBox.top && y < kppBox.bottom) {
+        const dLeft = Math.abs(x - kppBox.left);
+        const dRight = Math.abs(kppBox.right - x);
+        const dBot = Math.abs(kppBox.bottom - y);
+        const m = Math.min(dLeft, dRight, dBot);
+        if (m === dBot) y = kppBox.bottom;
+        else if (m === dLeft) x = kppBox.left;
+        else x = kppBox.right;
+      }
+      const borderDone = Boolean(window.MurinoMilkQuest && window.MurinoMilkQuest.isBorderDone && window.MurinoMilkQuest.isBorderDone());
+      if (!borderDone && x > 945) {
+        x = 945;
+        if (state.myt.kppBarrierHintCd <= 0) {
+          state.myt.kppBarrierHintCd = 1.6;
+          state.popups.push({
+            x: 925,
+            y: 440,
+            text: "🚧 ПОГОВОРИ С ГИГА МЫТЕЙ НА КПП (E)!",
+            color: "#fbbf24",
+            age: 0,
+            maxAge: 1.5,
+          });
+        }
+      }
+    }
 
     if (zone.interior === "cloud_office") {
       for (const box of [
@@ -8367,13 +8551,13 @@
       p.walkTime += dt;
       if (!state.drivingPriora && window.MurinoAudio) {
         const surf =
-          zone.interior === "lit_arena"
+          zone.interior === "lit_arena" || zone.interior === "tram_interior"
             ? "metal"
             : zone.interior === "eblan_shop" || zone.interior === "dorm_interior" || zone.interior === "gunsmith_basement" || zone.interior === "fog_shop"
             ? "tile"
             : zone.interior === "apartment" || zone.interior === "army_barracks" || zone.interior === "anteiku_cafe"
             ? "wood"
-            : zone.interior === "entrance"
+            : zone.interior === "entrance" || zone.exteriorType === "mytishchi_border" || zone.exteriorType === "tram_depot"
             ? "concrete"
             : "snow";
         window.MurinoAudio.playFootstep(audioCtx, settings.sfxVol, surf);
@@ -8528,6 +8712,8 @@
       if (d.action === "talk_border_mytya") return "border_mytya";
       if (d.action === "talk_artur") return "artur";
       if (d.action === "talk_giga_myt") return "giga_myt";
+      if (d.action === "talk_giga_border") return "giga_kpp_border";
+      if (d.action === "talk_giga_depot") return "giga_kpp_depot";
       if (d.action === "talk_merchant") return d.merchantId || "rustam";
       return null;
     };
@@ -8650,6 +8836,7 @@
       if (!state.nearDoor && zone.doors && zone.doors.length > 0) {
         for (const d of zone.doors) {
           if (d.requiresBoss && !state.litBossDefeated) continue;
+          if (d.action === "talk_giga_border" && window.MurinoMilkQuest && window.MurinoMilkQuest.isBorderDone && window.MurinoMilkQuest.isBorderDone()) continue;
           if (d.requiresMilkQuest) {
             const mqApi = window.MurinoMilkQuest;
             if (!mqApi || !mqApi.isQuestActive()) continue;
@@ -8662,6 +8849,25 @@
           if (Math.hypot(p.x - d.x, p.y - d.y) < 105) {
             state.nearDoor = resolveDoorPrompt(d);
             break;
+          }
+        }
+      }
+      if (!state.nearDoor && (state.zoneId === "tram_depot" || state.zoneId === "tram_interior") && window.MurinoMilkQuest && window.MurinoMilkQuest.getTramSlots) {
+        const slots = window.MurinoMilkQuest.getTramSlots(state.zoneId);
+        let bestDist = 112;
+        for (const s of slots) {
+          if (window.MurinoMilkQuest.isPartInstalled && window.MurinoMilkQuest.isPartInstalled(s.id)) continue;
+          const dist = Math.hypot(p.x - (s.interactX ?? s.x), p.y - (s.interactY ?? s.y));
+          if (dist < bestDist) {
+            bestDist = dist;
+            const owned = window.MurinoMilkQuest.isPartOwned && window.MurinoMilkQuest.isPartOwned(s.id);
+            state.nearDoor = {
+              x: s.x,
+              y: s.y,
+              partId: s.id,
+              action: "install_tram_part",
+              label: owned ? `УСТАНОВИТЬ: ${s.shortName.toUpperCase()}` : `НУЖНО: ${s.shortName.toUpperCase()}`,
+            };
           }
         }
       }
@@ -8737,8 +8943,12 @@
             ? "🫧"
             : state.nearDoor.action === "talk_big_myt" ||
               state.nearDoor.action === "talk_artur" ||
-              state.nearDoor.action === "talk_giga_myt"
+              state.nearDoor.action === "talk_giga_myt" ||
+              state.nearDoor.action === "talk_giga_border" ||
+              state.nearDoor.action === "talk_giga_depot"
             ? "💬"
+            : state.nearDoor.action === "install_tram_part"
+            ? "🔧"
             : state.nearDoor.action === "toggle_priora"
             ? "🚗"
             : "🚪";
@@ -8945,6 +9155,7 @@
     if (!state.transition.active) {
       for (const ex of zone.exits) {
         if (ex.requiresBoss && !state.litBossDefeated) continue;
+        if (ex.requiresGigaBorder && (!window.MurinoMilkQuest || !window.MurinoMilkQuest.isBorderDone || !window.MurinoMilkQuest.isBorderDone())) continue;
         if (p.x >= ex.x && p.x <= ex.x + ex.w && p.y >= ex.y && p.y <= ex.y + ex.h) {
           startTransition(ex);
           break;
@@ -9407,6 +9618,20 @@
       );
     } else if (zone.interior === "cloud_office" && window.MurinoEffects) {
       window.MurinoEffects.drawCloudOfficeBackdrop(ctx, camX, CANVAS_W, CANVAS_H, zone, sprites, state.time);
+    } else if (zone.interior === "tram_interior" && window.MurinoEffects) {
+      const mqApi = window.MurinoMilkQuest;
+      const installed = mqApi && mqApi.getInstalledMap ? mqApi.getInstalledMap() : {};
+      const slots = mqApi && mqApi.getTramSlots ? mqApi.getTramSlots("tram_interior") : [];
+      const ownedMap = {};
+      if (mqApi && mqApi.isPartOwned) {
+        for (const s of slots) ownedMap[s.id] = mqApi.isPartOwned(s.id);
+      }
+      window.MurinoEffects.drawTramInteriorBackdrop(ctx, camX, CANVAS_W, CANVAS_H, zone, sprites, state.time, {
+        installed,
+        slots,
+        ownedMap,
+        hoveredSlotId: state.myt.hoveredTramSlot,
+      });
     }
   }
 
@@ -9436,6 +9661,30 @@
     }
     if (zone.exteriorType === "granitsa" && window.MurinoEffects) {
       window.MurinoEffects.drawGranitsaBackdrop(ctx, camX, CANVAS_W, CANVAS_H, zone, sprites, state.time);
+      return;
+    }
+    if (zone.exteriorType === "mytishchi_border" && window.MurinoEffects) {
+      const borderDone = Boolean(window.MurinoMilkQuest && window.MurinoMilkQuest.isBorderDone && window.MurinoMilkQuest.isBorderDone());
+      window.MurinoEffects.drawMytishchiBorderBackdrop(ctx, camX, CANVAS_W, CANVAS_H, zone, sprites, state.time, {
+        borderDone,
+        barrierOpen: state.myt.kppBarrierOpen,
+      });
+      return;
+    }
+    if (zone.exteriorType === "tram_depot" && window.MurinoEffects) {
+      const mqApi = window.MurinoMilkQuest;
+      const installed = mqApi && mqApi.getInstalledMap ? mqApi.getInstalledMap() : {};
+      const slots = mqApi && mqApi.getTramSlots ? mqApi.getTramSlots("tram_depot") : [];
+      const ownedMap = {};
+      if (mqApi && mqApi.isPartOwned) {
+        for (const s of slots) ownedMap[s.id] = mqApi.isPartOwned(s.id);
+      }
+      window.MurinoEffects.drawTramDepotBackdrop(ctx, camX, CANVAS_W, CANVAS_H, zone, sprites, state.time, {
+        installed,
+        slots,
+        ownedMap,
+        hoveredSlotId: state.myt.hoveredTramSlot,
+      });
       return;
     }
     ctx.fillStyle = "#0e1217";
@@ -9764,7 +10013,7 @@
   }
 
   function drawTexturedGround(zone, camX) {
-    if (zone.interior === "eblan_shop" || zone.interior === "fog_shop" || zone.interior === "wb_pvz" || zone.interior === "lit_arena" || zone.interior === "gunsmith_basement" || zone.interior === "anteiku_cafe" || zone.interior === "cloud_office") return;
+    if (zone.interior === "eblan_shop" || zone.interior === "fog_shop" || zone.interior === "wb_pvz" || zone.interior === "lit_arena" || zone.interior === "gunsmith_basement" || zone.interior === "anteiku_cafe" || zone.interior === "cloud_office" || zone.interior === "tram_interior") return;
     if (zone.interior) {
       ctx.fillStyle =
         zone.interior === "entrance"
@@ -9796,7 +10045,7 @@
       return;
     }
 
-    const isMytCustom = zone.exteriorType === "mytishchi_aero" || zone.exteriorType === "him_grad" || zone.exteriorType === "granitsa";
+    const isMytCustom = zone.exteriorType === "mytishchi_aero" || zone.exteriorType === "him_grad" || zone.exteriorType === "granitsa" || zone.exteriorType === "mytishchi_border" || zone.exteriorType === "tram_depot";
     if (!isMytCustom) {
       const tileW = asphaltTile.width;
       const startIdx = Math.floor(camX / tileW);
@@ -9836,6 +10085,13 @@
         ctx.font = "bold 12px Courier New";
         ctx.textAlign = "center";
         ctx.fillText("🔒 БОСС", sx + ex.w / 2, ex.y + ex.h / 2);
+        continue;
+      }
+      if (ex.requiresGigaBorder && (!window.MurinoMilkQuest || !window.MurinoMilkQuest.isBorderDone || !window.MurinoMilkQuest.isBorderDone())) {
+        ctx.fillStyle = "rgba(251, 191, 36, 0.72)";
+        ctx.font = "bold 11px Tahoma, Arial";
+        ctx.textAlign = "center";
+        ctx.fillText("🚧 КПП", sx + ex.w / 2, ex.y + ex.h / 2);
         continue;
       }
       const grad = ctx.createLinearGradient(
@@ -11066,6 +11322,11 @@
     const sx = p.x - camX;
     let sy = p.y;
     ctx.save();
+    if (state.zoneId === "tram_interior") {
+      ctx.translate(sx, sy);
+      ctx.scale(0.68, 0.68);
+      ctx.translate(-sx, -sy);
+    }
     if (inShowerLift) {
       const hoverY =
         window.MurinoEffects && window.MurinoEffects.getShowerLiftHoverY
@@ -11233,7 +11494,7 @@
         ctx.fillRect(sx - w.r, w.y - w.r, w.r * 2, w.r * 2);
       }
 
-      if (!zone.interior && zone.exteriorType !== "granitsa") {
+      if (!zone.interior && zone.exteriorType !== "granitsa" && zone.exteriorType !== "mytishchi_border" && zone.exteriorType !== "tram_depot") {
         for (const s of snowFlakes) {
           ctx.fillStyle = `rgba(203, 213, 225, ${s.alpha})`;
           ctx.beginPath();
@@ -13958,6 +14219,10 @@
     const p = state.player;
     updatePomylsyaVideo(dt);
     if (m.arturVoidAnim > 0) m.arturVoidAnim = Math.max(0, m.arturVoidAnim - dt);
+    if (m.kppBarrierHintCd > 0) m.kppBarrierHintCd = Math.max(0, m.kppBarrierHintCd - dt);
+    const borderDone = Boolean(window.MurinoMilkQuest && window.MurinoMilkQuest.isBorderDone && window.MurinoMilkQuest.isBorderDone());
+    const targetBarrier = borderDone ? 1 : 0;
+    m.kppBarrierOpen += (targetBarrier - m.kppBarrierOpen) * Math.min(1, dt * 3.8);
     if (m.voiceCd > 0) m.voiceCd = Math.max(0, m.voiceCd - dt);
     if (m.foamBurstTimer > 0) m.foamBurstTimer = Math.max(0, m.foamBurstTimer - dt);
     if (m.carwashTimer > 0) m.carwashTimer = Math.max(0, m.carwashTimer - dt);
@@ -14880,6 +15145,83 @@
         });
       }
     }
+
+    // Final Mytishchi Border (KPP) & Tram Depot: Border-Guard Giga Myt in his tactical uniform!
+    if (zone.id === "mytishchi_border") {
+      const borderDone = Boolean(window.MurinoMilkQuest && window.MurinoMilkQuest.isBorderDone && window.MurinoMilkQuest.isBorderDone());
+      if (!borderDone) {
+        drawList.push({
+          sortY: 552,
+          fn: () => {
+            const gAlpha = getNpcAlpha("giga_kpp_border");
+            if (gAlpha <= 0.01) return;
+            const sx = 835 - camX;
+            if (sx < -160 || sx > CANVAS_W + 160) return;
+            const bob = Math.sin(state.time * 2.5) * 2.5;
+            ctx.save();
+            ctx.globalAlpha *= gAlpha;
+            ctx.fillStyle = "rgba(18, 28, 16, 0.44)";
+            ctx.beginPath();
+            ctx.ellipse(sx, 554, 46, 11, 0, 0, Math.PI * 2);
+            ctx.fill();
+            if (sprites.gigaKppWorld && sprites.gigaKppWorld.complete && sprites.gigaKppWorld.naturalWidth > 0) {
+              const gh = 196;
+              const gw = (sprites.gigaKppWorld.naturalWidth / sprites.gigaKppWorld.naturalHeight) * gh;
+              ctx.drawImage(sprites.gigaKppWorld, sx - gw / 2, 552 - gh + bob, gw, gh);
+            }
+            ctx.fillStyle = "rgba(255, 255, 255, 0.94)";
+            ctx.beginPath();
+            ctx.roundRect(sx - 96, 552 - 224 + bob, 192, 22, 7);
+            ctx.fill();
+            ctx.strokeStyle = "#0284c7";
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.fillStyle = "#0369a1";
+            ctx.font = "900 10.5px Tahoma, Arial";
+            ctx.textAlign = "center";
+            ctx.fillText("🚧 ГИГА МЫТЯ • КПП (E)", sx, 552 - 209 + bob);
+            ctx.restore();
+          },
+        });
+      }
+    }
+
+    if (zone.id === "tram_depot") {
+      drawList.push({
+        sortY: 628,
+        fn: () => {
+          const gAlpha = getNpcAlpha("giga_kpp_depot");
+          if (gAlpha <= 0.01) return;
+          const sx = 225 - camX;
+          if (sx < -160 || sx > CANVAS_W + 160) return;
+          const bob = Math.sin(state.time * 2.5) * 2.5;
+          const installedCount = window.MurinoMilkQuest && window.MurinoMilkQuest.countInstalled ? window.MurinoMilkQuest.countInstalled() : 0;
+          ctx.save();
+          ctx.globalAlpha *= gAlpha;
+          ctx.fillStyle = "rgba(14, 18, 12, 0.48)";
+          ctx.beginPath();
+          ctx.ellipse(sx, 630, 48, 12, 0, 0, Math.PI * 2);
+          ctx.fill();
+          if (sprites.gigaKppWorld && sprites.gigaKppWorld.complete && sprites.gigaKppWorld.naturalWidth > 0) {
+            const gh = 204;
+            const gw = (sprites.gigaKppWorld.naturalWidth / sprites.gigaKppWorld.naturalHeight) * gh;
+            ctx.drawImage(sprites.gigaKppWorld, sx - gw / 2, 628 - gh + bob, gw, gh);
+          }
+          ctx.fillStyle = "rgba(255, 255, 255, 0.94)";
+          ctx.beginPath();
+          ctx.roundRect(sx - 96, 628 - 232 + bob, 192, 22, 7);
+          ctx.fill();
+          ctx.strokeStyle = installedCount >= 6 ? "#10b981" : "#0284c7";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.fillStyle = installedCount >= 6 ? "#065f46" : "#0369a1";
+          ctx.font = "900 10.5px Tahoma, Arial";
+          ctx.textAlign = "center";
+          ctx.fillText(`🚋 ГИГА МЫТЯ (${installedCount}/6) (E)`, sx, 628 - 217 + bob);
+          ctx.restore();
+        },
+      });
+    }
   }
 
   if (mytArturReplyBtn) mytArturReplyBtn.addEventListener("click", replyToArtur);
@@ -15208,6 +15550,9 @@
       addInvItem,
       removeInvItem,
       getInvQty,
+      getPlayerNick() {
+        return (coop.nick || (playerNameInput && playerNameInput.value) || localStorage.getItem(NICK_KEY) || "МЕЛЛСТРОЙ").trim() || "МЕЛЛСТРОЙ";
+      },
       giveTidePod,
       spawnFollarBills,
       damagePlayer,
