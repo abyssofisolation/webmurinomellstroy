@@ -6,7 +6,7 @@
   <title>MellstroyUniverse</title>
   <link rel="icon" type="image/png" href="assets/favicon.png" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400..700,0..1,-50..200" />
-  <link rel="stylesheet" href="style.css?v=20261206e" />
+  <link rel="stylesheet" href="style.css?v=20261206f" />
 </head>
 <body>
   <div id="game-root">
@@ -701,6 +701,116 @@
       </div>
     </div>
 
+    <!-- Tram Route Launch Button (Depot / Interior when 6/6 installed) -->
+    <button id="tram-launch-btn" class="tram-launch-btn hidden" type="button">🚋 ЕХАТЬ ПО МАРШРУТУ</button>
+
+    <!-- Active Tram Route HUD Strip -->
+    <div id="tram-route-hud" class="tram-route-hud hidden">
+      <div class="tram-route-top-row">
+        <div class="tram-route-main">
+          <span id="tram-route-leg" class="tram-route-leg">🚋 ДЕПО → ТУМАННАЯ</span>
+          <span id="tram-route-timer" class="tram-route-timer">1:15</span>
+          <span id="tram-route-pax" class="tram-route-stat">👥 0 пасс.</span>
+          <span id="tram-route-earned" class="tram-route-stat gold">💰 +0 $F</span>
+        </div>
+        <div class="tram-route-controls">
+          <button id="tram-hire-brat-hud-btn" class="tram-hud-btn accent hidden" type="button">🤝 НАНЯТЬ БРАТА</button>
+          <button id="tram-view-toggle-btn" class="tram-hud-btn" type="button">👁️ ВИД: САЛОН [TAB]</button>
+        </div>
+      </div>
+      <div id="tram-route-breadcrumbs" class="tram-route-breadcrumbs"></div>
+    </div>
+
+    <!-- Chapter 2 Title Card & Confetti Overlay -->
+    <div id="tram-chapter-banner" class="tram-chapter-banner hidden">
+      <div id="tram-confetti-layer" class="tram-confetti-layer" aria-hidden="true"></div>
+      <div class="tram-chapter-card">
+        <div class="tram-chapter-cleared">★ ГЛАВА 1 ПРОЙДЕНА • МУРИНО И МЫТИЩИ ПОКОРЕНЫ ★</div>
+        <div class="tram-chapter-title">ГЛАВА 2 • СЕЛО МОЛОЧНОЕ</div>
+        <div class="tram-chapter-badges">
+          <span class="tram-badge-chip">🏆 6/6 ДЕТАЛЕЙ УСТАНОВЛЕНО</span>
+          <span class="tram-badge-chip">🚋 ДЕЛЬФИН НА ХОДУ</span>
+          <span class="tram-badge-chip">⚡ ЛЕГЕНДА МАРШРУТА</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Interactive Fare Payment Minigame Card (Cash Change + Manual POS Card Terminal) -->
+    <div id="tram-fare-overlay" class="tram-fare-overlay hidden">
+      <div class="tram-fare-card">
+        <div class="tram-fare-head">
+          <img id="tram-fare-portrait" src="assets/babka_1.png" alt="Пассажир" class="tram-fare-portrait" />
+          <div class="tram-fare-meta">
+            <div class="tram-fare-top-meta">
+              <span id="tram-fare-queue" class="tram-fare-queue">ПАССАЖИР 1 / 3</span>
+              <span class="tram-fare-price-tag">ПРОЕЗД: 20 $F</span>
+            </div>
+            <div id="tram-fare-name" class="tram-fare-name">Бабка</div>
+            <div id="tram-fare-speech" class="tram-fare-speech">«Вот, милок, держи за проезд!»</div>
+          </div>
+        </div>
+
+        <div id="tram-fare-cash-pane" class="tram-fare-pane hidden">
+          <div class="tram-cash-stats">
+            <div class="tram-cash-box"><span>ДАНО:</span> <b id="tram-fare-given">100 $F</b></div>
+            <div class="tram-cash-box warn"><span>СДАЧА НУЖНА:</span> <b id="tram-fare-change-need">80 $F</b></div>
+            <div class="tram-cash-box ok"><span>ВЫБРАНО:</span> <b id="tram-fare-change-picked">0 $F</b></div>
+          </div>
+          <div id="tram-fare-handed-tray" class="tram-handed-tray"></div>
+          <div class="tram-drawer-label">ВЫБЕРИ СДАЧУ МОНЕТАМИ ФОГА И ФОЛЛАРАМИ:</div>
+          <div id="tram-fare-drawer" class="tram-fare-drawer">
+            <button type="button" class="tram-denom-btn coin" data-denom="1"><img src="assets/fog_coin.png" alt="1 Ф" /><span>+1 $F</span></button>
+            <button type="button" class="tram-denom-btn coin" data-denom="5"><img src="assets/fog_coin.png" alt="5 Ф" /><span>+5 $F</span></button>
+            <button type="button" class="tram-denom-btn coin" data-denom="10"><img src="assets/fog_coin.png" alt="10 Ф" /><span>+10 $F</span></button>
+            <button type="button" class="tram-denom-btn bill" data-denom="20"><img src="assets/follar_bill.png" alt="20 Ф" /><span>+20 $F</span></button>
+            <button type="button" class="tram-denom-btn bill" data-denom="50"><img src="assets/follar_bill.png" alt="50 Ф" /><span>+50 $F</span></button>
+          </div>
+          <div class="tram-picked-row">
+            <div id="tram-fare-picked-chips" class="tram-picked-chips"></div>
+            <button id="tram-fare-reset-btn" class="tram-mini-btn" type="button">↩ СБРОС</button>
+          </div>
+          <div id="tram-fare-cash-msg" class="tram-fare-hint">Набери точную сдачу и выдай билет</div>
+          <button id="tram-fare-confirm-btn" class="tram-fare-confirm-btn" type="button">🎫 ВЫДАТЬ СДАЧУ И БИЛЕТ</button>
+        </div>
+
+        <div id="tram-fare-card-pane" class="tram-fare-pane hidden">
+          <div class="tram-card-step-row">
+            <button id="tram-grab-terminal-btn" class="tram-grab-terminal-btn" type="button">📟 1. ВЗЯТЬ ТЕРМИНАЛ ОПЛАТЫ</button>
+          </div>
+          <div id="tram-pos-machine" class="tram-pos-machine locked">
+            <div class="tram-pos-header">
+              <span>МУРИНО-PAY POS</span>
+              <span id="tram-pos-led" class="tram-pos-led"></span>
+            </div>
+            <div id="tram-pos-screen" class="tram-pos-screen">Сначала возьми терминал</div>
+            <div id="tram-swipe-track" class="tram-swipe-track">
+              <div id="tram-swipe-fill" class="tram-swipe-fill"></div>
+              <div class="tram-swipe-arrows">ПРИЛОЖИ И ПРОВЕДИ КАРТУ ➔➔➔</div>
+              <div id="tram-swipe-card" class="tram-swipe-card">
+                <span id="tram-bank-card-label">💳 МУРИНО-БАНК</span>
+              </div>
+            </div>
+          </div>
+          <button id="tram-return-card-btn" class="tram-fare-confirm-btn hidden" type="button">💳 3. ВЕРНУТЬ КАРТУ И ВЫДАТЬ БИЛЕТ</button>
+        </div>
+
+        <div id="tram-ticket-fly" class="tram-ticket-fly hidden">
+          <img src="assets/tram_ticket.png" alt="Билет" />
+          <span>БИЛЕТ ВЫДАН • 20 $F</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mellstroy Corner Emotion Video PiP (chromakeyed onto canvas) -->
+    <div id="tram-emotion-pip" class="tram-emotion-pip hidden">
+      <canvas id="tram-emotion-canvas" width="248" height="176"></canvas>
+      <video id="tram-emotion-video" playsinline preload="auto"></video>
+      <div id="tram-emotion-label" class="tram-emotion-label">💰 ЧТО ЗА БИЗНЕС!</div>
+    </div>
+
+    <!-- Temporary Route Toast -->
+    <div id="tram-trip-toast" class="tram-trip-toast hidden"></div>
+
     <!-- Start Overlay (MellstroyUniverse Main Menu) -->
     <div id="start-overlay" class="overlay start-screen start-intro">
       <div class="start-bg-photo" aria-hidden="true"></div>
@@ -770,13 +880,14 @@
     </div>
   </div>
 
-  <script src="config.js?v=20261206e"></script>
-  <script src="audio_fx.js?v=20261206e"></script>
-  <script src="effects.js?v=20261206e"></script>
-  <script src="zone-coop.js?v=20261206e"></script>
-  <script src="dialog_system.js?v=20261206e"></script>
-  <script src="milk_quest.js?v=20261206e"></script>
-  <script src="test-mode.js?v=20261206e"></script>
-  <script src="game.js?v=20261206e"></script>
+  <script src="config.js?v=20261206f"></script>
+  <script src="audio_fx.js?v=20261206f"></script>
+  <script src="effects.js?v=20261206f"></script>
+  <script src="zone-coop.js?v=20261206f"></script>
+  <script src="dialog_system.js?v=20261206f"></script>
+  <script src="milk_quest.js?v=20261206f"></script>
+  <script src="tram_route.js?v=20261206f"></script>
+  <script src="test-mode.js?v=20261206f"></script>
+  <script src="game.js?v=20261206f"></script>
 </body>
 </html>

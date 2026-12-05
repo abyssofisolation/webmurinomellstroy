@@ -596,15 +596,15 @@
   sprites.kppGigaMyt.src = "assets/kpp_giga_myt.png?v=20261205i";
   sprites.gigaKppWorld.src = "assets/giga_kpp_world.png?v=20261205i";
   sprites.mytBorderBg.src = "assets/mytishchi_border_bg.jpg?v=20261205i";
-  sprites.tramDepotBg.src = "assets/tram_depot_bg.jpg?v=20261206e";
-  sprites.tramExterior.src = "assets/tram_exterior.png?v=20261206e";
-  sprites.tramInteriorBg.src = "assets/tram_interior_bg.jpg?v=20261206e";
-  sprites.tramMountedPantograph.src = "assets/tram_mounted_pantograph.png?v=20261206e";
-  sprites.tramMountedMotor.src = "assets/tram_mounted_motor.png?v=20261206e";
-  sprites.tramPatchBattery.src = "assets/tram_patch_battery.png?v=20261206e";
-  sprites.tramPatchSandbox.src = "assets/tram_patch_sandbox.png?v=20261206e";
-  sprites.tramPatchFuse.src = "assets/tram_patch_fuse.png?v=20261206e";
-  sprites.tramPatchController.src = "assets/tram_patch_controller.png?v=20261206e";
+  sprites.tramDepotBg.src = "assets/tram_depot_bg.jpg?v=20261206f";
+  sprites.tramExterior.src = "assets/tram_exterior.png?v=20261206f";
+  sprites.tramInteriorBg.src = "assets/tram_interior_bg.jpg?v=20261206f";
+  sprites.tramMountedPantograph.src = "assets/tram_mounted_pantograph.png?v=20261206f";
+  sprites.tramMountedMotor.src = "assets/tram_mounted_motor.png?v=20261206f";
+  sprites.tramPatchBattery.src = "assets/tram_patch_battery.png?v=20261206f";
+  sprites.tramPatchSandbox.src = "assets/tram_patch_sandbox.png?v=20261206f";
+  sprites.tramPatchFuse.src = "assets/tram_patch_fuse.png?v=20261206f";
+  sprites.tramPatchController.src = "assets/tram_patch_controller.png?v=20261206f";
   sprites.projSeedShell.src = "assets/proj_seed_shell.png";
   sprites.projStone.src = "assets/proj_stone.png";
   for (let i = 1; i <= 5; i++) {
@@ -8479,6 +8479,11 @@
       if (s.x > CANVAS_W) s.x -= CANVAS_W;
     }
 
+    if (window.MurinoTramRoute) {
+      window.MurinoTramRoute.syncLaunchButton();
+      window.MurinoTramRoute.updateDepotCloud(dt);
+    }
+
     if (!state.started || state.dead || state.paused) return;
 
     // Fade-to-black zone transition MUST always progress BEFORE any NPC/camera/modal checks
@@ -15279,6 +15284,12 @@
           },
         });
       }
+      if (window.MurinoTramRoute && window.MurinoTramRoute.isDepotCloudVisible()) {
+        drawList.push({
+          sortY: 626,
+          fn: () => window.MurinoTramRoute.drawDepotCloud(ctx, camX, CANVAS_W),
+        });
+      }
     }
   }
 
@@ -15566,6 +15577,9 @@
       } else if (state.range.open) {
         try { updateShootingRange(dt); } catch (err) { console.error("Update range error:", err); }
         try { drawShootingRange(); } catch (err) { console.error("Draw range error:", err); }
+      } else if (window.MurinoTramRoute && window.MurinoTramRoute.isActive()) {
+        try { window.MurinoTramRoute.update(dt); } catch (err) { console.error("TramRoute update error:", err); }
+        try { window.MurinoTramRoute.draw(ctx, CANVAS_W, CANVAS_H); } catch (err) { console.error("TramRoute render error:", err); }
       } else {
         try { update(dt); } catch (err) { console.error("Update error:", err); }
         try { render(); } catch (err) { console.error("Render error:", err); }
@@ -15621,6 +15635,53 @@
       closeTajikDialog,
       setNpcAlphaFade,
       onNpcDialogClosed,
+    });
+  }
+
+  if (window.MurinoTramRoute) {
+    window.MurinoTramRoute.init({
+      state,
+      sprites,
+      settings,
+      keys,
+      get audioCtx() {
+        return audioCtx;
+      },
+      spendFollars(amount) {
+        if (state.follars < amount) return false;
+        state.follars -= amount;
+        try { localStorage.setItem(STORAGE_KEY, String(state.follars)); } catch (_) {}
+        updateFollarsHUD();
+        return true;
+      },
+      grantFollars(amount) {
+        state.follars += amount;
+        try { localStorage.setItem(STORAGE_KEY, String(state.follars)); } catch (_) {}
+        updateFollarsHUD();
+      },
+      pushPopup(x, y, text, color, maxAge) {
+        state.popups.push({
+          x,
+          y,
+          text,
+          color: color || "#fde047",
+          age: 0,
+          maxAge: maxAge || 1.35,
+        });
+      },
+      getPlayerNick() {
+        return (coop.nick || (playerNameInput && playerNameInput.value) || localStorage.getItem(NICK_KEY) || "МЕЛЛСТРОЙ").trim() || "МЕЛЛСТРОЙ";
+      },
+      showMytDialog,
+      closeMytDialog,
+      enterDepotImmediate() {
+        keys.clear();
+        state.transition.active = false;
+        state.transition.alpha = 0;
+        completeZoneSwap({ targetZone: "tram_depot", spawnX: 648, spawnY: 612 });
+        state.transition.active = false;
+        state.cameraX = 80;
+      },
     });
   }
 

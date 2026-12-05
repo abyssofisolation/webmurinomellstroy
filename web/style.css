@@ -3982,3 +3982,745 @@ html, body {
   user-select: none;
   font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24;
 }
+
+/* =========================================================
+   TRAM ROUTE • LAUNCH CUTSCENE, FARE MINIGAME & HUD
+   ========================================================= */
+
+#game-root.tram-cutscene-hud-hidden #hud-top,
+#game-root.tram-cutscene-hud-hidden #quests-tab-btn,
+#game-root.tram-cutscene-hud-hidden #quick-hotbar-hud,
+#game-root.tram-cutscene-hud-hidden #interact-btn,
+#game-root.tram-cutscene-hud-hidden #joystick-zone,
+#game-root.tram-cutscene-hud-hidden #skill-bratva-btn,
+#game-root.tram-cutscene-hud-hidden #skill-teleport-btn,
+#game-root.tram-cutscene-hud-hidden #punch-btn,
+#game-root.tram-cutscene-hud-hidden #zone-banner,
+#game-root.tram-cutscene-hud-hidden #milk-wave-hud,
+#game-root.tram-cutscene-hud-hidden #chat-box,
+#game-root.tram-cutscene-hud-hidden #tram-launch-btn {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  visibility: hidden !important;
+  transition: opacity 0.4s ease, visibility 0.4s ease;
+}
+
+.tram-launch-btn {
+  position: absolute;
+  top: 66px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 28;
+  padding: 11px 24px;
+  border-radius: 999px;
+  border: 2.5px solid #fde047;
+  background: linear-gradient(135deg, #0ea5e9 0%, #10b981 100%);
+  color: #ffffff;
+  font-family: Tahoma, Arial, sans-serif;
+  font-weight: 900;
+  font-size: 15px;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  box-shadow: 0 8px 26px rgba(14, 165, 233, 0.55), 0 0 18px rgba(253, 224, 71, 0.45);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+  animation: tramLaunchPulse 1.6s infinite ease-in-out;
+}
+
+.tram-launch-btn:hover {
+  transform: translateX(-50%) translateY(-2px) scale(1.03);
+  box-shadow: 0 12px 30px rgba(16, 185, 129, 0.72);
+}
+
+@keyframes tramLaunchPulse {
+  0%, 100% { box-shadow: 0 6px 20px rgba(14, 165, 233, 0.52), 0 0 12px rgba(253, 224, 71, 0.4); }
+  50% { box-shadow: 0 8px 30px rgba(16, 185, 129, 0.78), 0 0 22px rgba(253, 224, 71, 0.75); }
+}
+
+.tram-route-hud {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 28;
+  width: min(940px, 95vw);
+  padding: 9px 14px 8px;
+  border-radius: 16px;
+  background: rgba(10, 16, 28, 0.86);
+  backdrop-filter: blur(10px);
+  border: 1.5px solid rgba(56, 189, 248, 0.48);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.52);
+  color: #f8fafc;
+  font-family: Tahoma, Arial, sans-serif;
+}
+
+.tram-route-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.tram-route-main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.tram-route-leg {
+  font-weight: 900;
+  font-size: 13.5px;
+  color: #e0f2fe;
+  letter-spacing: 0.3px;
+}
+
+.tram-route-timer {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(14, 165, 233, 0.25);
+  border: 1px solid rgba(56, 189, 248, 0.65);
+  color: #7dd3fc;
+  font-weight: 900;
+  font-size: 12px;
+}
+
+.tram-route-stat {
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(30, 41, 59, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  font-size: 12px;
+  font-weight: 800;
+  color: #e2e8f0;
+}
+
+.tram-route-stat.gold {
+  color: #fde047;
+  border-color: rgba(250, 204, 21, 0.5);
+}
+
+.tram-route-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tram-hud-btn {
+  padding: 6px 12px;
+  border-radius: 10px;
+  border: 1.5px solid #38bdf8;
+  background: linear-gradient(180deg, #0284c7, #0369a1);
+  color: #ffffff;
+  font-weight: 900;
+  font-size: 12px;
+  cursor: pointer;
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+
+.tram-hud-btn:hover {
+  filter: brightness(1.12);
+  transform: translateY(-1px);
+}
+
+.tram-hud-btn.accent {
+  border-color: #fde047;
+  background: linear-gradient(180deg, #f59e0b, #d97706);
+}
+
+.tram-route-breadcrumbs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  flex-wrap: wrap;
+  font-size: 11px;
+}
+
+.tram-crumb {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(30, 41, 59, 0.72);
+  color: #94a3b8;
+  font-weight: 700;
+  border: 1px solid transparent;
+}
+
+.tram-crumb.done {
+  color: #6ee7b7;
+  background: rgba(16, 185, 129, 0.16);
+}
+
+.tram-crumb.active {
+  color: #ffffff;
+  background: rgba(14, 165, 233, 0.45);
+  border-color: #7dd3fc;
+  font-weight: 900;
+}
+
+.tram-crumb-arrow {
+  color: #64748b;
+  font-weight: 900;
+}
+
+/* Chapter 2 Title Card */
+.tram-chapter-banner {
+  position: absolute;
+  inset: 0;
+  z-index: 45;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 52px;
+  pointer-events: none;
+}
+
+.tram-confetti-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.tram-confetti-piece {
+  position: absolute;
+  top: -16px;
+  width: 10px;
+  height: 16px;
+  border-radius: 2px;
+  animation: tramConfettiFall linear forwards;
+}
+
+@keyframes tramConfettiFall {
+  0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(560px) rotate(520deg); opacity: 0; }
+}
+
+.tram-chapter-card {
+  position: relative;
+  text-align: center;
+  padding: 18px 34px 20px;
+  border-radius: 20px;
+  background: radial-gradient(circle at top, rgba(14, 116, 144, 0.94), rgba(15, 23, 42, 0.96));
+  border: 3px solid #fde047;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.7), 0 0 38px rgba(250, 204, 21, 0.5);
+  animation: chapterCardPop 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes chapterCardPop {
+  from { opacity: 0; transform: translateY(-28px) scale(0.92); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.tram-chapter-cleared {
+  font-size: 12px;
+  font-weight: 900;
+  color: #86efac;
+  letter-spacing: 1.2px;
+  margin-bottom: 6px;
+}
+
+.tram-chapter-title {
+  font-size: clamp(24px, 3.6vw, 36px);
+  font-weight: 900;
+  color: #fef08a;
+  text-shadow: 0 3px 0 #7c2d12, 0 0 24px rgba(250, 204, 21, 0.65);
+  letter-spacing: 1px;
+}
+
+.tram-chapter-badges {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+.tram-badge-chip {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(253, 224, 71, 0.6);
+  color: #f8fafc;
+  font-size: 11.5px;
+  font-weight: 800;
+}
+
+/* Interactive Fare Minigame Overlay */
+.tram-fare-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 36;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0 12px 18px;
+  background: rgba(2, 6, 23, 0.32);
+}
+
+.tram-fare-card {
+  position: relative;
+  width: min(560px, 95vw);
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.97), rgba(9, 13, 24, 0.98));
+  border: 2.5px solid #38bdf8;
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.72);
+  color: #f8fafc;
+  font-family: Tahoma, Arial, sans-serif;
+}
+
+.tram-fare-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.25);
+}
+
+.tram-fare-portrait {
+  width: 68px;
+  height: 68px;
+  border-radius: 12px;
+  object-fit: contain;
+  background: rgba(30, 41, 59, 0.9);
+  border: 2px solid #38bdf8;
+  flex-shrink: 0;
+}
+
+.tram-fare-meta {
+  flex: 1;
+  min-width: 0;
+}
+
+.tram-fare-top-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 3px;
+}
+
+.tram-fare-queue {
+  font-size: 11px;
+  font-weight: 900;
+  color: #7dd3fc;
+}
+
+.tram-fare-price-tag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.22);
+  border: 1px solid #34d399;
+  color: #6ee7b7;
+  font-size: 11px;
+  font-weight: 900;
+}
+
+.tram-fare-name {
+  font-size: 16px;
+  font-weight: 900;
+  color: #fde047;
+}
+
+.tram-fare-speech {
+  font-size: 12.5px;
+  color: #cbd5e1;
+  margin-top: 2px;
+}
+
+.tram-fare-pane {
+  margin-top: 10px;
+}
+
+.tram-cash-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.tram-cash-box {
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: rgba(30, 41, 59, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  text-align: center;
+  font-size: 11.5px;
+}
+
+.tram-cash-box span {
+  display: block;
+  font-size: 10px;
+  color: #94a3b8;
+  font-weight: 800;
+}
+
+.tram-cash-box b {
+  font-size: 14px;
+  color: #f8fafc;
+}
+
+.tram-cash-box.warn b { color: #fde047; }
+.tram-cash-box.ok b { color: #6ee7b7; }
+
+.tram-handed-tray {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 8px 0 6px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: rgba(2, 6, 23, 0.72);
+  border: 1px dashed rgba(250, 204, 21, 0.4);
+  min-height: 36px;
+}
+
+.tram-handed-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 8px;
+  background: rgba(30, 41, 59, 0.92);
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #fef08a;
+}
+
+.tram-handed-chip img {
+  height: 22px;
+  width: auto;
+  object-fit: contain;
+}
+
+.tram-drawer-label {
+  font-size: 10.5px;
+  font-weight: 900;
+  color: #94a3b8;
+  margin: 4px 0 6px;
+}
+
+.tram-fare-drawer {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+
+.tram-denom-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 6px 4px;
+  border-radius: 10px;
+  border: 1.5px solid #475569;
+  background: rgba(30, 41, 59, 0.95);
+  color: #fef08a;
+  font-weight: 900;
+  font-size: 11.5px;
+  cursor: pointer;
+  transition: transform 0.1s ease, border-color 0.1s ease;
+}
+
+.tram-denom-btn:hover {
+  transform: translateY(-2px);
+  border-color: #fde047;
+}
+
+.tram-denom-btn img {
+  height: 28px;
+  width: auto;
+  object-fit: contain;
+}
+
+.tram-picked-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.tram-picked-chips {
+  flex: 1;
+  min-height: 30px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: rgba(2, 6, 23, 0.78);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+
+.tram-picked-chip {
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: #0f766e;
+  color: #ecfeff;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  border: 1px solid #2dd4bf;
+}
+
+.tram-mini-btn {
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid #64748b;
+  background: #1e293b;
+  color: #e2e8f0;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.tram-fare-hint {
+  margin: 6px 0 8px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 800;
+  color: #7dd3fc;
+}
+
+.tram-fare-hint.error {
+  color: #fca5a5;
+}
+
+.tram-fare-confirm-btn {
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 2px solid #86efac;
+  background: linear-gradient(180deg, #10b981, #059669);
+  color: #ffffff;
+  font-weight: 900;
+  font-size: 13.5px;
+  cursor: pointer;
+}
+
+.tram-fare-confirm-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.tram-card-step-row {
+  margin-bottom: 8px;
+}
+
+.tram-grab-terminal-btn {
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 2px solid #7dd3fc;
+  background: linear-gradient(180deg, #0284c7, #0369a1);
+  color: #ffffff;
+  font-weight: 900;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.tram-grab-terminal-btn.active {
+  border-color: #6ee7b7;
+  background: #065f46;
+}
+
+.tram-pos-machine {
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #1e293b, #0f172a);
+  border: 2px solid #475569;
+  margin-bottom: 8px;
+  transition: opacity 0.2s ease, border-color 0.2s ease;
+}
+
+.tram-pos-machine.locked {
+  opacity: 0.48;
+  pointer-events: none;
+}
+
+.tram-pos-machine.ready {
+  border-color: #38bdf8;
+}
+
+.tram-pos-machine.approved {
+  border-color: #10b981;
+}
+
+.tram-pos-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 900;
+  color: #94a3b8;
+  margin-bottom: 6px;
+}
+
+.tram-pos-led {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #f59e0b;
+  box-shadow: 0 0 8px #f59e0b;
+}
+
+.tram-pos-machine.approved .tram-pos-led {
+  background: #10b981;
+  box-shadow: 0 0 10px #10b981;
+}
+
+.tram-pos-screen {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #064e3b;
+  border: 1px solid #34d399;
+  color: #a7f3d0;
+  font-family: Consolas, monospace;
+  font-weight: 800;
+  font-size: 13px;
+  text-align: center;
+  margin-bottom: 8px;
+}
+
+.tram-swipe-track {
+  position: relative;
+  height: 52px;
+  border-radius: 10px;
+  background: #020617;
+  border: 2px dashed rgba(56, 189, 248, 0.55);
+  overflow: hidden;
+  user-select: none;
+  touch-action: none;
+}
+
+.tram-swipe-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0%;
+  background: linear-gradient(90deg, rgba(14, 165, 233, 0.28), rgba(16, 185, 129, 0.5));
+  pointer-events: none;
+}
+
+.tram-swipe-arrows {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 14px;
+  font-size: 11px;
+  font-weight: 900;
+  color: rgba(148, 163, 184, 0.72);
+  pointer-events: none;
+}
+
+.tram-swipe-card {
+  position: absolute;
+  top: 5px;
+  left: 6px;
+  width: 150px;
+  height: 38px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #2563eb, #7c3aed);
+  border: 1.5px solid #e0f2fe;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+}
+
+.tram-swipe-card:active {
+  cursor: grabbing;
+}
+
+.tram-ticket-fly {
+  margin-top: 8px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: rgba(16, 185, 129, 0.18);
+  border: 1.5px solid #34d399;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 12px;
+  font-weight: 900;
+  color: #a7f3d0;
+}
+
+.tram-ticket-fly img {
+  height: 36px;
+  width: auto;
+}
+
+/* Corner Emotion Video PiP */
+.tram-emotion-pip {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  z-index: 46;
+  width: 248px;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #020617;
+  border: 2.5px solid #fde047;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.78), 0 0 22px rgba(250, 204, 21, 0.45);
+  pointer-events: none;
+  animation: pipPop 0.25s ease-out;
+}
+
+@keyframes pipPop {
+  from { opacity: 0; transform: translateY(18px) scale(0.9); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.tram-emotion-pip canvas {
+  display: block;
+  width: 248px;
+  height: 176px;
+  background: radial-gradient(circle at 50% 40%, rgba(250, 204, 21, 0.25), rgba(15, 23, 42, 0.96));
+}
+
+.tram-emotion-pip video {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.tram-emotion-label {
+  padding: 5px 8px;
+  background: linear-gradient(90deg, #0f172a, #1e293b);
+  color: #fde047;
+  font-family: Tahoma, Arial, sans-serif;
+  font-size: 12px;
+  font-weight: 900;
+  text-align: center;
+  letter-spacing: 0.4px;
+}
+
+.tram-trip-toast {
+  position: absolute;
+  top: 108px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 42;
+  padding: 9px 18px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.94);
+  border: 2px solid #38bdf8;
+  color: #e0f2fe;
+  font-family: Tahoma, Arial, sans-serif;
+  font-weight: 900;
+  font-size: 13.5px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+}

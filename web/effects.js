@@ -6322,6 +6322,8 @@
     drawMytishchiBorderBackdrop,
     drawTramDepotBackdrop,
     drawTramInteriorBackdrop,
+    drawJackStand,
+    drawOverheadPowerLines,
     drawAeroWashingMachine,
     drawLaundryBathtub,
     drawLaundryStation,
