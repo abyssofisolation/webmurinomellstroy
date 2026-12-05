@@ -5842,24 +5842,14 @@
     drawJackStand(ctx, tramLeft + 152, tramBottom - 38, tramBottom + 4);
     drawJackStand(ctx, tramLeft + 812, tramBottom - 38, tramBottom + 4);
 
-    // 4. Warm interior cabin window glow (when Battery or Fuse are installed!)
-    if (installed.battery || allDone) {
-      const glowA = allDone ? 0.52 : 0.36;
-      const winBands = [
-        [0.168, 0.273],
-        [0.282, 0.388],
-        [0.517, 0.625],
-        [0.634, 0.742],
-        [0.875, 0.962],
-      ];
-      for (const [fx0, fx1] of winBands) {
-        const wx = tramLeft + fx0 * tramW;
-        const ww = (fx1 - fx0) * tramW;
-        const wy = tramTop + tramH * 0.17;
-        const wh = tramH * 0.28;
-        ctx.fillStyle = `rgba(253, 224, 71, ${glowA})`;
-        ctx.fillRect(wx, wy, ww, wh);
-      }
+    // 4. Native underbody side-profile Traction Motor mounted behind the green lower skirt bay
+    if (installed.motor && sprites && sprites.tramMountedMotor && sprites.tramMountedMotor.complete && sprites.tramMountedMotor.naturalWidth > 0) {
+      const mImg = sprites.tramMountedMotor;
+      const mx = 884 - camX;
+      const mh = 52;
+      const mw = Math.round((mImg.naturalWidth / mImg.naturalHeight) * mh);
+      const my = 540;
+      ctx.drawImage(mImg, mx - mw / 2, my, mw, mh);
     }
 
     // 5. Base Vintage Dolphin Tram exterior sprite (wheelless cutout: natural aspect 250/1120)
@@ -5876,7 +5866,7 @@
       ctx.fillRect(tramLeft + 8, tramTop + 6, tramW - 16, drawBodyH - 6);
     }
 
-    // 5b. Solid tempered glass replacement over broken window panes when parts get installed!
+    // 5b. Clean weathered Soviet tempered glass replacement over broken window panes (NO yellow glow!)
     const drawRestoredGlass = (fx0, fx1) => {
       const gx = tramLeft + fx0 * tramW;
       const gw = (fx1 - fx0) * tramW;
@@ -5884,13 +5874,8 @@
       const gh = tramH * 0.285;
       ctx.save();
       const wg = ctx.createLinearGradient(gx, gy, gx + gw, gy + gh);
-      if (installed.battery) {
-        wg.addColorStop(0, "rgba(254, 240, 138, 0.96)");
-        wg.addColorStop(1, "rgba(234, 179, 8, 0.92)");
-      } else {
-        wg.addColorStop(0, "rgba(116, 150, 166, 0.97)");
-        wg.addColorStop(1, "rgba(76, 102, 118, 0.97)");
-      }
+      wg.addColorStop(0, "rgba(102, 128, 140, 0.96)");
+      wg.addColorStop(1, "rgba(62, 82, 92, 0.96)");
       ctx.fillStyle = wg;
       ctx.beginPath();
       ctx.roundRect(gx, gy, gw, gh, 5);
@@ -5908,7 +5893,7 @@
       ctx.stroke();
 
       // Subtle glass sheen diagonal streak
-      ctx.fillStyle = "rgba(255, 255, 255, 0.24)";
+      ctx.fillStyle = "rgba(255, 255, 255, 0.14)";
       ctx.beginPath();
       ctx.moveTo(gx + 10, gy + gh - 6);
       ctx.lineTo(gx + 26, gy + 6);
@@ -5921,45 +5906,16 @@
     if (installed.sandbox || installed.controller) drawRestoredGlass(0.282, 0.388);
     if (installed.fuse || installed.battery) drawRestoredGlass(0.517, 0.625);
 
-    // 6. Physically bolt Traction Motor onto front bogie bay once installed
-    if (installed.motor && sprites && sprites.questTractionMotor && sprites.questTractionMotor.complete) {
-      const mImg = sprites.questTractionMotor;
-      const mx = 867 - camX;
-      const my = 546;
-      const mh = 46;
-      const srcH = Math.round(mImg.naturalHeight * 0.92);
-      const mw = Math.round((mImg.naturalWidth / srcH) * mh);
-      // Dark steel undercarriage mount plate
-      ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
-      ctx.beginPath();
-      ctx.roundRect(mx - mw * 0.52, my - mh * 0.52, mw * 1.04, mh * 0.96, 6);
-      ctx.fill();
-      ctx.drawImage(mImg, 0, 0, mImg.naturalWidth, srcH, mx - mw / 2, my - mh / 2, mw, mh);
-    }
-
-    // 7. Physically mount Pantograph on roof connecting cleanly from y=325 up to catenaryY=228
-    if (installed.pantograph && sprites && sprites.questPantograph && sprites.questPantograph.complete) {
-      const pImg = sprites.questPantograph;
+    // 6. Physically mount native side-profile Pantograph on roof bridging roofContactY=326 up to catenaryY=228
+    if (installed.pantograph && sprites && sprites.tramMountedPantograph && sprites.tramMountedPantograph.complete && sprites.tramMountedPantograph.naturalWidth > 0) {
+      const pImg = sprites.tramMountedPantograph;
       const px = pantographX - camX;
-      const ph = roofContactY - catenaryY + 6; // 103px bridging roof to wire cleanly
+      const ph = roofContactY - catenaryY + 3; // 100px resting flat on roof up to copper wire
       const pw = Math.round((pImg.naturalWidth / pImg.naturalHeight) * ph);
-      ctx.drawImage(pImg, px - pw / 2, catenaryY - 4, pw, ph);
+      ctx.drawImage(pImg, px - pw / 2, catenaryY - 1, pw, ph);
     }
 
-    // 8. High-voltage Fuse indicator & Battery headlight beam on front nose
-    if (installed.fuse) {
-      const fx = 1138 - camX;
-      const fy = tramTop + 14;
-      ctx.fillStyle = "#22c55e";
-      ctx.beginPath();
-      ctx.arc(fx, fy, 4.5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "rgba(34, 197, 94, 0.35)";
-      ctx.beginPath();
-      ctx.arc(fx, fy, 11, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
+    // 7. Battery headlight beam on front nose once battery power is active
     if (installed.battery) {
       const hx = tramLeft + tramW * 0.992;
       const hy = tramTop + tramH * 0.655;
@@ -6026,98 +5982,21 @@
     const installed = opts.installed || {};
     ctx.save();
 
-    // Warm salon ceiling lamps glow along the entire central walkway once Battery is installed
-    if (installed.battery) {
-      for (const lx of [340, 620, 885, 1105]) {
-        const g = ctx.createRadialGradient(lx - camX, 310, 24, lx - camX, 310, 240);
-        g.addColorStop(0, "rgba(253, 224, 71, 0.16)");
-        g.addColorStop(1, "rgba(253, 224, 71, 0)");
-        ctx.fillStyle = g;
-        ctx.fillRect(lx - camX - 240, 140, 480, 320);
-      }
+    // Seamlessly composite pixel-aligned in-world installed bay patches (zero pasted icons or artificial glows!)
+    if (installed.battery && sprites && sprites.tramPatchBattery && sprites.tramPatchBattery.complete) {
+      ctx.drawImage(sprites.tramPatchBattery, 712 - camX, 286, 128, 126);
     }
 
-    // Restore cracked upper-middle window pane in cutaway interior when fuse or battery is installed
-    if (installed.fuse || installed.battery) {
-      const igx = 660 - camX;
-      const igy = 128;
-      const igw = 104;
-      const igh = 68;
-      ctx.fillStyle = installed.battery ? "rgba(253, 224, 71, 0.85)" : "rgba(116, 150, 166, 0.94)";
-      ctx.beginPath();
-      ctx.roundRect(igx, igy, igw, igh, 4);
-      ctx.fill();
-      ctx.strokeStyle = "#1e293b";
-      ctx.lineWidth = 1.8;
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(igx + 2, igy + 23);
-      ctx.lineTo(igx + igw - 2, igy + 23);
-      ctx.moveTo(igx + igw * 0.5, igy);
-      ctx.lineTo(igx + igw * 0.5, igy + 23);
-      ctx.stroke();
+    if (installed.sandbox && sprites && sprites.tramPatchSandbox && sprites.tramPatchSandbox.complete) {
+      ctx.drawImage(sprites.tramPatchSandbox, 848 - camX, 380, 118, 80);
     }
 
-    // Physically mount each installed interior part sprite right onto its dedicated engineering bay!
-    if (installed.battery && sprites && sprites.questTramBattery && sprites.questTramBattery.complete) {
-      const bx = 776 - camX;
-      const by = 369;
-      ctx.fillStyle = "rgba(15, 23, 42, 0.82)";
-      ctx.beginPath();
-      ctx.roundRect(bx - 52, by - 31, 104, 62, 6);
-      ctx.fill();
-      ctx.strokeStyle = "#475569";
-      ctx.lineWidth = 1.8;
-      ctx.stroke();
-      const bImg = sprites.questTramBattery;
-      const bh = 54;
-      const bw = Math.round((bImg.naturalWidth / bImg.naturalHeight) * bh);
-      ctx.drawImage(bImg, bx - bw / 2, by - bh / 2, bw, bh);
+    if (installed.fuse && sprites && sprites.tramPatchFuse && sprites.tramPatchFuse.complete) {
+      ctx.drawImage(sprites.tramPatchFuse, 1018 - camX, 124, 100, 84);
     }
 
-    if (installed.sandbox && sprites && sprites.questSandbox && sprites.questSandbox.complete) {
-      const sx = 907 - camX;
-      const sy = 420;
-      ctx.fillStyle = "rgba(12, 16, 20, 0.72)";
-      ctx.beginPath();
-      ctx.roundRect(sx - 44, sy - 25, 88, 50, 6);
-      ctx.fill();
-      const sImg = sprites.questSandbox;
-      const sh = 50;
-      const sw = Math.round((sImg.naturalWidth / sImg.naturalHeight) * sh);
-      ctx.drawImage(sImg, sx - sw / 2, sy - sh / 2, sw, sh);
-    }
-
-    if (installed.fuse && sprites && sprites.questFuseRelay && sprites.questFuseRelay.complete) {
-      const fx = 1063 - camX;
-      const fy = 166;
-      const fImg = sprites.questFuseRelay;
-      const fh = 62;
-      const fw = Math.round((fImg.naturalWidth / fImg.naturalHeight) * fh);
-      ctx.drawImage(fImg, fx - fw / 2, fy - fh / 2, fw, fh);
-      if (installed.battery) {
-        ctx.fillStyle = "#22c55e";
-        ctx.beginPath();
-        ctx.arc(fx + 10, fy - 12, 4, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-
-    if (installed.controller && sprites && sprites.questControllerHandle && sprites.questControllerHandle.complete) {
-      const cx = 1126 - camX;
-      const cy = 315;
-      const cImg = sprites.questControllerHandle;
-      const ch = 58;
-      const cw = Math.round((cImg.naturalWidth / cImg.naturalHeight) * ch);
-      ctx.drawImage(cImg, cx - cw / 2, cy - ch / 2, cw, ch);
-    }
-
-    // Subtle dashboard indicator glow once Battery + Fuse are ready
-    if (installed.battery && installed.fuse) {
-      ctx.fillStyle = "rgba(56, 189, 248, 0.45)";
-      ctx.beginPath();
-      ctx.arc(1158 - camX, 278, 16, 0, Math.PI * 2);
-      ctx.fill();
+    if (installed.controller && sprites && sprites.tramPatchController && sprites.tramPatchController.complete) {
+      ctx.drawImage(sprites.tramPatchController, 1076 - camX, 268, 68, 72);
     }
 
     // Minimal Exit Door plaque at middle staircase (clear of bottom quick-hotbar and slots!)

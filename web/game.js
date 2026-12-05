@@ -453,6 +453,12 @@
     tramDepotBg: new Image(),
     tramExterior: new Image(),
     tramInteriorBg: new Image(),
+    tramMountedPantograph: new Image(),
+    tramMountedMotor: new Image(),
+    tramPatchBattery: new Image(),
+    tramPatchSandbox: new Image(),
+    tramPatchFuse: new Image(),
+    tramPatchController: new Image(),
     projSeedShell: new Image(),
     projStone: new Image(),
     janitorsCalm: [],
@@ -590,9 +596,15 @@
   sprites.kppGigaMyt.src = "assets/kpp_giga_myt.png?v=20261205i";
   sprites.gigaKppWorld.src = "assets/giga_kpp_world.png?v=20261205i";
   sprites.mytBorderBg.src = "assets/mytishchi_border_bg.jpg?v=20261205i";
-  sprites.tramDepotBg.src = "assets/tram_depot_bg.jpg?v=20261206a";
-  sprites.tramExterior.src = "assets/tram_exterior.png?v=20261206a";
-  sprites.tramInteriorBg.src = "assets/tram_interior_bg.jpg?v=20261206a";
+  sprites.tramDepotBg.src = "assets/tram_depot_bg.jpg?v=20261206b";
+  sprites.tramExterior.src = "assets/tram_exterior.png?v=20261206b";
+  sprites.tramInteriorBg.src = "assets/tram_interior_bg.jpg?v=20261206b";
+  sprites.tramMountedPantograph.src = "assets/tram_mounted_pantograph.png?v=20261206b";
+  sprites.tramMountedMotor.src = "assets/tram_mounted_motor.png?v=20261206b";
+  sprites.tramPatchBattery.src = "assets/tram_patch_battery.png?v=20261206b";
+  sprites.tramPatchSandbox.src = "assets/tram_patch_sandbox.png?v=20261206b";
+  sprites.tramPatchFuse.src = "assets/tram_patch_fuse.png?v=20261206b";
+  sprites.tramPatchController.src = "assets/tram_patch_controller.png?v=20261206b";
   sprites.projSeedShell.src = "assets/proj_seed_shell.png";
   sprites.projStone.src = "assets/proj_stone.png";
   for (let i = 1; i <= 5; i++) {
@@ -7193,7 +7205,7 @@
         : zone.interior === "cloud_office"
         ? 456
         : zone.interior === "tram_interior"
-        ? 330
+        ? (x < 292 || (x >= 542 && x <= 638) ? 272 : x > 1020 ? 308 : x >= 940 ? 296 : 312)
         : zone.exteriorType === "mytishchi_aero"
         ? 462
         : zone.exteriorType === "mytishchi_border"
@@ -7203,9 +7215,14 @@
         : zone.exteriorType === "him_grad" || zone.exteriorType === "granitsa"
         ? 395
         : 365;
-    const maxY = zone.interior === "wb_pvz" ? 695 : zone.interior === "tram_interior" ? 392 : 682;
+    const maxY =
+      zone.interior === "wb_pvz"
+        ? 695
+        : zone.interior === "tram_interior"
+        ? (x > 1020 ? 382 : (x >= 542 && x <= 638) ? 428 : (x >= 180 && x < 292) || (x >= 940 && x <= 1020) ? 422 : 396)
+        : 682;
     if (zone.interior === "tram_interior") {
-      x = Math.max(185, Math.min(1005, x));
+      x = Math.max(145, Math.min(1092, x));
     }
     let y = Math.max(minY, Math.min(maxY, py));
 
