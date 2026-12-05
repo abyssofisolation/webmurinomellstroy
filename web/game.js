@@ -596,15 +596,15 @@
   sprites.kppGigaMyt.src = "assets/kpp_giga_myt.png?v=20261205i";
   sprites.gigaKppWorld.src = "assets/giga_kpp_world.png?v=20261205i";
   sprites.mytBorderBg.src = "assets/mytishchi_border_bg.jpg?v=20261205i";
-  sprites.tramDepotBg.src = "assets/tram_depot_bg.jpg?v=20261206c";
-  sprites.tramExterior.src = "assets/tram_exterior.png?v=20261206c";
-  sprites.tramInteriorBg.src = "assets/tram_interior_bg.jpg?v=20261206c";
-  sprites.tramMountedPantograph.src = "assets/tram_mounted_pantograph.png?v=20261206c";
-  sprites.tramMountedMotor.src = "assets/tram_mounted_motor.png?v=20261206c";
-  sprites.tramPatchBattery.src = "assets/tram_patch_battery.png?v=20261206c";
-  sprites.tramPatchSandbox.src = "assets/tram_patch_sandbox.png?v=20261206c";
-  sprites.tramPatchFuse.src = "assets/tram_patch_fuse.png?v=20261206c";
-  sprites.tramPatchController.src = "assets/tram_patch_controller.png?v=20261206c";
+  sprites.tramDepotBg.src = "assets/tram_depot_bg.jpg?v=20261206d";
+  sprites.tramExterior.src = "assets/tram_exterior.png?v=20261206d";
+  sprites.tramInteriorBg.src = "assets/tram_interior_bg.jpg?v=20261206d";
+  sprites.tramMountedPantograph.src = "assets/tram_mounted_pantograph.png?v=20261206d";
+  sprites.tramMountedMotor.src = "assets/tram_mounted_motor.png?v=20261206d";
+  sprites.tramPatchBattery.src = "assets/tram_patch_battery.png?v=20261206d";
+  sprites.tramPatchSandbox.src = "assets/tram_patch_sandbox.png?v=20261206d";
+  sprites.tramPatchFuse.src = "assets/tram_patch_fuse.png?v=20261206d";
+  sprites.tramPatchController.src = "assets/tram_patch_controller.png?v=20261206d";
   sprites.projSeedShell.src = "assets/proj_seed_shell.png";
   sprites.projStone.src = "assets/proj_stone.png";
   for (let i = 1; i <= 5; i++) {
@@ -7205,7 +7205,7 @@
         : zone.interior === "cloud_office"
         ? 456
         : zone.interior === "tram_interior"
-        ? (x < 292 || (x >= 542 && x <= 638) ? 272 : x > 1020 ? 308 : x >= 940 ? 296 : 312)
+        ? (x > 1015 ? 286 : 278)
         : zone.exteriorType === "mytishchi_aero"
         ? 462
         : zone.exteriorType === "mytishchi_border"
@@ -7219,10 +7219,10 @@
       zone.interior === "wb_pvz"
         ? 695
         : zone.interior === "tram_interior"
-        ? (x > 1020 ? 382 : (x >= 542 && x <= 638) ? 428 : (x >= 180 && x < 292) || (x >= 940 && x <= 1020) ? 422 : 396)
+        ? (x > 1015 ? 385 : 420)
         : 682;
     if (zone.interior === "tram_interior") {
-      x = Math.max(145, Math.min(1092, x));
+      x = Math.max(145, Math.min(1095, x));
     }
     let y = Math.max(minY, Math.min(maxY, py));
 
@@ -11334,7 +11334,7 @@
     ctx.save();
     if (state.zoneId === "tram_interior") {
       ctx.translate(sx, sy);
-      ctx.scale(0.72, 0.72);
+      ctx.scale(1.0, 1.0);
       ctx.translate(-sx, -sy);
     }
     if (inShowerLift) {

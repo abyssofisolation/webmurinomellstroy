@@ -6246,7 +6246,7 @@
 
     // Seamlessly composite pixel-aligned in-world installed bay patches (zero pasted icons or artificial glows!)
     if (installed.battery && sprites && sprites.tramPatchBattery && sprites.tramPatchBattery.complete) {
-      ctx.drawImage(sprites.tramPatchBattery, 712 - camX, 286, 128, 126);
+      ctx.drawImage(sprites.tramPatchBattery, 712 - camX, 291, 128, 121);
     }
 
     if (installed.sandbox && sprites && sprites.tramPatchSandbox && sprites.tramPatchSandbox.complete) {
