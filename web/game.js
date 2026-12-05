@@ -596,15 +596,15 @@
   sprites.kppGigaMyt.src = "assets/kpp_giga_myt.png?v=20261205i";
   sprites.gigaKppWorld.src = "assets/giga_kpp_world.png?v=20261205i";
   sprites.mytBorderBg.src = "assets/mytishchi_border_bg.jpg?v=20261205i";
-  sprites.tramDepotBg.src = "assets/tram_depot_bg.jpg?v=20261206d";
-  sprites.tramExterior.src = "assets/tram_exterior.png?v=20261206d";
-  sprites.tramInteriorBg.src = "assets/tram_interior_bg.jpg?v=20261206d";
-  sprites.tramMountedPantograph.src = "assets/tram_mounted_pantograph.png?v=20261206d";
-  sprites.tramMountedMotor.src = "assets/tram_mounted_motor.png?v=20261206d";
-  sprites.tramPatchBattery.src = "assets/tram_patch_battery.png?v=20261206d";
-  sprites.tramPatchSandbox.src = "assets/tram_patch_sandbox.png?v=20261206d";
-  sprites.tramPatchFuse.src = "assets/tram_patch_fuse.png?v=20261206d";
-  sprites.tramPatchController.src = "assets/tram_patch_controller.png?v=20261206d";
+  sprites.tramDepotBg.src = "assets/tram_depot_bg.jpg?v=20261206e";
+  sprites.tramExterior.src = "assets/tram_exterior.png?v=20261206e";
+  sprites.tramInteriorBg.src = "assets/tram_interior_bg.jpg?v=20261206e";
+  sprites.tramMountedPantograph.src = "assets/tram_mounted_pantograph.png?v=20261206e";
+  sprites.tramMountedMotor.src = "assets/tram_mounted_motor.png?v=20261206e";
+  sprites.tramPatchBattery.src = "assets/tram_patch_battery.png?v=20261206e";
+  sprites.tramPatchSandbox.src = "assets/tram_patch_sandbox.png?v=20261206e";
+  sprites.tramPatchFuse.src = "assets/tram_patch_fuse.png?v=20261206e";
+  sprites.tramPatchController.src = "assets/tram_patch_controller.png?v=20261206e";
   sprites.projSeedShell.src = "assets/proj_seed_shell.png";
   sprites.projStone.src = "assets/proj_stone.png";
   for (let i = 1; i <= 5; i++) {
@@ -1918,7 +1918,7 @@
       guys: [],
       exits: [],
       doors: [
-        { x: 592, y: 386, label: "ВЫЙТИ В ДЕПО", targetZone: "tram_depot", spawnX: 648, spawnY: 612, doorSound: "metal" },
+        { x: 592, y: 418, label: "ВЫЙТИ В ДЕПО", targetZone: "tram_depot", spawnX: 648, spawnY: 612, doorSound: "metal" },
       ],
     },
   };
@@ -7205,7 +7205,7 @@
         : zone.interior === "cloud_office"
         ? 456
         : zone.interior === "tram_interior"
-        ? (x > 1015 ? 286 : 278)
+        ? (x > 1015 ? 344 : 272)
         : zone.exteriorType === "mytishchi_aero"
         ? 462
         : zone.exteriorType === "mytishchi_border"
@@ -7219,12 +7219,55 @@
       zone.interior === "wb_pvz"
         ? 695
         : zone.interior === "tram_interior"
-        ? (x > 1015 ? 385 : 420)
+        ? (x >= 548 && x <= 632 ? 484 : (x >= 194 && x <= 272) || (x >= 972 && x <= 1072) ? 446 : 424)
         : 682;
     if (zone.interior === "tram_interior") {
-      x = Math.max(145, Math.min(1095, x));
+      x = Math.max(186, Math.min(1086, x));
     }
     let y = Math.max(minY, Math.min(maxY, py));
+
+    if (zone.interior === "tram_interior") {
+      const tramSolids = [
+        // Upper passenger seats (walkable gaps left clear between seats)
+        { left: 296, right: 374, top: 200, bottom: 312 },
+        { left: 432, right: 504, top: 200, bottom: 312 },
+        { left: 654, right: 716, top: 200, bottom: 312 },
+        { left: 748, right: 818, top: 200, bottom: 312 },
+        { left: 850, right: 922, top: 200, bottom: 312 },
+        // Lower passenger seats (walkable gaps left clear between seats)
+        { left: 288, right: 360, top: 382, bottom: 465 },
+        { left: 424, right: 496, top: 382, bottom: 465 },
+        { left: 654, right: 716, top: 382, bottom: 465 },
+        { left: 746, right: 816, top: 382, bottom: 465 },
+        // Front closed steel sandbox hopper ("ПЕСОК")
+        { left: 852, right: 964, top: 382, bottom: 465 },
+        // Driver's cab glazed partition wall (lower doorway y >= 338 stays open)
+        { left: 992, right: 1022, top: 180, bottom: 338 },
+        // Driver's armchair, controller pedestal upper zone & upper console
+        { left: 1022, right: 1120, top: 180, bottom: 344 },
+        // Front lower-right cab console box
+        { left: 1074, right: 1120, top: 388, bottom: 465 },
+      ];
+      for (let pass = 0; pass < 2; pass++) {
+        for (const box of tramSolids) {
+          if (x > box.left && x < box.right && y > box.top && y < box.bottom) {
+            const dLeft = Math.abs(x - box.left);
+            const dRight = Math.abs(box.right - x);
+            const dTop = Math.abs(y - box.top);
+            const dBot = Math.abs(box.bottom - y);
+            const m = Math.min(dLeft, dRight, dTop, dBot);
+            if (m === dBot) y = box.bottom;
+            else if (m === dTop) y = box.top;
+            else if (m === dLeft) x = box.left;
+            else x = box.right;
+          }
+        }
+        x = Math.max(186, Math.min(1086, x));
+        const passMinY = x > 1015 ? 344 : 272;
+        const passMaxY = x >= 548 && x <= 632 ? 484 : (x >= 194 && x <= 272) || (x >= 972 && x <= 1072) ? 446 : 424;
+        y = Math.max(passMinY, Math.min(passMaxY, y));
+      }
+    }
 
     if (zone.id === "granitsa") {
       const kppBox = { left: 106, right: 394, top: 375, bottom: 438 };

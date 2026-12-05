@@ -191,7 +191,7 @@
       w: 112,
       h: 68,
       interactX: 907,
-      interactY: 388,
+      interactY: 374,
       badgeOffsetY: 0,
     },
     {
@@ -203,7 +203,7 @@
       w: 92,
       h: 76,
       interactX: 1055,
-      interactY: 345,
+      interactY: 356,
       badgeOffsetY: 0,
     },
     {
@@ -215,7 +215,7 @@
       w: 68,
       h: 74,
       interactX: 1075,
-      interactY: 350,
+      interactY: 356,
       badgeOffsetY: 0,
     },
   ];
