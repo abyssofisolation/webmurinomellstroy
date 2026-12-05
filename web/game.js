@@ -20,10 +20,9 @@
     { id: "lit_arena", name: "⚡ Завод Литвина", sub: "Босс • Lit Energy", x: 240, y: 540, sound: "heavy" },
     { id: "mytishchi", name: "🫧 Мытищи", sub: "Frutiger Aero • Вышка • Пузырегенератор • Автомойка", x: 460, y: 585, requiresBoss: true },
     { id: "him_grad", name: "🧴 Хим град", sub: "Прачечная Мойдодыра • Лифт в Кабинет • Гига Мытя", x: 260, y: 590, requiresBoss: true },
-    { id: "granitsa", name: "🚧 Граница", sub: "Зона грязней • Общага на границе", x: 240, y: 550, requiresBoss: true },
+    { id: "granitsa", name: "🚧 Граница • КПП Гига Мыти", sub: "КПП в депо • Зона грязней", x: 165, y: 540, requiresBoss: true },
     { id: "dorm_yard", name: "🎓 Общага универа", sub: "Общежитие №3", x: 1150, y: 520, requiresBoss: true },
     { id: "army_base", name: "🪖 Воинская часть", sub: "КПП • Прапорщик", x: 300, y: 520, requiresBoss: true },
-    { id: "mytishchi_border", name: "🚧 Финальная граница Мытищ", sub: "КПП Гига Мыти • Путь к депо", x: 240, y: 560, requiresBoss: true },
     { id: "tram_depot", name: "🚋 Трамвайное депо", sub: "Трамвай в с. Молочное • Гига Мытя", x: 160, y: 615, requiresBoss: true },
   ];
   const NICK_KEY = "mellstroy_murino_nick_v1";
@@ -588,12 +587,12 @@
   sprites.questKadyrovTesla.src = "assets/quest_kadyrov_tesla.png";
   sprites.basementTesla.src = "assets/basement_tesla.png";
   sprites.questCucumber.src = "assets/quest_cucumber.png";
-  sprites.kppGigaMyt.src = "assets/kpp_giga_myt.png?v=20261205h";
-  sprites.gigaKppWorld.src = "assets/giga_kpp_world.png?v=20261205h";
-  sprites.mytBorderBg.src = "assets/mytishchi_border_bg.jpg?v=20261205h";
-  sprites.tramDepotBg.src = "assets/tram_depot_bg.jpg?v=20261205h";
-  sprites.tramExterior.src = "assets/tram_exterior.png?v=20261205h";
-  sprites.tramInteriorBg.src = "assets/tram_interior_bg.jpg?v=20261205h";
+  sprites.kppGigaMyt.src = "assets/kpp_giga_myt.png?v=20261205i";
+  sprites.gigaKppWorld.src = "assets/giga_kpp_world.png?v=20261205i";
+  sprites.mytBorderBg.src = "assets/mytishchi_border_bg.jpg?v=20261205i";
+  sprites.tramDepotBg.src = "assets/tram_depot_bg.jpg?v=20261205i";
+  sprites.tramExterior.src = "assets/tram_exterior.png?v=20261205i";
+  sprites.tramInteriorBg.src = "assets/tram_interior_bg.jpg?v=20261205i";
   sprites.projSeedShell.src = "assets/proj_seed_shell.png";
   sprites.projStone.src = "assets/proj_stone.png";
   for (let i = 1; i <= 5; i++) {
@@ -1714,7 +1713,10 @@
       shops: [],
       priora: null,
       guys: [],
-      doors: [],
+      doors: [
+        { x: 395, y: 446, label: "ГИГА МЫТЯ • КПП ГРАНИЦЫ", action: "talk_giga_border" },
+        { x: 532, y: 424, label: "ВОЙТИ В ТРАМВАЙНОЕ ДЕПО", targetZone: "tram_depot", spawnX: 145, spawnY: 615, doorSound: "metal", requiresGigaBorder: true },
+      ],
       exits: [
         {
           x: 0, y: 350, w: 110, h: 340,
@@ -1805,12 +1807,6 @@
           spawnX: 2180, spawnY: 520,
           label: "← ОБЩАГА",
         },
-        {
-          x: 2290, y: 350, w: 110, h: 340,
-          targetZone: "mytishchi_border",
-          spawnX: 185, spawnY: 565,
-          label: "ФИНАЛЬНАЯ ГРАНИЦА →",
-        },
       ],
     },
     army_barracks: {
@@ -1871,37 +1867,6 @@
         { x: 1100, y: 556, label: "СВЕРХ ОБЛАЧНАЯ СУЩНОСТЬ • ВАЖНЫЕ ДЕЛА", action: "talk_cloud_entity" },
       ],
     },
-    mytishchi_border: {
-      id: "mytishchi_border",
-      name: "🚧 ФИНАЛЬНАЯ ГРАНИЦА МЫТИЩ • КПП ГИГА МЫТИ",
-      width: 1520,
-      fogDensity: 0.14,
-      exteriorType: "mytishchi_border",
-      entrances: [],
-      lamps: [],
-      benches: [],
-      shops: [],
-      priora: null,
-      guys: [],
-      doors: [
-        { x: 835, y: 552, label: "ГИГА МЫТЯ • КПП ГРАНИЦЫ", action: "talk_giga_border" },
-      ],
-      exits: [
-        {
-          x: 0, y: 380, w: 110, h: 340,
-          targetZone: "army_base",
-          spawnX: 2150, spawnY: 530,
-          label: "← ВОИНСКАЯ ЧАСТЬ",
-        },
-        {
-          x: 1410, y: 380, w: 110, h: 340,
-          targetZone: "tram_depot",
-          spawnX: 145, spawnY: 615,
-          label: "ТРАМВАЙНОЕ ДЕПО →",
-          requiresGigaBorder: true,
-        },
-      ],
-    },
     tram_depot: {
       id: "tram_depot",
       name: "🚋 ТРАМВАЙНОЕ ДЕПО ИМ. ГИГА МЫТИ",
@@ -1921,9 +1886,9 @@
       exits: [
         {
           x: 0, y: 460, w: 110, h: 250,
-          targetZone: "mytishchi_border",
-          spawnX: 1320, spawnY: 560,
-          label: "← КПП МЫТИЩ",
+          targetZone: "granitsa",
+          spawnX: 532, spawnY: 474,
+          label: "← КПП ГИГА МЫТИ",
         },
       ],
     },
@@ -2393,7 +2358,7 @@
       case "bar_myt": return 1920;
       case "artur": return state.myt.artur.x;
       case "giga_myt": return state.myt.giga.x;
-      case "giga_kpp_border": return 835;
+      case "giga_kpp_border": return 395;
       case "giga_kpp_depot": return 225;
       case "moydodyr": return 2675;
       case "border_mytya": return 4030;
@@ -4983,8 +4948,12 @@
     } else if (d.action === "talk_giga_myt") {
       openGigaMytDialog();
     } else if (d.action === "talk_giga_border") {
-      if (window.MurinoMilkQuest && window.MurinoMilkQuest.openGigaBorderDialog) {
-        window.MurinoMilkQuest.openGigaBorderDialog();
+      if (window.MurinoMilkQuest) {
+        if (window.MurinoMilkQuest.isDepotBriefed && window.MurinoMilkQuest.isDepotBriefed() && window.MurinoMilkQuest.openGigaKppReturnDialog) {
+          window.MurinoMilkQuest.openGigaKppReturnDialog();
+        } else if (window.MurinoMilkQuest.openGigaBorderDialog) {
+          window.MurinoMilkQuest.openGigaBorderDialog();
+        }
       }
     } else if (d.action === "talk_giga_depot") {
       if (window.MurinoMilkQuest && window.MurinoMilkQuest.openGigaDepotDialog) {
@@ -6592,7 +6561,7 @@
     syncQuickHotbarHUD();
     syncChistolovHUD();
     if (state.zoneId === "shops_plaza") startPrioraMusicRandom();
-    if (state.zoneId === "mytishchi_border") {
+    if (state.zoneId === "granitsa") {
       state.myt.kppBarrierOpen = window.MurinoMilkQuest && window.MurinoMilkQuest.isBorderDone && window.MurinoMilkQuest.isBorderDone() ? 1 : 0;
     }
   }
@@ -7240,8 +7209,8 @@
     }
     let y = Math.max(minY, Math.min(maxY, py));
 
-    if (zone.id === "mytishchi_border") {
-      const kppBox = { left: 375, right: 695, top: 470, bottom: 562 };
+    if (zone.id === "granitsa") {
+      const kppBox = { left: 106, right: 394, top: 375, bottom: 438 };
       if (x > kppBox.left && x < kppBox.right && y > kppBox.top && y < kppBox.bottom) {
         const dLeft = Math.abs(x - kppBox.left);
         const dRight = Math.abs(kppBox.right - x);
@@ -7252,13 +7221,13 @@
         else x = kppBox.right;
       }
       const borderDone = Boolean(window.MurinoMilkQuest && window.MurinoMilkQuest.isBorderDone && window.MurinoMilkQuest.isBorderDone());
-      if (!borderDone && x > 945) {
-        x = 945;
+      if (!borderDone && x > 438 && x < 622 && y < 432) {
+        y = 432;
         if (state.myt.kppBarrierHintCd <= 0) {
           state.myt.kppBarrierHintCd = 1.6;
           state.popups.push({
-            x: 925,
-            y: 440,
+            x: 520,
+            y: 345,
             text: "🚧 ПОГОВОРИ С ГИГА МЫТЕЙ НА КПП (E)!",
             color: "#fbbf24",
             age: 0,
@@ -8836,7 +8805,16 @@
       if (!state.nearDoor && zone.doors && zone.doors.length > 0) {
         for (const d of zone.doors) {
           if (d.requiresBoss && !state.litBossDefeated) continue;
-          if (d.action === "talk_giga_border" && window.MurinoMilkQuest && window.MurinoMilkQuest.isBorderDone && window.MurinoMilkQuest.isBorderDone()) continue;
+          if (d.requiresGigaBorder && (!window.MurinoMilkQuest || !window.MurinoMilkQuest.isBorderDone || !window.MurinoMilkQuest.isBorderDone())) continue;
+          if (d.action === "talk_giga_border") {
+            const bDone = Boolean(window.MurinoMilkQuest && window.MurinoMilkQuest.isBorderDone && window.MurinoMilkQuest.isBorderDone());
+            const briefed = Boolean(window.MurinoMilkQuest && window.MurinoMilkQuest.isDepotBriefed && window.MurinoMilkQuest.isDepotBriefed());
+            if (bDone && !briefed) continue;
+          }
+          if (d.action === "talk_giga_depot") {
+            const briefed = Boolean(window.MurinoMilkQuest && window.MurinoMilkQuest.isDepotBriefed && window.MurinoMilkQuest.isDepotBriefed());
+            if (briefed) continue;
+          }
           if (d.requiresMilkQuest) {
             const mqApi = window.MurinoMilkQuest;
             if (!mqApi || !mqApi.isQuestActive()) continue;
@@ -9153,6 +9131,17 @@
     state.camLookY += (targetLookY - state.camLookY) * Math.min(1, dt * 6.0);
 
     if (!state.transition.active) {
+      if (
+        state.zoneId === "granitsa" &&
+        window.MurinoMilkQuest &&
+        window.MurinoMilkQuest.isBorderDone &&
+        window.MurinoMilkQuest.isBorderDone() &&
+        p.x >= 465 &&
+        p.x <= 595 &&
+        p.y <= 406
+      ) {
+        startTransition({ targetZone: "tram_depot", spawnX: 145, spawnY: 615, doorSound: "metal" });
+      }
       for (const ex of zone.exits) {
         if (ex.requiresBoss && !state.litBossDefeated) continue;
         if (ex.requiresGigaBorder && (!window.MurinoMilkQuest || !window.MurinoMilkQuest.isBorderDone || !window.MurinoMilkQuest.isBorderDone())) continue;
@@ -9660,7 +9649,11 @@
       return;
     }
     if (zone.exteriorType === "granitsa" && window.MurinoEffects) {
-      window.MurinoEffects.drawGranitsaBackdrop(ctx, camX, CANVAS_W, CANVAS_H, zone, sprites, state.time);
+      const borderDone = Boolean(window.MurinoMilkQuest && window.MurinoMilkQuest.isBorderDone && window.MurinoMilkQuest.isBorderDone());
+      window.MurinoEffects.drawGranitsaBackdrop(ctx, camX, CANVAS_W, CANVAS_H, zone, sprites, state.time, {
+        borderDone,
+        barrierOpen: state.myt.kppBarrierOpen,
+      });
       return;
     }
     if (zone.exteriorType === "mytishchi_border" && window.MurinoEffects) {
@@ -15146,40 +15139,41 @@
       }
     }
 
-    // Final Mytishchi Border (KPP) & Tram Depot: Border-Guard Giga Myt in his tactical uniform!
-    if (zone.id === "mytishchi_border") {
+    // Final Mytishchi Border (on Granitsa) & Tram Depot: Border-Guard Giga Myt in his tactical uniform!
+    if (zone.id === "granitsa") {
       const borderDone = Boolean(window.MurinoMilkQuest && window.MurinoMilkQuest.isBorderDone && window.MurinoMilkQuest.isBorderDone());
-      if (!borderDone) {
+      const depotBriefed = Boolean(window.MurinoMilkQuest && window.MurinoMilkQuest.isDepotBriefed && window.MurinoMilkQuest.isDepotBriefed());
+      if (!borderDone || depotBriefed) {
         drawList.push({
-          sortY: 552,
+          sortY: 446,
           fn: () => {
             const gAlpha = getNpcAlpha("giga_kpp_border");
             if (gAlpha <= 0.01) return;
-            const sx = 835 - camX;
+            const sx = 395 - camX;
             if (sx < -160 || sx > CANVAS_W + 160) return;
-            const bob = Math.sin(state.time * 2.5) * 2.5;
+            const bob = Math.sin(state.time * 2.5) * 2.2;
             ctx.save();
             ctx.globalAlpha *= gAlpha;
             ctx.fillStyle = "rgba(18, 28, 16, 0.44)";
             ctx.beginPath();
-            ctx.ellipse(sx, 554, 46, 11, 0, 0, Math.PI * 2);
+            ctx.ellipse(sx, 448, 42, 10, 0, 0, Math.PI * 2);
             ctx.fill();
             if (sprites.gigaKppWorld && sprites.gigaKppWorld.complete && sprites.gigaKppWorld.naturalWidth > 0) {
-              const gh = 196;
+              const gh = 178;
               const gw = (sprites.gigaKppWorld.naturalWidth / sprites.gigaKppWorld.naturalHeight) * gh;
-              ctx.drawImage(sprites.gigaKppWorld, sx - gw / 2, 552 - gh + bob, gw, gh);
+              ctx.drawImage(sprites.gigaKppWorld, sx - gw / 2, 446 - gh + bob, gw, gh);
             }
             ctx.fillStyle = "rgba(255, 255, 255, 0.94)";
             ctx.beginPath();
-            ctx.roundRect(sx - 96, 552 - 224 + bob, 192, 22, 7);
+            ctx.roundRect(sx - 96, 446 - 204 + bob, 192, 22, 7);
             ctx.fill();
-            ctx.strokeStyle = "#0284c7";
+            ctx.strokeStyle = depotBriefed ? "#10b981" : "#0284c7";
             ctx.lineWidth = 2;
             ctx.stroke();
-            ctx.fillStyle = "#0369a1";
+            ctx.fillStyle = depotBriefed ? "#065f46" : "#0369a1";
             ctx.font = "900 10.5px Tahoma, Arial";
             ctx.textAlign = "center";
-            ctx.fillText("🚧 ГИГА МЫТЯ • КПП (E)", sx, 552 - 209 + bob);
+            ctx.fillText("🚧 ГИГА МЫТЯ • КПП (E)", sx, 446 - 189 + bob);
             ctx.restore();
           },
         });
@@ -15187,40 +15181,44 @@
     }
 
     if (zone.id === "tram_depot") {
-      drawList.push({
-        sortY: 628,
-        fn: () => {
-          const gAlpha = getNpcAlpha("giga_kpp_depot");
-          if (gAlpha <= 0.01) return;
-          const sx = 225 - camX;
-          if (sx < -160 || sx > CANVAS_W + 160) return;
-          const bob = Math.sin(state.time * 2.5) * 2.5;
-          const installedCount = window.MurinoMilkQuest && window.MurinoMilkQuest.countInstalled ? window.MurinoMilkQuest.countInstalled() : 0;
-          ctx.save();
-          ctx.globalAlpha *= gAlpha;
-          ctx.fillStyle = "rgba(14, 18, 12, 0.48)";
-          ctx.beginPath();
-          ctx.ellipse(sx, 630, 48, 12, 0, 0, Math.PI * 2);
-          ctx.fill();
-          if (sprites.gigaKppWorld && sprites.gigaKppWorld.complete && sprites.gigaKppWorld.naturalWidth > 0) {
-            const gh = 204;
-            const gw = (sprites.gigaKppWorld.naturalWidth / sprites.gigaKppWorld.naturalHeight) * gh;
-            ctx.drawImage(sprites.gigaKppWorld, sx - gw / 2, 628 - gh + bob, gw, gh);
-          }
-          ctx.fillStyle = "rgba(255, 255, 255, 0.94)";
-          ctx.beginPath();
-          ctx.roundRect(sx - 96, 628 - 232 + bob, 192, 22, 7);
-          ctx.fill();
-          ctx.strokeStyle = installedCount >= 6 ? "#10b981" : "#0284c7";
-          ctx.lineWidth = 2;
-          ctx.stroke();
-          ctx.fillStyle = installedCount >= 6 ? "#065f46" : "#0369a1";
-          ctx.font = "900 10.5px Tahoma, Arial";
-          ctx.textAlign = "center";
-          ctx.fillText(`🚋 ГИГА МЫТЯ (${installedCount}/6) (E)`, sx, 628 - 217 + bob);
-          ctx.restore();
-        },
-      });
+      const borderDone = Boolean(window.MurinoMilkQuest && window.MurinoMilkQuest.isBorderDone && window.MurinoMilkQuest.isBorderDone());
+      const depotBriefed = Boolean(window.MurinoMilkQuest && window.MurinoMilkQuest.isDepotBriefed && window.MurinoMilkQuest.isDepotBriefed());
+      if (borderDone && !depotBriefed) {
+        drawList.push({
+          sortY: 628,
+          fn: () => {
+            const gAlpha = getNpcAlpha("giga_kpp_depot");
+            if (gAlpha <= 0.01) return;
+            const sx = 225 - camX;
+            if (sx < -160 || sx > CANVAS_W + 160) return;
+            const bob = Math.sin(state.time * 2.5) * 2.5;
+            const installedCount = window.MurinoMilkQuest && window.MurinoMilkQuest.countInstalled ? window.MurinoMilkQuest.countInstalled() : 0;
+            ctx.save();
+            ctx.globalAlpha *= gAlpha;
+            ctx.fillStyle = "rgba(14, 18, 12, 0.48)";
+            ctx.beginPath();
+            ctx.ellipse(sx, 630, 48, 12, 0, 0, Math.PI * 2);
+            ctx.fill();
+            if (sprites.gigaKppWorld && sprites.gigaKppWorld.complete && sprites.gigaKppWorld.naturalWidth > 0) {
+              const gh = 204;
+              const gw = (sprites.gigaKppWorld.naturalWidth / sprites.gigaKppWorld.naturalHeight) * gh;
+              ctx.drawImage(sprites.gigaKppWorld, sx - gw / 2, 628 - gh + bob, gw, gh);
+            }
+            ctx.fillStyle = "rgba(255, 255, 255, 0.94)";
+            ctx.beginPath();
+            ctx.roundRect(sx - 96, 628 - 232 + bob, 192, 22, 7);
+            ctx.fill();
+            ctx.strokeStyle = installedCount >= 6 ? "#10b981" : "#0284c7";
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.fillStyle = installedCount >= 6 ? "#065f46" : "#0369a1";
+            ctx.font = "900 10.5px Tahoma, Arial";
+            ctx.textAlign = "center";
+            ctx.fillText(`🚋 ГИГА МЫТЯ (${installedCount}/6) (E)`, sx, 628 - 217 + bob);
+            ctx.restore();
+          },
+        });
+      }
     }
   }
 

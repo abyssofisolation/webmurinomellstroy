@@ -4418,7 +4418,7 @@
     ctx.restore();
   }
 
-  function drawGranitsaBackdrop(ctx, camX, canvasW, canvasH, zone, sprites, t) {
+  function drawGranitsaBackdrop(ctx, camX, canvasW, canvasH, zone, sprites, t, opts = {}) {
     // 1. Sky transitions smoothly from bright Frutiger Aero blue (left) to murky dirty dorm smog (right)
     const sky = ctx.createLinearGradient(0, 0, 0, 380);
     sky.addColorStop(0, "#1d5fa3");
@@ -4477,9 +4477,9 @@
       ctx.fill();
     }
 
-    // Border chain-link / concrete fence along back edge (x = 460..2750)
+    // Border chain-link / concrete fence along back edge starting after depot turnoff (x = 640..2750)
     const segW = 90;
-    for (let wx = 460; wx < zone.width; wx += segW) {
+    for (let wx = 640; wx < zone.width; wx += segW) {
       const sx = wx - camX;
       if (sx + segW < -20 || sx > canvasW + 20) continue;
       ctx.fillStyle = "#3f3a34";
@@ -4500,28 +4500,178 @@
       }
     }
 
-    // Striped Border Checkpoint Pillar & Warning Sign at x = 420
-    const postX = 420 - camX;
-    if (postX > -220 && postX < canvasW + 220) {
-      for (let s = 0; s < 6; s++) {
-        ctx.fillStyle = s % 2 === 0 ? "#22c55e" : "#dc2626";
-        ctx.fillRect(postX - 10, 210 + s * 28, 20, 28);
-      }
-      ctx.strokeStyle = "#0f172a";
-      ctx.lineWidth = 2;
-      ctx.strokeRect(postX - 10, 210, 20, 168);
+    // Fence warning sign above Gryazny wall
+    const wallSignX = 860 - camX;
+    if (wallSignX > -240 && wallSignX < canvasW + 240) {
+      drawGlassSign(ctx, wallSignX, 168, "🚧 ГРАНИЦА • ЗОНА ГРЯЗНЕЙ", "Лови их в Чистолов и неси в Хим град!", "#f59e0b");
+    }
 
-      // Raised striped barrier arm
+    // Left Side (Red-circled KPP Area): Depot Access Gateway + Grounded Frutiger Aero KPP Booth + Animated Boom Barrier
+    const gateX = 532 - camX;
+    if (gateX > -260 && gateX < canvasW + 260) {
       ctx.save();
-      ctx.translate(postX, 275);
-      ctx.rotate(-0.22);
+      // Gravel & dark asphalt road leading through barrier into "Трамвайное депо им. Гига Мыти"
+      const roadG = ctx.createLinearGradient(0, 332, 0, 446);
+      roadG.addColorStop(0, "rgba(44, 48, 52, 0.92)");
+      roadG.addColorStop(0.6, "rgba(64, 62, 58, 0.92)");
+      roadG.addColorStop(1, "rgba(74, 58, 38, 0)");
+      ctx.fillStyle = roadG;
+      ctx.beginPath();
+      ctx.moveTo(458 - camX, 336);
+      ctx.lineTo(604 - camX, 336);
+      ctx.lineTo(626 - camX, 446);
+      ctx.lineTo(434 - camX, 446);
+      ctx.closePath();
+      ctx.fill();
+
+      // Embedded steel tram rails spur disappearing into depot gateway
+      ctx.strokeStyle = "#64748b";
+      ctx.lineWidth = 2.4;
+      for (const roff of [-24, 24]) {
+        ctx.beginPath();
+        ctx.moveTo(532 + roff * 0.72 - camX, 336);
+        ctx.lineTo(532 + roff - camX, 434);
+        ctx.stroke();
+      }
+
+      // Gateway steel pillars + overhead depot direction header (clear of Giga Myt's nameplate)
+      for (const px of [448, 616]) {
+        const psx = px - camX;
+        ctx.fillStyle = "#334155";
+        ctx.fillRect(psx - 6, 212, 12, 142);
+        ctx.strokeStyle = "#0f172a";
+        ctx.lineWidth = 1.6;
+        ctx.strokeRect(psx - 6, 212, 12, 142);
+      }
+      ctx.fillStyle = "#1e293b";
+      ctx.beginPath();
+      ctx.roundRect(442 - camX, 194, 180, 26, 6);
+      ctx.fill();
+      ctx.strokeStyle = opts.borderDone ? "#10b981" : "#64748b";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = opts.borderDone ? "#a7f3d0" : "#e2e8f0";
+      ctx.font = "900 10.5px Tahoma, Arial";
+      ctx.textAlign = "center";
+      ctx.fillText("🚋 В ДЕПО ИМ. ГИГА МЫТИ", gateX, 211);
+      ctx.restore();
+    }
+
+    // Grounded KPP Booth of Giga Myt (x = 250, firmly seated on concrete slab with heavy contact AO — NO levitation!)
+    const kppX = 250 - camX;
+    const kppBaseY = 432;
+    const kppH = 266;
+    const kppImg = sprites && sprites.kppGigaMyt;
+    const kppAspect =
+      kppImg && kppImg.complete && kppImg.naturalWidth > 0
+        ? kppImg.naturalWidth / kppImg.naturalHeight
+        : 760 / 670;
+    const kppW = Math.round(kppH * kppAspect);
+
+    if (kppX > -kppW && kppX < canvasW + kppW) {
+      ctx.save();
+      // Concrete foundation plinth grounded cleanly on grass & gravel apron
+      const padL = Math.round(kppX - kppW * 0.46);
+      const padW = Math.round(kppW * 0.92);
+      const padTop = kppBaseY - 18;
+      const padG = ctx.createLinearGradient(0, padTop, 0, padTop + 32);
+      padG.addColorStop(0, "#cbd5e1");
+      padG.addColorStop(0.55, "#94a3b8");
+      padG.addColorStop(1, "#475569");
+      ctx.fillStyle = padG;
+      ctx.beginPath();
+      ctx.roundRect(padL, padTop, padW, 30, 6);
+      ctx.fill();
+      ctx.strokeStyle = "#334155";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Curb shadow into grass below plinth + tight dark ambient occlusion hugging booth underside
+      const ao = ctx.createRadialGradient(kppX, kppBaseY - 2, kppW * 0.14, kppX, kppBaseY, kppW * 0.46);
+      ao.addColorStop(0, "rgba(15, 23, 42, 0.68)");
+      ao.addColorStop(0.7, "rgba(15, 23, 42, 0.32)");
+      ao.addColorStop(1, "rgba(15, 23, 42, 0)");
+      ctx.fillStyle = ao;
+      ctx.beginPath();
+      ctx.ellipse(kppX, kppBaseY - 2, kppW * 0.45, 11, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Draw Frutiger Aero KPP Booth anchored squarely onto the plinth (4px overlap into pad shadow so zero gap!)
+      if (kppImg && kppImg.complete && kppImg.naturalWidth > 0) {
+        ctx.drawImage(kppImg, Math.round(kppX - kppW / 2), Math.round(kppBaseY - kppH + 3), kppW, kppH);
+      }
+
+      drawGlassSign(
+        ctx,
+        kppX + 4,
+        kppBaseY - kppH - 50,
+        "🚧 КПП ГИГА МЫТИ",
+        opts.borderDone ? "Проезд в депо открыт →" : "Граница Мытищ • Охрана",
+        opts.borderDone ? "#10b981" : "#0284c7",
+        0.96
+      );
+      ctx.restore();
+    }
+
+    // Animated Striped Boom Barrier across Depot Road (x = 434, baseY = 428)
+    const barX = 434 - camX;
+    const barBaseY = 428;
+    const barOpen = Math.max(0, Math.min(1, Number(opts.barrierOpen) || 0));
+    if (barX > -240 && barX < canvasW + 240) {
+      ctx.save();
+      ctx.fillStyle = "rgba(15, 20, 14, 0.45)";
+      ctx.beginPath();
+      ctx.ellipse(barX, barBaseY + 3, 28, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Rotating striped barrier arm covering depot turnoff (armLen = 186px)
+      ctx.save();
+      ctx.translate(barX, barBaseY - 62);
+      ctx.rotate(-barOpen * 1.28);
+      const armLen = 186;
       ctx.fillStyle = "#f8fafc";
-      ctx.fillRect(0, -6, 128, 12);
-      ctx.fillStyle = "#ef4444";
-      for (let k = 0; k < 4; k++) ctx.fillRect(14 + k * 30, -6, 14, 12);
+      ctx.beginPath();
+      ctx.roundRect(-10, -7, armLen, 14, 4);
+      ctx.fill();
+      ctx.fillStyle = "#dc2626";
+      for (let sx = 14; sx < armLen - 16; sx += 34) {
+        ctx.fillRect(sx, -7, 18, 14);
+      }
+      ctx.strokeStyle = "#1e293b";
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.roundRect(-10, -7, armLen, 14, 4);
+      ctx.stroke();
       ctx.restore();
 
-      drawGlassSign(ctx, postX + 40, 154, "🚧 ГРАНИЦА • ЗОНА ГРЯЗНЕЙ", "Лови их в Чистолов и неси в Хим град!", "#f59e0b");
+      // Red pedestal housing
+      ctx.fillStyle = "#475569";
+      ctx.fillRect(barX - 18, barBaseY - 10, 36, 10);
+      const pedG = ctx.createLinearGradient(barX - 14, 0, barX + 14, 0);
+      pedG.addColorStop(0, "#b91c1c");
+      pedG.addColorStop(0.5, "#ef4444");
+      pedG.addColorStop(1, "#991b1b");
+      ctx.fillStyle = pedG;
+      ctx.beginPath();
+      ctx.roundRect(barX - 14, barBaseY - 78, 28, 70, 5);
+      ctx.fill();
+      ctx.strokeStyle = "#450a0a";
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+
+      ctx.fillStyle = "#e2e8f0";
+      ctx.beginPath();
+      ctx.arc(barX, barBaseY - 62, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = opts.borderDone ? "#22c55e" : "#ef4444";
+      ctx.beginPath();
+      ctx.arc(barX, barBaseY - 40, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (opts.borderDone) {
+        drawGlassSign(ctx, 532 - camX, 294, "🚋 ВОЙТИ В ДЕПО (E)", "", "#10b981", 0.78);
+      }
+      ctx.restore();
     }
   }
 
@@ -5665,11 +5815,9 @@
     ctx.ellipse(tramLeft + tramW * 0.5, tramBottom + 2, tramW * 0.49, 13, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // 3. Before Motor installed: traction bogie is missing, tram rests on industrial jack stands
-    if (!installed.motor) {
-      drawJackStand(ctx, tramLeft + 150, tramBottom - 36, tramBottom + 4);
-      drawJackStand(ctx, tramLeft + 810, tramBottom - 36, tramBottom + 4);
-    }
+    // 3. Wheelless tram rests firmly on industrial workshop jack stands (front & rear chassis cradles)
+    drawJackStand(ctx, tramLeft + 152, tramBottom - 38, tramBottom + 4);
+    drawJackStand(ctx, tramLeft + 812, tramBottom - 38, tramBottom + 4);
 
     // 4. Warm interior cabin window glow (when Battery or Fuse are installed!)
     if (installed.battery || allDone) {
@@ -5691,10 +5839,11 @@
       }
     }
 
-    // 5. Base Vintage Dolphin Tram exterior sprite
+    // 5. Base Vintage Dolphin Tram exterior sprite (wheelless cutout: natural aspect 250/1120)
     const tramImg = sprites && sprites.tramExterior;
     if (tramImg && tramImg.complete && tramImg.naturalWidth > 0) {
-      ctx.drawImage(tramImg, tramLeft, tramTop, tramW, tramH);
+      const drawBodyH = Math.round(tramW * (tramImg.naturalHeight / tramImg.naturalWidth));
+      ctx.drawImage(tramImg, tramLeft, tramTop, tramW, drawBodyH);
     }
 
     // 5b. Solid tempered glass replacement over broken window panes when parts get installed!
@@ -5802,16 +5951,16 @@
       ctx.fill();
     }
 
-    // 9. Clean subtle "Enter Tram (E)" plaque right at center door threshold (above hotbar HUD!)
+    // 9. Clean subtle "Enter Tram (E)" plaque tucked neatly on center door apron (never colliding with HUD!)
     const doorX = 648 - camX;
     drawGlassSign(
       ctx,
       doorX,
-      542,
+      498,
       allDone ? "🚋 ТРАМВАЙ ГОТОВ (E)" : "🚋 ВОЙТИ В ТРАМВАЙ (E)",
-      allDone ? "Салон восстановлен 6/6" : "Зайти в салон трамвая",
+      "",
       allDone ? "#10b981" : "#38bdf8",
-      0.76
+      0.74
     );
 
     // 10. Clean minimal "!" repair windows ONLY for uninstalled exterior slots

@@ -124,6 +124,7 @@
     kadyrovGreeted: false,
     raceAttempts: 0,
     gigaBorderDone: false,
+    gigaDepotBriefed: false,
     installed: {
       pantograph: false,
       controller: false,
@@ -322,6 +323,7 @@
           mq.kadyrovGreeted = Boolean(parsed.kadyrovGreeted);
           mq.raceAttempts = Number(parsed.raceAttempts) || 0;
           mq.gigaBorderDone = Boolean(parsed.gigaBorderDone);
+          mq.gigaDepotBriefed = Boolean(parsed.gigaDepotBriefed);
           if (parsed.installed && typeof parsed.installed === "object") {
             for (const k of Object.keys(mq.installed)) {
               mq.installed[k] = Boolean(parsed.installed[k]);
@@ -2482,7 +2484,7 @@
     if (!api) return;
     const rawNick = typeof api.getPlayerNick === "function" ? api.getPlayerNick() : "МЕЛЛСТРОЙ";
     const safeNick = escapeHtmlText(rawNick || "МЕЛЛСТРОЙ");
-    startCameraPan(835, 545, "player_then_npc");
+    startCameraPan(395, 442, "player_then_npc");
 
     const finishCheckpoint = () => {
       const firstOpen = !mq.gigaBorderDone;
@@ -2491,22 +2493,22 @@
       api.closeMytDialog();
       if (firstOpen) {
         if (window.MurinoAudio) window.MurinoAudio.playMytSplash(api.audioCtx, api.settings.sfxVol);
-        api.pushPopup(960, 315, "🚧 ШЛАГБАУМ ПОДНЯТ! ПУТЬ В ДЕПО ОТКРЫТ →", "#4ade80", 2.8);
+        api.pushPopup(515, 290, "🚧 ШЛАГБАУМ ПОДНЯТ! ПРОХОД В ДЕПО ОТКРЫТ →", "#4ade80", 2.8);
       }
     };
 
     const lines = [
-      "«Здорово, путник! Добро пожаловать на <b>последний рубеж Мытищ</b>. За этим шлагбаумом наша чистота и защита заканчиваются — будь там предельно осторожен!»",
+      "«Здорово, путник! Добро пожаловать на <b>границу Мытищ</b>. Дальше начинается опасная зона вне защиты города — будь там предельно осторожен!»",
       `<b>${safeNick}:</b> «А как пройти в <b>«Трамвайное депо им. Гига Мыти»</b>? И погоди… это депо случайно не в твою честь названо?»`,
-      "«Ха… прямо по дороге за шлагбаумом выйдешь прямо к воротам депо. А названо оно не в мою честь — в честь моего <b>деда</b>. Когда-то давно мой дед и дед <b>Облачного</b> вместе построили эту ветку метро и трамвая до самого Молочного.»",
-      "«Потом начались дела у Облачного, пополз чёртов <b>Фог</b>… они перестали её обслуживать. А следом сюда прорвались <b>вандалы из Мурино</b> и разгромили там всё до голых стен…»",
+      "«Ха… вон прямо за шлагбаумом дорога ведёт к воротам депо. А названо оно не в мою честь — в честь моего <b>деда</b>. Когда-то давно мой дед и дед <b>Облачного</b> вместе построили это трамвайное депо и проложили ветку до самого Молочного.»",
+      "«Потом начались дела у Облачного, пополз чёртов <b>Фог</b>… они перестали за ней следить. А следом сюда прорвались <b>вандалы из Мурино</b> и разгромили там весь трамвайный парк…»",
       "«Ладно… знаешь что? Я, наверное, схожу с тобой — хоть деда вспомню…»",
       "«…[[PAUSE:650]]Погоди. А если я плачу — значит, я <b>выплакиваю самого себя же</b>?..»",
-      `«Ладно, <b>${safeNick}</b>, пойдём — нечего штаны просиживать! Шлагбаум поднимаю, встретимся прямо внутри депо у трамвая!»`,
+      `«Ладно, <b>${safeNick}</b>, пойдём — нечего штаны просиживать! Шлагбаум поднимаю, жду тебя прямо у трамвая в депо!»`,
     ];
 
     showStoryDialog({
-      tag: "КПП МЫТИЩ • ГИГА МЫТЯ",
+      tag: "ГРАНИЦА МЫТИЩ • КПП ГИГА МЫТИ",
       portrait: gigaKppPortraitFor("wave"),
       title: "ГИГА МЫТЯ • ПОГРАНИЧНЫЙ ПОСТ",
       npcId: "giga_kpp_border",
@@ -2550,45 +2552,87 @@
     const installedCount = countInstalled();
     startCameraPan(225, 628, "player_then_npc");
 
-    if (allPartsInstalled()) {
-      showStoryDialog({
-        tag: "ТРАМВАЙНОЕ ДЕПО ИМ. ГИГА МЫТИ • 6/6 ГОТОВО!",
-        portrait: gigaKppPortraitFor("salute"),
-        title: "ГИГА МЫТЯ • ДЕПО",
-        npcId: "giga_kpp_depot",
-        lines: [
-          `«Ну ты монстр, <b>${safeNick}</b>! Все 6 узлов на месте — контактная сеть гудит, мотор ревёт, фары бьют прямо на выезд!»`,
-          "«Мой дед и дед Облачного гордились бы таким Мастером-Депо. Трамвай полностью готов к отправке в <b>село Молочное</b>!»",
-        ],
-        actions: [],
-      });
-      return;
-    }
+    const finishBriefing = () => {
+      if (!mq.gigaDepotBriefed) {
+        mq.gigaDepotBriefed = true;
+        saveState();
+        api.pushPopup(225, 420, "🚧 ГИГА МЫТЯ ВЕРНУЛСЯ НА СВОЙ ПОСТ У КПП!", "#7dd3fc", 2.6);
+      }
+      api.closeMytDialog();
+    };
 
     const missing = PARTS_META.filter((p) => !mq.installed[p.id]).map((p) => p.title.replace(/^\d+\.\s*/, ""));
-    const missingText = missing.length > 0 ? missing.join(", ") : "ничего не осталось";
+    const missingText = missing.length > 0 ? missing.join(", ") : "всё уже установлено";
+
+    const lines = allPartsInstalled()
+      ? [
+          `«Ну ты монстр, <b>${safeNick}</b>! Все 6 узлов на месте — контактная сеть гудит, мотор ревёт, фары бьют прямо на выезд!»`,
+          `«Мой дед и дед Облачного гордились бы таким Мастером-Депо. Трамвай готов к пути в <b>село Молочное</b>, а я возвращаюсь обратно на свой пост у КПП!»`,
+        ]
+      : [
+          `«Вот оно, <b>${safeNick}</b>… <b>«Трамвайное депо им. Гига Мыти»</b>. Смотри, как вандалы всё разнесли — даже колёса с тележек скрутили и провода сверху оборвали.»`,
+          `«Внешние узлы ставь прямо здесь (<b>Пантограф</b> на крышу — тогда и провода ЛЭП подключатся! — и <b>Двигатель</b> в тележку), а за остальным заходи внутрь через среднюю дверь (<b>E</b>).<br />Осталось поставить: <b>${missingText}</b>.»`,
+          `«Ну всё, <b>${safeNick}</b>, детали я тебе показал — я возвращаюсь обратно на свой пост у КПП, мало ли кто из Мурино сунется. Удачи с трамваем!»`,
+        ];
 
     showStoryDialog({
       tag: `ТРАМВАЙНОЕ ДЕПО ИМ. ГИГА МЫТИ • ${installedCount}/6`,
       portrait: gigaKppPortraitFor("calm"),
       title: "ГИГА МЫТЯ • ДЕПО",
       npcId: "giga_kpp_depot",
-      lines: [
-        `«Вот оно, <b>${safeNick}</b>… <b>«Трамвайное депо им. Гига Мыти»</b>. Смотри, как всё разнесли вандалы, ни крыши целой, ни проводов сверху.»`,
-        `«Но корпус дельфина ещё крепкий! Внешние узлы ставь прямо здесь (<b>Пантограф</b> на крышу — тогда и провода ЛЭП подключатся! — и <b>Двигатель</b> в тележку), а за остальным заходи внутрь через среднюю дверь (<b>E</b>).<br />Осталось поставить: <b>${missingText}</b>.»`,
-      ],
+      lines,
+      onLineStart: (idx) => {
+        if (idx === lines.length - 1) setGigaKppEmotion("salute");
+        else setGigaKppEmotion("calm");
+      },
       actions: [
         {
           label: "📋 КВЕСТОВЫЙ ЖУРНАЛ",
           onClick: () => {
+            if (!mq.gigaDepotBriefed) {
+              mq.gigaDepotBriefed = true;
+              saveState();
+            }
             api.closeMytDialog();
             openJournalOverlay();
           },
         },
+      ],
+      onDone: finishBriefing,
+    });
+  }
+
+  function openGigaKppReturnDialog() {
+    if (!api) return;
+    const rawNick = typeof api.getPlayerNick === "function" ? api.getPlayerNick() : "МЕЛЛСТРОЙ";
+    const safeNick = escapeHtmlText(rawNick || "МЕЛЛСТРОЙ");
+    const installedCount = countInstalled();
+    startCameraPan(395, 442, "player_then_npc");
+
+    const lines = allPartsInstalled()
+      ? [
+          `«Отличная работа, <b>${safeNick}</b>! Слышу, как на рельсах в депо трамвай уже вовсю гудит и светит — все 6/6 деталей на месте!»`,
+          "«Шлагбаум всегда открыт для тебя. Скоро проложим путь дальше прямо в <b>село Молочное</b>!»",
+        ]
+      : [
+          `«О, <b>${safeNick}</b>! Я снова на посту у КПП — приглядываю, чтобы грязни и вандалы больше не лезли в депо.»`,
+          `«Шлагбаум справа открыт — можешь спокойно заходить в <b>Трамвайное депо</b> в любое время. Поставлено узлов: <b>${installedCount} из 6</b>.»`,
+        ];
+
+    showStoryDialog({
+      tag: `КПП ГИГА МЫТИ • НА ПОСТУ (${installedCount}/6)`,
+      portrait: gigaKppPortraitFor(allPartsInstalled() ? "salute" : "calm"),
+      title: "ГИГА МЫТЯ • ПОГРАНИЧНЫЙ ПОСТ",
+      npcId: "giga_kpp_border",
+      lines,
+      actions: [
         {
-          label: "📖 ВСПОМНИТЬ ИСТОРИЮ ДЕДА",
+          label: "📋 КВЕСТОВЫЙ ЖУРНАЛ",
           green: true,
-          onClick: () => openGigaBorderDialog(),
+          onClick: () => {
+            api.closeMytDialog();
+            openJournalOverlay();
+          },
         },
       ],
     });
@@ -2783,8 +2827,10 @@
     isWbReady: () => Boolean(mq.wbOrdered && !mq.parts.fuse && Date.now() >= mq.wbReadyAt),
     needsPraporAk: () => Boolean(mq.stage === "active" && mq.praporStarted && !mq.parts.controller),
     isBorderDone: () => Boolean(mq.gigaBorderDone),
+    isDepotBriefed: () => Boolean(mq.gigaDepotBriefed),
     openGigaBorderDialog,
     openGigaDepotDialog,
+    openGigaKppReturnDialog,
     getTramSlots: (zoneId) => TRAM_SLOTS.filter((s) => !zoneId || s.zone === zoneId),
     isPartOwned,
     isPartInstalled: (partId) => Boolean(mq.installed[partId]),
