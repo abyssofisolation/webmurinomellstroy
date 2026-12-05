@@ -5660,63 +5660,200 @@
     }
   }
 
-  function drawOverheadPowerLines(ctx, camX, zoneWidth, t, pantographX, contactY) {
+  function drawOverheadPowerLines(ctx, camX, zoneWidth, t, pantographXs, contactY) {
     ctx.save();
-    const wireY = contactY; // 228 (touches collector shoe)
-    const messengerY = wireY - 52; // 176
-
-    // Steel ceiling drop hangers from Murino hangar steel trusses + ceramic insulators
+    const wireY = contactY; // 228 (touches both collector shoes cleanly)
+    const messengerY = wireY - 56; // 172
+    const feederY = messengerY - 22; // 150
     const spanXs = [150, 385, 643, 895, 1170, 1380];
-    for (const wx of spanXs) {
-      const sx = wx - camX;
-      // Vertical steel dropper rod down from depot trusses
-      ctx.strokeStyle = "#475569";
-      ctx.lineWidth = 3.5;
-      ctx.beginPath();
-      ctx.moveTo(sx, 78);
-      ctx.lineTo(sx, messengerY - 6);
-      ctx.stroke();
-      // Insulator ribbed ceramic barrel
-      ctx.fillStyle = "#7c2d12";
-      ctx.fillRect(sx - 6, messengerY - 12, 12, 14);
-      ctx.strokeStyle = "#334155";
-      ctx.lineWidth = 1.4;
-      ctx.strokeRect(sx - 6, messengerY - 12, 12, 14);
-      // Horizontal cantilever arm to wire
-      ctx.strokeStyle = "#94a3b8";
-      ctx.lineWidth = 2.4;
-      ctx.beginPath();
-      ctx.moveTo(sx, messengerY);
-      ctx.lineTo(sx, wireY);
-      ctx.stroke();
-    }
 
-    // Upper steel messenger wire with subtle catenary sag between hangers
-    ctx.strokeStyle = "#94a3b8";
-    ctx.lineWidth = 2.2;
+    // 1. Upper 600V feeder bus cable with gentle sag across Murino trusses
+    ctx.strokeStyle = "#334155";
+    ctx.lineWidth = 3.2;
     ctx.beginPath();
-    ctx.moveTo(-camX, messengerY - 4);
+    ctx.moveTo(-camX, feederY - 3);
     for (let i = 0; i < spanXs.length - 1; i++) {
       const x0 = spanXs[i] - camX;
       const x1 = spanXs[i + 1] - camX;
-      const mx = (x0 + x1) * 0.5;
-      ctx.quadraticCurveTo(mx, messengerY + 14, x1, messengerY);
+      ctx.quadraticCurveTo((x0 + x1) * 0.5, feederY + 8, x1, feederY);
+    }
+    ctx.lineTo(zoneWidth - camX, feederY - 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = "#64748b";
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(-camX, feederY - 4);
+    for (let i = 0; i < spanXs.length - 1; i++) {
+      const x0 = spanXs[i] - camX;
+      const x1 = spanXs[i + 1] - camX;
+      ctx.quadraticCurveTo((x0 + x1) * 0.5, feederY + 7, x1, feederY - 1);
+    }
+    ctx.lineTo(zoneWidth - camX, feederY - 3);
+    ctx.stroke();
+
+    // 2. Braided steel catenary messenger cable with true parabolic sag between truss gantries
+    const getMessengerY = (wx) => {
+      for (let i = 0; i < spanXs.length - 1; i++) {
+        if (wx >= spanXs[i] && wx <= spanXs[i + 1]) {
+          const u = (wx - spanXs[i]) / (spanXs[i + 1] - spanXs[i]);
+          return messengerY + 4 * 16 * u * (1 - u);
+        }
+      }
+      return messengerY;
+    };
+
+    ctx.strokeStyle = "#1e293b";
+    ctx.lineWidth = 3.4;
+    ctx.beginPath();
+    ctx.moveTo(-camX, messengerY - 2);
+    for (let i = 0; i < spanXs.length - 1; i++) {
+      const x0 = spanXs[i] - camX;
+      const x1 = spanXs[i + 1] - camX;
+      ctx.quadraticCurveTo((x0 + x1) * 0.5, messengerY + 32, x1, messengerY);
     }
     ctx.lineTo(zoneWidth - camX, messengerY - 2);
     ctx.stroke();
 
-    // Vertical catenary droppers between messenger wire and lower copper contact wire
-    ctx.strokeStyle = "rgba(148, 163, 184, 0.78)";
+    ctx.strokeStyle = "#cbd5e1";
     ctx.lineWidth = 1.5;
-    for (let dx = 190; dx < zoneWidth - 20; dx += 58) {
+    ctx.beginPath();
+    ctx.moveTo(-camX, messengerY - 2.5);
+    for (let i = 0; i < spanXs.length - 1; i++) {
+      const x0 = spanXs[i] - camX;
+      const x1 = spanXs[i + 1] - camX;
+      ctx.quadraticCurveTo((x0 + x1) * 0.5, messengerY + 31.5, x1, messengerY - 0.5);
+    }
+    ctx.lineTo(zoneWidth - camX, messengerY - 2.5);
+    ctx.stroke();
+
+    // 3. Dense precision vertical catenary dropper rods ("струны") with top/bottom bronze clamps
+    for (let dx = 42; dx < zoneWidth - 18; dx += 42) {
+      if (spanXs.some((w) => Math.abs(w - dx) < 18)) continue;
       const sx = dx - camX;
+      const topY = getMessengerY(dx);
+      ctx.strokeStyle = "#475569";
+      ctx.lineWidth = 2.0;
       ctx.beginPath();
-      ctx.moveTo(sx, messengerY + 6);
+      ctx.moveTo(sx, topY);
       ctx.lineTo(sx, wireY);
       ctx.stroke();
+      ctx.strokeStyle = "#cbd5e1";
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.moveTo(sx - 0.4, topY);
+      ctx.lineTo(sx - 0.4, wireY);
+      ctx.stroke();
+      // Catenary clamp ferrules
+      ctx.fillStyle = "#b45309";
+      ctx.fillRect(sx - 2.2, wireY - 4, 4.4, 5);
+      ctx.fillStyle = "#334155";
+      ctx.fillRect(sx - 2, topY - 2, 4, 4);
     }
 
-    // Taut energized copper contact wire across entire depot hangar + subtle cyan electric sheen
+    // 4. Heavy steel truss gantries, angled cantilevers, registration arms & porcelain bell insulators
+    for (let si = 0; si < spanXs.length; si++) {
+      const wx = spanXs[si];
+      const sx = wx - camX;
+
+      // Top riveted mounting bracket bolted to ceiling truss beam
+      ctx.fillStyle = "#1e293b";
+      ctx.fillRect(sx - 12, 74, 24, 9);
+      ctx.fillStyle = "#64748b";
+      ctx.fillRect(sx - 9, 76, 4, 4);
+      ctx.fillRect(sx + 5, 76, 4, 4);
+
+      // Vertical twin-channel steel suspension strut down from truss
+      ctx.fillStyle = "#334155";
+      ctx.fillRect(sx - 4, 82, 8, messengerY - 94);
+      ctx.strokeStyle = "#0f172a";
+      ctx.lineWidth = 1.4;
+      ctx.strokeRect(sx - 4, 82, 8, messengerY - 94);
+
+      // Diagonal cantilever truss brace ("консоль")
+      ctx.strokeStyle = "#475569";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(sx, 118);
+      ctx.lineTo(sx + 26, feederY + 2);
+      ctx.lineTo(sx, feederY + 2);
+      ctx.stroke();
+
+      // Angled steady registration arm bracing the copper contact wire against sway ("фиксатор")
+      ctx.strokeStyle = "#64748b";
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(sx + 22, messengerY - 2);
+      ctx.lineTo(sx, wireY - 2);
+      ctx.stroke();
+      ctx.fillStyle = "#94a3b8";
+      ctx.beginPath();
+      ctx.arc(sx, wireY - 2, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Glazed brown multi-shed porcelain bell insulator stack ("гирлянда изоляторов")
+      const insTop = messengerY - 20;
+      ctx.fillStyle = "#1e293b";
+      ctx.fillRect(sx - 3, insTop - 2, 6, 22);
+      for (let k = 0; k < 3; k++) {
+        const sy = insTop + k * 6;
+        ctx.fillStyle = "#7c2d12";
+        ctx.beginPath();
+        ctx.roundRect(sx - 8, sy, 16, 4.5, 2);
+        ctx.fill();
+        ctx.strokeStyle = "#290e05";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.fillStyle = "rgba(254, 215, 170, 0.35)";
+        ctx.fillRect(sx - 5, sy + 0.8, 7, 1.2);
+      }
+
+      // Vertical steel carrier rod from insulator down to contact wire saddle
+      ctx.strokeStyle = "#94a3b8";
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(sx, messengerY + 2);
+      ctx.lineTo(sx, wireY);
+      ctx.stroke();
+
+      // Looped copper feeder jumper from feeder bus to messenger cable every 2nd bay
+      if (si % 2 === 1) {
+        ctx.strokeStyle = "#d97706";
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(sx - 18, feederY);
+        ctx.quadraticCurveTo(sx - 10, messengerY - 2, sx + 14, messengerY + 1);
+        ctx.stroke();
+      }
+
+      // Miniature high-voltage 600V warning plaque on alternate gantries
+      if (si === 1 || si === 3) {
+        ctx.fillStyle = "#facc15";
+        ctx.fillRect(sx - 7, 128, 14, 11);
+        ctx.strokeStyle = "#0f172a";
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(sx - 7, 128, 14, 11);
+        ctx.fillStyle = "#0f172a";
+        ctx.beginPath();
+        ctx.moveTo(sx + 1, 130);
+        ctx.lineTo(sx - 2, 134);
+        ctx.lineTo(sx + 0.5, 134);
+        ctx.lineTo(sx - 1, 137);
+        ctx.lineTo(sx + 2.5, 133);
+        ctx.lineTo(sx, 133);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+
+    // 5. Heavy energized copper contact wire ("контактный провод") + section insulator + bronze highlight
+    ctx.strokeStyle = "#1c1917";
+    ctx.lineWidth = 5.2;
+    ctx.beginPath();
+    ctx.moveTo(-camX, wireY);
+    ctx.lineTo(zoneWidth - camX, wireY);
+    ctx.stroke();
+
     ctx.strokeStyle = "#d97706";
     ctx.lineWidth = 3.2;
     ctx.beginPath();
@@ -5724,53 +5861,130 @@
     ctx.lineTo(zoneWidth - camX, wireY);
     ctx.stroke();
 
-    ctx.strokeStyle = "rgba(125, 211, 252, 0.42)";
-    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = "rgba(254, 243, 199, 0.72)";
+    ctx.lineWidth = 1.1;
     ctx.beginPath();
     ctx.moveTo(-camX, wireY - 1);
     ctx.lineTo(zoneWidth - camX, wireY - 1);
     ctx.stroke();
 
-    // Electric arc flash where pantograph shoe contacts the live overhead copper wire
-    const px = pantographX - camX;
-    const sparkPulse = Math.max(0, Math.sin(t * 17) * Math.cos(t * 23));
-    if (sparkPulse > 0.25) {
-      const r = 14 + sparkPulse * 14;
-      const sg = ctx.createRadialGradient(px, wireY, 2, px, wireY, r);
-      sg.addColorStop(0, "rgba(255, 255, 255, 0.95)");
-      sg.addColorStop(0.4, "rgba(56, 189, 248, 0.85)");
-      sg.addColorStop(1, "rgba(56, 189, 248, 0)");
-      ctx.fillStyle = sg;
-      ctx.beginPath();
-      ctx.arc(px, wireY, r, 0, Math.PI * 2);
-      ctx.fill();
+    // Ribbed section insulator housing centered between both pantographs (wx = 695)
+    const secX = 695 - camX;
+    ctx.fillStyle = "#334155";
+    ctx.beginPath();
+    ctx.roundRect(secX - 24, wireY - 6, 48, 12, 3);
+    ctx.fill();
+    ctx.strokeStyle = "#0f172a";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.fillStyle = "#7c2d12";
+    for (let ox = -14; ox <= 14; ox += 14) {
+      ctx.fillRect(secX + ox - 3, wireY - 4.5, 6, 9);
+    }
+
+    // 6. Live electric micro-arcs & corona glints at BOTH pantograph collector shoes
+    const pList = Array.isArray(pantographXs) ? pantographXs : [pantographXs];
+    for (let idx = 0; idx < pList.length; idx++) {
+      const px = pList[idx] - camX;
+      const sparkPulse = Math.max(0, Math.sin(t * 15 + idx * 1.9) * Math.cos(t * 21 + idx));
+      if (sparkPulse > 0.22) {
+        const r = 11 + sparkPulse * 11;
+        const sg = ctx.createRadialGradient(px, wireY, 1.5, px, wireY, r);
+        sg.addColorStop(0, "rgba(255, 255, 255, 0.92)");
+        sg.addColorStop(0.45, "rgba(56, 189, 248, 0.72)");
+        sg.addColorStop(1, "rgba(56, 189, 248, 0)");
+        ctx.fillStyle = sg;
+        ctx.beginPath();
+        ctx.arc(px, wireY, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
     ctx.restore();
   }
 
-  function drawJackStand(ctx, sx, topY, footY) {
+  function drawJackStand(ctx, sx, topY, footY, sideSign = 1) {
     ctx.save();
-    ctx.fillStyle = "rgba(15, 18, 14, 0.42)";
+    // Heavy cast-iron base contact shadow
+    ctx.fillStyle = "rgba(10, 14, 18, 0.56)";
     ctx.beginPath();
-    ctx.ellipse(sx, footY + 3, 24, 6, 0, 0, Math.PI * 2);
+    ctx.ellipse(sx, footY + 2, 26, 6.5, 0, 0, Math.PI * 2);
     ctx.fill();
-    // Tripod orange/rust industrial jack stand
-    ctx.fillStyle = "#9a3412";
+
+    // Heavy bolted cast-iron depot jack baseplate ("башмак опоры")
+    ctx.fillStyle = "#1e293b";
     ctx.beginPath();
-    ctx.moveTo(sx - 18, footY);
-    ctx.lineTo(sx - 7, topY + 12);
-    ctx.lineTo(sx + 7, topY + 12);
-    ctx.lineTo(sx + 18, footY);
+    ctx.roundRect(sx - 21, footY - 8, 42, 9, 2);
+    ctx.fill();
+    ctx.strokeStyle = "#090d14";
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    ctx.fillStyle = "#64748b";
+    ctx.fillRect(sx - 17, footY - 6, 4, 4);
+    ctx.fillRect(sx + 13, footY - 6, 4, 4);
+
+    // Tapered riveted steel column housing with diagonal gusset ribs
+    const bodyTopY = topY + 22;
+    const bodyGrad = ctx.createLinearGradient(sx - 13, 0, sx + 13, 0);
+    bodyGrad.addColorStop(0, "#374151");
+    bodyGrad.addColorStop(0.42, "#6b7280");
+    bodyGrad.addColorStop(1, "#1f2937");
+    ctx.fillStyle = bodyGrad;
+    ctx.beginPath();
+    ctx.moveTo(sx - 15, footY - 8);
+    ctx.lineTo(sx - 9, bodyTopY);
+    ctx.lineTo(sx + 9, bodyTopY);
+    ctx.lineTo(sx + 15, footY - 8);
     ctx.closePath();
     ctx.fill();
-    ctx.strokeStyle = "#431407";
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = "#0f172a";
+    ctx.lineWidth = 1.8;
     ctx.stroke();
-    // Upright ratchet post & saddle
-    ctx.fillStyle = "#334155";
-    ctx.fillRect(sx - 5, topY, 10, 14);
-    ctx.fillStyle = "#cbd5e1";
-    ctx.fillRect(sx - 12, topY - 3, 24, 5);
+
+    // Industrial ochre/warning band + diagonal gusset plates
+    ctx.fillStyle = "#b45309";
+    ctx.fillRect(sx - 10, bodyTopY + 8, 20, 7);
+    ctx.strokeStyle = "#0f172a";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(sx - 10, bodyTopY + 8, 20, 7);
+
+    // Vertical machined steel lead screw with thread rings ("ходовой винт")
+    ctx.fillStyle = "#94a3b8";
+    ctx.fillRect(sx - 4.5, topY + 4, 9, 20);
+    ctx.strokeStyle = "#1e293b";
+    ctx.lineWidth = 1.3;
+    ctx.strokeRect(sx - 4.5, topY + 4, 9, 20);
+    ctx.strokeStyle = "#334155";
+    ctx.lineWidth = 1;
+    for (let ty = topY + 8; ty < bodyTopY; ty += 3.5) {
+      ctx.beginPath();
+      ctx.moveTo(sx - 4, ty);
+      ctx.lineTo(sx + 4, ty);
+      ctx.stroke();
+    }
+
+    // Side crank handwheel
+    const hwX = sx + sideSign * 12;
+    const hwY = bodyTopY + 3;
+    ctx.strokeStyle = "#334155";
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(sx, hwY);
+    ctx.lineTo(hwX, hwY);
+    ctx.stroke();
+    ctx.strokeStyle = "#cbd5e1";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(hwX, hwY, 5.5, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Top steel lifting saddle plate cradling the tram underbody frame
+    ctx.fillStyle = "#475569";
+    ctx.beginPath();
+    ctx.roundRect(sx - 13, topY - 2, 26, 7, 2);
+    ctx.fill();
+    ctx.strokeStyle = "#0f172a";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
     ctx.restore();
   }
 
@@ -5793,20 +6007,20 @@
       installed.battery
     );
 
-    // Subtle Murino ambient caged-lamp warm flicker halos & wet puddle sheen
+    // Subtle Murino daytime warm-lamp bounce (softer in bright daytime hangar)
     ctx.save();
     const lampSpots = [58, 380, 718, 1044];
     for (let li = 0; li < lampSpots.length; li++) {
       const lx = lampSpots[li] - camX;
       if (lx < -160 || lx > canvasW + 160) continue;
-      const pulse = 0.85 + 0.15 * Math.sin(t * 5.2 + li * 2.1);
-      const lg = ctx.createRadialGradient(lx, 326, 6, lx, 326, 128);
-      lg.addColorStop(0, `rgba(251, 191, 36, ${0.22 * pulse})`);
-      lg.addColorStop(0.5, `rgba(217, 119, 6, ${0.08 * pulse})`);
+      const pulse = 0.88 + 0.12 * Math.sin(t * 4.5 + li * 2.1);
+      const lg = ctx.createRadialGradient(lx, 326, 6, lx, 326, 105);
+      lg.addColorStop(0, `rgba(251, 191, 36, ${0.11 * pulse})`);
+      lg.addColorStop(0.5, `rgba(217, 119, 6, ${0.04 * pulse})`);
       lg.addColorStop(1, "rgba(217, 119, 6, 0)");
       ctx.fillStyle = lg;
       ctx.beginPath();
-      ctx.arc(lx, 326, 128, 0, Math.PI * 2);
+      ctx.arc(lx, 326, 105, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.restore();
@@ -5817,51 +6031,51 @@
     const tramLeft = 175 - camX;
     const tramBottom = 584;
     const tramTop = tramBottom - tramH; // 317
-    const pantographX = 643;
-    const roofContactY = 325;
+    const pantographXs = [466, 924]; // 2 roof pantographs (rear & front bays)
+    const roofContactY = 326;
     const catenaryY = 228;
 
-    // 1. Draw Overhead Catenary Power Lines ONLY once Pantograph is installed!
+    // 1. Draw detailed Overhead Catenary Power Lines ONLY once Pantographs are installed!
     if (installed.pantograph) {
-      drawOverheadPowerLines(ctx, camX, zone.width, t, pantographX, catenaryY);
+      drawOverheadPowerLines(ctx, camX, zone.width, t, pantographXs, catenaryY);
     }
 
     // 2. Ground cast shadow & damp Murino concrete puddle reflection under dolphin tram
     ctx.save();
-    ctx.fillStyle = "rgba(8, 12, 16, 0.68)";
+    ctx.fillStyle = "rgba(8, 12, 16, 0.56)";
     ctx.beginPath();
-    ctx.ellipse(tramLeft + tramW * 0.5, tramBottom + 3, tramW * 0.49, 14, 0, 0, Math.PI * 2);
+    ctx.ellipse(tramLeft + tramW * 0.5, tramBottom + 3, tramW * 0.49, 13, 0, 0, Math.PI * 2);
     ctx.fill();
-    const reflG = ctx.createLinearGradient(0, tramBottom + 4, 0, tramBottom + 42);
-    reflG.addColorStop(0, "rgba(24, 96, 118, 0.18)");
-    reflG.addColorStop(1, "rgba(24, 96, 118, 0)");
+    const reflG = ctx.createLinearGradient(0, tramBottom + 4, 0, tramBottom + 38);
+    reflG.addColorStop(0, "rgba(38, 120, 152, 0.16)");
+    reflG.addColorStop(1, "rgba(38, 120, 152, 0)");
     ctx.fillStyle = reflG;
-    ctx.fillRect(tramLeft + 24, tramBottom + 4, tramW - 48, 38);
+    ctx.fillRect(tramLeft + 24, tramBottom + 4, tramW - 48, 34);
 
-    // 3. Wheelless tram rests firmly on industrial workshop jack stands (front & rear chassis cradles)
-    drawJackStand(ctx, tramLeft + 152, tramBottom - 38, tramBottom + 4);
-    drawJackStand(ctx, tramLeft + 812, tramBottom - 38, tramBottom + 4);
+    // 3. Heavy Soviet depot screw-column support jacks at front & rear underbody frame sills
+    drawJackStand(ctx, tramLeft + 79, tramBottom - 54, tramBottom + 5, -1);
+    drawJackStand(ctx, tramLeft + 903, tramBottom - 54, tramBottom + 5, 1);
 
-    // 4. Native underbody side-profile Traction Motor mounted behind the green lower skirt bay
+    // 4. Native underbody side-profile Traction Motor mounted cleanly inside front bogie bay (y = 543)
     if (installed.motor && sprites && sprites.tramMountedMotor && sprites.tramMountedMotor.complete && sprites.tramMountedMotor.naturalWidth > 0) {
       const mImg = sprites.tramMountedMotor;
-      const mx = 884 - camX;
-      const mh = 52;
+      const mx = 865 - camX;
+      const mh = 36;
       const mw = Math.round((mImg.naturalWidth / mImg.naturalHeight) * mh);
-      const my = 540;
+      const my = 543;
       ctx.drawImage(mImg, mx - mw / 2, my, mw, mh);
     }
 
-    // 5. Base Vintage Dolphin Tram exterior sprite (wheelless cutout: natural aspect 250/1120)
+    // 5. Base Vintage Dolphin Tram exterior sprite WITH wheels & bogies restored (1120x287 -> 1040x267)
     const tramImg = sprites && sprites.tramExterior;
     if (tramImg && tramImg.complete && tramImg.naturalWidth > 0) {
       const drawBodyH = Math.round(tramW * (tramImg.naturalHeight / tramImg.naturalWidth));
       ctx.drawImage(tramImg, tramLeft, tramTop, tramW, drawBodyH);
-      // Soft Murino overcast vignette glaze so bright paintwork feels integrated in dusk hangar
+      // Soft Murino daylight bounce & ground contact shadow glaze
       const duskTint = ctx.createLinearGradient(0, tramTop, 0, tramBottom);
-      duskTint.addColorStop(0, "rgba(15, 25, 36, 0.14)");
-      duskTint.addColorStop(0.55, "rgba(15, 25, 36, 0.04)");
-      duskTint.addColorStop(1, "rgba(8, 12, 18, 0.24)");
+      duskTint.addColorStop(0, "rgba(255, 255, 255, 0.04)");
+      duskTint.addColorStop(0.65, "rgba(15, 25, 36, 0.03)");
+      duskTint.addColorStop(1, "rgba(8, 12, 18, 0.16)");
       ctx.fillStyle = duskTint;
       ctx.fillRect(tramLeft + 8, tramTop + 6, tramW - 16, drawBodyH - 6);
     }
@@ -5870,12 +6084,12 @@
     const drawRestoredGlass = (fx0, fx1) => {
       const gx = tramLeft + fx0 * tramW;
       const gw = (fx1 - fx0) * tramW;
-      const gy = tramTop + tramH * 0.165;
-      const gh = tramH * 0.285;
+      const gy = tramTop + tramH * 0.15;
+      const gh = tramH * 0.27;
       ctx.save();
       const wg = ctx.createLinearGradient(gx, gy, gx + gw, gy + gh);
-      wg.addColorStop(0, "rgba(102, 128, 140, 0.96)");
-      wg.addColorStop(1, "rgba(62, 82, 92, 0.96)");
+      wg.addColorStop(0, "rgba(116, 144, 158, 0.96)");
+      wg.addColorStop(1, "rgba(72, 94, 106, 0.96)");
       ctx.fillStyle = wg;
       ctx.beginPath();
       ctx.roundRect(gx, gy, gw, gh, 5);
@@ -5893,7 +6107,7 @@
       ctx.stroke();
 
       // Subtle glass sheen diagonal streak
-      ctx.fillStyle = "rgba(255, 255, 255, 0.14)";
+      ctx.fillStyle = "rgba(255, 255, 255, 0.18)";
       ctx.beginPath();
       ctx.moveTo(gx + 10, gy + gh - 6);
       ctx.lineTo(gx + 26, gy + 6);
@@ -5906,13 +6120,61 @@
     if (installed.sandbox || installed.controller) drawRestoredGlass(0.282, 0.388);
     if (installed.fuse || installed.battery) drawRestoredGlass(0.517, 0.625);
 
-    // 6. Physically mount native side-profile Pantograph on roof bridging roofContactY=326 up to catenaryY=228
-    if (installed.pantograph && sprites && sprites.tramMountedPantograph && sprites.tramMountedPantograph.complete && sprites.tramMountedPantograph.naturalWidth > 0) {
-      const pImg = sprites.tramMountedPantograph;
-      const px = pantographX - camX;
-      const ph = roofContactY - catenaryY + 3; // 100px resting flat on roof up to copper wire
-      const pw = Math.round((pImg.naturalWidth / pImg.naturalHeight) * ph);
-      ctx.drawImage(pImg, px - pw / 2, catenaryY - 1, pw, ph);
+    // 6. Roof HV busbar + ceramic insulators + central resistor box + BOTH roof Pantographs touching wire!
+    if (installed.pantograph) {
+      const rPx = pantographXs[0] - camX;
+      const fPx = pantographXs[1] - camX;
+      const midRx = (rPx + fPx) * 0.5;
+
+      // Steel roof catwalk planks & base pads along top deck
+      ctx.fillStyle = "#334155";
+      ctx.fillRect(rPx - 58, roofContactY - 4, fPx - rPx + 116, 4);
+      ctx.strokeStyle = "#0f172a";
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(rPx - 58, roofContactY - 4, fPx - rPx + 116, 4);
+
+      // HV insulated roof conduit busbar + brown porcelain standoff insulators linking both pantographs
+      ctx.strokeStyle = "#1e293b";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(rPx, roofContactY - 9);
+      ctx.lineTo(fPx, roofContactY - 9);
+      ctx.stroke();
+      ctx.strokeStyle = "#d97706";
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(rPx, roofContactY - 9);
+      ctx.lineTo(fPx, roofContactY - 9);
+      ctx.stroke();
+      for (let ix = rPx + 62; ix <= fPx - 62; ix += 68) {
+        ctx.fillStyle = "#7c2d12";
+        ctx.fillRect(ix - 4, roofContactY - 11, 8, 7);
+        ctx.strokeStyle = "#1e293b";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(ix - 4, roofContactY - 11, 8, 7);
+      }
+
+      // Central weathered steel roof resistor/breaker cabinet between the 2 pantographs
+      ctx.fillStyle = "#475569";
+      ctx.beginPath();
+      ctx.roundRect(midRx - 34, roofContactY - 16, 68, 12, 2);
+      ctx.fill();
+      ctx.strokeStyle = "#0f172a";
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+      ctx.fillStyle = "#1e293b";
+      for (let vx = -24; vx <= 20; vx += 11) {
+        ctx.fillRect(midRx + vx, roofContactY - 13, 6, 6);
+      }
+
+      if (sprites && sprites.tramMountedPantograph && sprites.tramMountedPantograph.complete && sprites.tramMountedPantograph.naturalWidth > 0) {
+        const pImg = sprites.tramMountedPantograph;
+        const ph = roofContactY - catenaryY + 2; // 100px resting flat on roof pads up to copper wire
+        const pw = Math.round((pImg.naturalWidth / pImg.naturalHeight) * ph);
+        for (const pWorldX of pantographXs) {
+          ctx.drawImage(pImg, pWorldX - camX - pw / 2, catenaryY - 1, pw, ph);
+        }
+      }
     }
 
     // 7. Battery headlight beam on front nose once battery power is active
