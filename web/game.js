@@ -598,17 +598,17 @@
   sprites.kppGigaMyt.src = "assets/kpp_giga_myt.png?v=20261205i";
   sprites.gigaKppWorld.src = "assets/giga_kpp_world.png?v=20261205i";
   sprites.mytBorderBg.src = "assets/mytishchi_border_bg.jpg?v=20261205i";
-  sprites.tramDepotBg.src = "assets/tram_depot_bg.jpg?v=20261206i";
-  sprites.tramExterior.src = "assets/tram_exterior.png?v=20261206i";
-  sprites.tramInteriorBg.src = "assets/tram_interior_bg.jpg?v=20261206i";
-  sprites.tramWheel.src = "assets/tram_wheel.png?v=20261206i";
-  sprites.tramBogieFrame.src = "assets/tram_bogie_frame.png?v=20261206i";
-  sprites.tramMountedPantograph.src = "assets/tram_mounted_pantograph.png?v=20261206i";
-  sprites.tramMountedMotor.src = "assets/tram_mounted_motor.png?v=20261206i";
-  sprites.tramPatchBattery.src = "assets/tram_patch_battery.png?v=20261206i";
-  sprites.tramPatchSandbox.src = "assets/tram_patch_sandbox.png?v=20261206i";
-  sprites.tramPatchFuse.src = "assets/tram_patch_fuse.png?v=20261206i";
-  sprites.tramPatchController.src = "assets/tram_patch_controller.png?v=20261206i";
+  sprites.tramDepotBg.src = "assets/tram_depot_bg.jpg?v=20261206j";
+  sprites.tramExterior.src = "assets/tram_exterior.png?v=20261206j";
+  sprites.tramInteriorBg.src = "assets/tram_interior_bg.jpg?v=20261206j";
+  sprites.tramWheel.src = "assets/tram_wheel.png?v=20261206j";
+  sprites.tramBogieFrame.src = "assets/tram_bogie_frame.png?v=20261206j";
+  sprites.tramMountedPantograph.src = "assets/tram_mounted_pantograph.png?v=20261206j";
+  sprites.tramMountedMotor.src = "assets/tram_mounted_motor.png?v=20261206j";
+  sprites.tramPatchBattery.src = "assets/tram_patch_battery.png?v=20261206j";
+  sprites.tramPatchSandbox.src = "assets/tram_patch_sandbox.png?v=20261206j";
+  sprites.tramPatchFuse.src = "assets/tram_patch_fuse.png?v=20261206j";
+  sprites.tramPatchController.src = "assets/tram_patch_controller.png?v=20261206j";
   sprites.projSeedShell.src = "assets/proj_seed_shell.png";
   sprites.projStone.src = "assets/proj_stone.png";
   for (let i = 1; i <= 5; i++) {

@@ -2,7 +2,7 @@
   "use strict";
 
   const STORAGE_KEY = "mellstroy_tram_route_v1";
-  const CACHE_TAG = "20261206i";
+  const CACHE_TAG = "20261206j";
   const FARE_PRICE = 20;
   const BRAT_COMMISSION = 3;
   const FIRST_TRIP_REWARD = 2000;
