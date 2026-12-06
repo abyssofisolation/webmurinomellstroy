@@ -2,11 +2,23 @@
   "use strict";
 
   const STORAGE_KEY = "mellstroy_tram_route_v1";
-  const CACHE_TAG = "20261206f";
+  const CACHE_TAG = "20261206g";
   const FARE_PRICE = 20;
   const BRAT_COMMISSION = 3;
   const FIRST_TRIP_REWARD = 2000;
+  const LEG_MIN_SEC = 30;
+  const LEG_MAX_SEC = 40;
   const BRAT_CUSTOM_VOICE_URL = `assets/brat_voice.mp3?v=${CACHE_TAG}`;
+
+  // Exact wheel axle centers measured directly on tram_exterior.png (1120x287)
+  const NATIVE_TRAM_W = 1120;
+  const NATIVE_TRAM_H = 287;
+  const AXLES_NATIVE = [
+    { x: 208.0, y: 254.0, r: 31.0, bogie: 0 },
+    { x: 350.5, y: 254.0, r: 31.0, bogie: 0 },
+    { x: 677.0, y: 254.0, r: 31.0, bogie: 1 },
+    { x: 819.5, y: 254.0, r: 31.0, bogie: 1 },
+  ];
 
   const STATIONS = {
     depot: {
@@ -47,7 +59,46 @@
     { from: "tumannaya", to: "depot", biome: "murino", direction: "return" },
   ];
 
-  // Exact seat anchors aligned with tram_interior_bg.jpg & game.js tramSolids
+  // 30 distinct verified characters across Murino, Border & Mytishchi (zero duplicates onboard!)
+  const PASSENGER_ROSTER = [
+    { id: "babka_1", archetype: "babka", name: "Баба Клава", tag: "ПАССАЖИР", sprite: "assets/babka_1.png", portrait: "assets/babka_1.png" },
+    { id: "babka_2", archetype: "babka", name: "Баба Люба", tag: "ПАССАЖИР", sprite: "assets/babka_2.png", portrait: "assets/babka_2.png" },
+    { id: "babka_3", archetype: "babka", name: "Баба Зина", tag: "ПАССАЖИР", sprite: "assets/babka_3.png", portrait: "assets/babka_3.png" },
+    { id: "babka_4", archetype: "babka", name: "Баба Рая", tag: "ПАССАЖИР", sprite: "assets/babka_4.png", portrait: "assets/babka_4.png" },
+    { id: "babka_5", archetype: "babka", name: "Баба Тома", tag: "ПАССАЖИР", sprite: "assets/babka_5.png", portrait: "assets/babka_5.png" },
+
+    { id: "ded_1", archetype: "ded", name: "Дед Семён", tag: "ДВОРНИК", sprite: "assets/janitor_1_calm.png", portrait: "assets/janitor_1_portrait.jpg" },
+    { id: "ded_2", archetype: "ded", name: "Дворник Петрович", tag: "ДВОРНИК", sprite: "assets/janitor_2_calm.png", portrait: "assets/janitor_2_portrait.jpg" },
+    { id: "ded_3", archetype: "ded", name: "Дед Михалыч", tag: "ДВОРНИК", sprite: "assets/janitor_3_calm.png", portrait: "assets/janitor_3_portrait.jpg" },
+    { id: "ded_4", archetype: "ded", name: "Дед Валера", tag: "ДВОРНИК", sprite: "assets/janitor_4_calm.png", portrait: "assets/janitor_4_portrait.jpg" },
+    { id: "ded_5", archetype: "ded", name: "Дядя Рашид", tag: "ДВОРНИК", sprite: "assets/janitor_5_calm.png", portrait: "assets/janitor_5_portrait.jpg" },
+
+    { id: "guy_1", archetype: "priora", name: "Арсен (Приора)", tag: "У ПРИОРЫ", sprite: "assets/guy_1.png", portrait: "assets/guy_1.png" },
+    { id: "guy_2", archetype: "priora", name: "Руслан с района", tag: "У ПРИОРЫ", sprite: "assets/guy_2.png", portrait: "assets/guy_2.png" },
+    { id: "guy_3", archetype: "priora", name: "Каха (Заниженный)", tag: "У ПРИОРЫ", sprite: "assets/guy_3.png", portrait: "assets/guy_3.png" },
+
+    { id: "bratva_1", archetype: "bratva", name: "Браток Серый", tag: "БРАТВА", sprite: "assets/bratva_1.png", portrait: "assets/bratva_1.png" },
+    { id: "bratva_2", archetype: "bratva", name: "Браток Толян", tag: "БРАТВА", sprite: "assets/bratva_2.png", portrait: "assets/bratva_2.png" },
+    { id: "bratva_3", archetype: "bratva", name: "Браток Лёха", tag: "БРАТВА", sprite: "assets/bratva_3.png", portrait: "assets/bratva_3.png" },
+
+    { id: "myt_big", archetype: "myt", name: "Большой Мытя", tag: "МЫТЯ", sprite: "assets/mytishchi_big_myt.png", portrait: "assets/mytishchi_big_myt_portrait.jpg" },
+    { id: "myt_artur", archetype: "myt", name: "Артур", tag: "МЫТЯ", sprite: "assets/mytishchi_artur.png", portrait: "assets/mytishchi_artur_portrait.jpg" },
+    { id: "myt_border", archetype: "myt", name: "Мытя-Пограничник", tag: "МЫТЯ", sprite: "assets/border_mytya.png", portrait: "assets/border_mytya_portrait.jpg" },
+    { id: "myt_life", archetype: "myt", name: "Спасатель Мытя", tag: "МЫТЯ", sprite: "assets/lifeguard_myt.png", portrait: "assets/lifeguard_myt_portrait.jpg" },
+    { id: "myt_moy", archetype: "myt", name: "Мойдодыр", tag: "МЫТЯ", sprite: "assets/moydodyr.png", portrait: "assets/moydodyr_portrait.jpg" },
+    { id: "myt_bar", archetype: "myt", name: "Бармен Мытя", tag: "МЫТЯ", sprite: "assets/bar_barmen.png", portrait: "assets/bar_barmen_portrait.jpg" },
+
+    { id: "loc_wiz", archetype: "local", name: "Дед-Маг", tag: "МУРИНО", sprite: "assets/ded_wizard.png", portrait: "assets/ded_wizard.png" },
+    { id: "loc_rustam", archetype: "local", name: "Рустам (Лавка)", tag: "МУРИНО", sprite: "assets/tajik_idle.png", portrait: "assets/tajik_idle.png" },
+    { id: "loc_chupap", archetype: "local", name: "Чюпеп WB", tag: "МУРИНО", sprite: "assets/wb_chupap.png", portrait: "assets/wb_chupap_portrait.jpg" },
+    { id: "loc_flug", archetype: "local", name: "Mr. Flug", tag: "АНТЕЙКУ", sprite: "assets/flug_idle.png", portrait: "assets/flug_idle.png" },
+    { id: "loc_tom", archetype: "local", name: "Том Пёрл", tag: "АНТЕЙКУ", sprite: "assets/tom_pearl.png", portrait: "assets/tom_portrait.jpg" },
+    { id: "loc_adam", archetype: "local", name: "Адам", tag: "ПОДВАЛ", sprite: "assets/adam_kadyrov.png", portrait: "assets/adam_portrait.jpg" },
+    { id: "loc_gun", archetype: "local", name: "Рамзан Оружейник", tag: "ТИР", sprite: "assets/gunsmith_kadyrov.png", portrait: "assets/gunsmith_portrait.jpg" },
+    { id: "loc_litvin", archetype: "local", name: "Литвин", tag: "LIT ARENA", sprite: "assets/litvin_p1.png", portrait: "assets/litvin_p1.png" },
+  ];
+
+  // Exact seat anchors aligned with tram_interior_cutout.png & game.js tramSolids
   const SEAT_GROUPS = [
     {
       id: "rear_bench",
@@ -122,13 +173,12 @@
     ],
   ];
 
-  const BABKA_DISPLAY_NAMES = ["Баба Клава", "Баба Люба", "Баба Зина", "Баба Рая", "Баба Тома"];
-  const PRIORA_DISPLAY_NAMES = ["Арсен (Приора)", "Руслан с района", "Каха (Заниженный)"];
-  const MYT_DISPLAY_NAMES = ["Мытя-Пенный", "Чистомытя", "Большой Мытя", "Спасатель Мытя"];
   const BANK_NAMES = ["МУРИНО-БАНК", "МЫТИЩИ PAY", "ФОГ-КАРД"];
 
   let api = null;
   let routeSprites = {};
+  const paxImgCache = {};
+  let trackBedTile = null;
   let customBratVoiceAudio = null;
 
   let save = {
@@ -143,15 +193,16 @@
 
   const rt = {
     active: false,
-    phase: "idle", // idle | cut_walk | cut_sit | cut_rollout | cut_banner | cruising | stop_boarding | stop_fare | event | depot_arrive
+    phase: "idle",
     phaseTimer: 0,
     time: 0,
-    viewMode: "exterior", // exterior | interior
+    viewMode: "exterior",
     legIdx: 0,
-    legTimer: 0,
-    legDuration: 75,
-    lastRolledDuration: 75,
+    legTimer: 35,
+    legDuration: 35,
+    lastRolledDuration: 35,
     worldOffset: 0,
+    wheelAngle: 0,
     speedFactor: 0,
     stationApproach: 0,
     currentStopId: "depot",
@@ -160,14 +211,14 @@
     boardingTotal: 0,
     boardingDelay: 0,
     passengers: [],
+    recentCharIds: [],
     nextPaxId: 1,
     tripEarned: 0,
     tripPaxCount: 0,
     tripBratCut: 0,
     bratOfferShownThisTrip: false,
-    fareStepTimer: 0,
     activeEvent: null,
-    babkaChatCooldown: 7.5,
+    babkaChatCooldown: 7.0,
     babkaChatBubble: null,
     flyingObjects: [],
     looseCoins: [],
@@ -183,7 +234,6 @@
     camFocusX: 640,
     camFocusY: 360,
     speedLines: [],
-    sparkles: [],
     bubbles: [],
     snowflakes: [],
     fareMinigame: {
@@ -201,9 +251,9 @@
     },
     brat: {
       x: 590,
-      y: 346,
+      y: 348,
       targetX: 590,
-      targetY: 346,
+      targetY: 348,
       facing: 1,
       walking: false,
       emotion: "neutral",
@@ -231,6 +281,7 @@
       routeHud: document.getElementById("tram-route-hud"),
       routeLeg: document.getElementById("tram-route-leg"),
       routeTimer: document.getElementById("tram-route-timer"),
+      routeLoc: document.getElementById("tram-route-loc"),
       routePax: document.getElementById("tram-route-pax"),
       routeEarned: document.getElementById("tram-route-earned"),
       routeCrumbs: document.getElementById("tram-route-breadcrumbs"),
@@ -293,6 +344,74 @@
     } catch (_) {}
   }
 
+  function getRosterImage(entry) {
+    if (!entry) return null;
+    if (!paxImgCache[entry.id]) {
+      const im = new Image();
+      im.src = `${entry.sprite}?v=${CACHE_TAG}`;
+      paxImgCache[entry.id] = im;
+    }
+    return paxImgCache[entry.id];
+  }
+
+  function buildTrackBedTile() {
+    const cv = document.createElement("canvas");
+    cv.width = 256;
+    cv.height = 160;
+    const tctx = cv.getContext("2d");
+
+    // Layered granite gravel bed gradient (no flat solid stripe!)
+    const g = tctx.createLinearGradient(0, 0, 0, 160);
+    g.addColorStop(0, "#47433d");
+    g.addColorStop(0.22, "#57524b");
+    g.addColorStop(0.65, "#3e3b36");
+    g.addColorStop(1, "#272523");
+    tctx.fillStyle = g;
+    tctx.fillRect(0, 0, 256, 160);
+
+    // Crushed stone speckles (tileable horizontally)
+    let seed = 9187;
+    const rnd = () => {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    };
+    for (let i = 0; i < 620; i++) {
+      const rx = rnd() * 256;
+      const ry = rnd() * 160;
+      const rw = 1.5 + rnd() * 3.5;
+      const rh = 1.2 + rnd() * 2.2;
+      const tone = rnd() > 0.5 ? `rgba(180, 174, 162, ${0.14 + rnd() * 0.16})` : `rgba(15, 13, 12, ${0.18 + rnd() * 0.2})`;
+      tctx.fillStyle = tone;
+      tctx.fillRect(rx, ry, rw, rh);
+      if (rx > 250) tctx.fillRect(rx - 256, ry, rw, rh);
+    }
+
+    // Weathered timber/concrete sleepers with rail chair plates every 42.67px (6 per 256 tile)
+    for (let k = 0; k < 6; k++) {
+      const sx = k * (256 / 6) + 8;
+      tctx.fillStyle = "#1f1c19";
+      tctx.fillRect(sx, 12, 22, 19);
+      tctx.fillStyle = "#36302a";
+      tctx.fillRect(sx + 2, 13, 18, 12);
+      tctx.fillStyle = "#6b7280";
+      tctx.fillRect(sx + 5, 10, 12, 5);
+    }
+
+    // Glossy steel railhead + dark shaded rail web
+    tctx.fillStyle = "#1e293b";
+    tctx.fillRect(0, 14, 256, 3);
+    tctx.fillStyle = "#cbd5e1";
+    tctx.fillRect(0, 10, 256, 4);
+    tctx.fillStyle = "#f8fafc";
+    tctx.fillRect(0, 10, 256, 1.5);
+
+    // Foreground ballast ditch shadow & drainage joints
+    tctx.fillStyle = "rgba(12, 14, 18, 0.35)";
+    tctx.fillRect(0, 28, 256, 6);
+
+    trackBedTile = cv;
+  }
+
   function preloadAssets() {
     const loadImg = (src) => {
       const im = new Image();
@@ -303,6 +422,14 @@
       stationTumannaya: loadImg("assets/station_tumannaya.jpg"),
       stationPromyshlennaya: loadImg("assets/station_promyshlennaya.jpg"),
       stationMolochnoe: loadImg("assets/station_molochnoe.jpg"),
+      panoMurino: loadImg("assets/route_pano_murino.jpg"),
+      panoBorder: loadImg("assets/route_pano_border.jpg"),
+      panoMytishchi: loadImg("assets/route_pano_mytishchi.jpg"),
+      panoMolochnoe: loadImg("assets/route_pano_molochnoe.jpg"),
+      tramWheel: loadImg("assets/tram_wheel.png"),
+      tramBogieFrame: loadImg("assets/tram_bogie_frame.png"),
+      tramExteriorSkirt: loadImg("assets/tram_exterior_skirt_nobogies.png"),
+      tramInteriorCutout: loadImg("assets/tram_interior_cutout.png"),
       bratWave: loadImg("assets/brat_wave.png"),
       bratNeutral: loadImg("assets/brat_neutral.png"),
       bratAngry: loadImg("assets/brat_angry.png"),
@@ -312,11 +439,11 @@
       mellSeated: loadImg("assets/mell_seated.png"),
       follarBill: loadImg("assets/follar_bill.png"),
       gunPm: loadImg("assets/gun_pm.png"),
-      borderMytya: loadImg("assets/border_mytya.png"),
-      lifeguardMyt: loadImg("assets/lifeguard_myt.png"),
-      mytBigMyt: loadImg("assets/mytishchi_big_myt.png"),
-      mytArtur: loadImg("assets/mytishchi_artur.png"),
+      mytGrass: loadImg("assets/mytishchi_real_grass.jpg"),
+      mytWater: loadImg("assets/mytishchi_pool_water.jpg"),
     };
+    for (const r of PASSENGER_ROSTER) getRosterImage(r);
+    buildTrackBedTile();
   }
 
   function randInt(min, max) {
@@ -331,6 +458,10 @@
     return Math.max(lo, Math.min(hi, v));
   }
 
+  function rollLegDuration() {
+    return LEG_MIN_SEC + Math.floor(Math.random() * (LEG_MAX_SEC - LEG_MIN_SEC + 1));
+  }
+
   function formatTimer(sec) {
     const s = Math.max(0, Math.ceil(sec));
     const m = Math.floor(s / 60);
@@ -339,7 +470,7 @@
   }
 
   function getBubbleDuration(text) {
-    return clamp(1.35 + String(text || "").length * 0.052, 2.5, 5.4);
+    return clamp(1.35 + String(text || "").length * 0.052, 2.4, 5.2);
   }
 
   function sfxVolume() {
@@ -432,9 +563,7 @@
       const v = api && api.settings ? clamp(api.settings.voiceVol ?? api.settings.sfxVol ?? 0.75, 0, 1) : 0.75;
       customBratVoiceAudio.volume = v;
       const p = customBratVoiceAudio.play();
-      if (p && typeof p.catch === "function") {
-        p.catch(() => {});
-      }
+      if (p && typeof p.catch === "function") p.catch(() => {});
     } catch (_) {}
   }
 
@@ -463,6 +592,7 @@
     }
     const vid = e.emotionVideo;
     e.emotionPip.classList.remove("hidden");
+
     const scratchCv = document.createElement("canvas");
     scratchCv.width = 248;
     scratchCv.height = 176;
@@ -478,7 +608,6 @@
         const cw = e.emotionCanvas.width;
         const ch = e.emotionCanvas.height;
         const dstCtx = e.emotionCanvas.getContext("2d");
-        // Fit video cover/contain centered
         const scale = Math.min(cw / vid.videoWidth, ch / vid.videoHeight);
         const dw = Math.round(vid.videoWidth * scale);
         const dh = Math.round(vid.videoHeight * scale);
@@ -575,41 +704,32 @@
     }
   }
 
-  function getPaxVisualMeta(archetype, subtype) {
-    const s = (api && api.sprites) || {};
-    if (archetype === "babka") {
-      const idx = clamp(subtype || 0, 0, 4);
-      const sp = s.babkas && s.babkas[idx] ? s.babkas[idx] : null;
-      return {
-        img: sp,
-        portrait: `assets/babka_${idx + 1}.png`,
-        name: BABKA_DISPLAY_NAMES[idx],
-        tag: "ПАССАЖИР",
-      };
+  function pickUniqueRosterEntry(preferredArchetypes, batchUsedIds) {
+    const onboardIds = new Set(rt.passengers.map((p) => p.charId));
+    const blocked = new Set([...onboardIds, ...(batchUsedIds || [])]);
+
+    let pool = PASSENGER_ROSTER.filter((r) => !blocked.has(r.id));
+    if (pool.length === 0) {
+      pool = PASSENGER_ROSTER.filter((r) => !onboardIds.has(r.id));
     }
-    if (archetype === "priora") {
-      const idx = clamp(subtype || 0, 0, 2);
-      const sp = s.guys && s.guys[idx] ? s.guys[idx] : null;
-      return {
-        img: sp,
-        portrait: `assets/guy_${idx + 1}.png`,
-        name: PRIORA_DISPLAY_NAMES[idx],
-        tag: "У ПРИОРЫ",
-      };
+    if (pool.length === 0) {
+      pool = PASSENGER_ROSTER.slice();
     }
-    const mytPool = [
-      { sp: s.mytBigMyt || routeSprites.mytBigMyt, port: "assets/mytishchi_big_myt_portrait.jpg", name: MYT_DISPLAY_NAMES[2] },
-      { sp: s.mytArtur || routeSprites.mytArtur, port: "assets/mytishchi_artur_portrait.jpg", name: MYT_DISPLAY_NAMES[0] },
-      { sp: s.borderMytya || routeSprites.borderMytya, port: "assets/border_mytya_portrait.jpg", name: MYT_DISPLAY_NAMES[1] },
-      { sp: s.lifeguardMyt || routeSprites.lifeguardMyt, port: "assets/lifeguard_myt_portrait.jpg", name: MYT_DISPLAY_NAMES[3] },
-    ];
-    const m = mytPool[clamp(subtype || 0, 0, mytPool.length - 1)];
-    return {
-      img: m.sp,
-      portrait: m.port,
-      name: m.name,
-      tag: "МЫТЯ",
-    };
+
+    if (preferredArchetypes && preferredArchetypes.length > 0) {
+      const archSet = new Set(preferredArchetypes);
+      const archFiltered = pool.filter((r) => archSet.has(r.archetype));
+      if (archFiltered.length > 0) pool = archFiltered;
+    }
+
+    const recentSet = new Set(rt.recentCharIds);
+    const freshPool = pool.filter((r) => !recentSet.has(r.id));
+    const finalPool = freshPool.length > 0 ? freshPool : pool;
+    const chosen = pick(finalPool);
+    if (batchUsedIds) batchUsedIds.add(chosen.id);
+    rt.recentCharIds.push(chosen.id);
+    if (rt.recentCharIds.length > 18) rt.recentCharIds.shift();
+    return chosen;
   }
 
   function findOpenSeat(preferUpperWindow) {
@@ -628,17 +748,17 @@
     return { seated: false, groupId: null, seatSubIdx: -1, seat: STANDING_SPOTS[standIdx] };
   }
 
-  function spawnPassenger({ archetype, subtype, paid, evaderKind, destLeg, forcedSeat }) {
+  function spawnPassenger({ entry, archetype, paid, evaderKind, destLeg, forcedSeat }) {
+    const rosterEntry = entry || pickUniqueRosterEntry(archetype ? [archetype] : null, null);
     const slot = forcedSeat || findOpenSeat(evaderKind === "priora");
     const door = DOOR_SPOTS.middle;
-    const meta = getPaxVisualMeta(archetype, subtype);
     const pax = {
       id: rt.nextPaxId++,
-      archetype,
-      subtype: subtype || 0,
-      name: meta.name,
-      portrait: meta.portrait,
-      img: meta.img,
+      charId: rosterEntry.id,
+      archetype: rosterEntry.archetype,
+      name: rosterEntry.name,
+      portrait: rosterEntry.portrait,
+      img: getRosterImage(rosterEntry),
       x: door.x + (Math.random() * 14 - 7),
       y: door.y,
       targetX: slot.seat.x,
@@ -651,7 +771,7 @@
       walking: true,
       ticketed: Boolean(paid),
       needsBratCheck: Boolean(paid && save.bratHired),
-      evaderKind: evaderKind || null, // null | 'priora' | 'zayats'
+      evaderKind: evaderKind || null,
       evaderState: evaderKind === "priora" ? "seated_wait" : evaderKind === "zayats" ? "ignored" : "normal",
       evaderStopsLeft: evaderKind === "zayats" ? 1 : 0,
       destLeg: destLeg !== undefined ? destLeg : Math.min(LEGS.length - 1, rt.legIdx + randInt(1, 2)),
@@ -677,6 +797,67 @@
     return null;
   }
 
+  function getPassingLocationInfo() {
+    const leg = LEGS[Math.min(rt.legIdx, LEGS.length - 1)];
+    if (!leg) {
+      return { p1: routeSprites.panoMurino, p2: null, blend: 0, label: "Мурино", biome: "murino" };
+    }
+    const prog = rt.legDuration > 0 ? clamp(1 - rt.legTimer / rt.legDuration, 0, 1) : 0;
+
+    if (leg.from === "depot" && leg.to === "tumannaya") {
+      return {
+        p1: routeSprites.panoMurino,
+        p2: null,
+        blend: 0,
+        label: prog < 0.5 ? "Мурино • Общежитие и дворы" : "Подъезд к ст. Туманная",
+        biome: "murino",
+      };
+    }
+    if (leg.from === "tumannaya" && leg.to === "promyshlennaya") {
+      if (prog < 0.34) {
+        return { p1: routeSprites.panoMurino, p2: routeSprites.panoBorder, blend: prog / 0.34, label: "Окраина Мурино", biome: "murino" };
+      }
+      if (prog < 0.68) {
+        return { p1: routeSprites.panoBorder, p2: routeSprites.panoMytishchi, blend: clamp((prog - 0.52) / 0.16, 0, 1), label: "Граница • КПП Гига Мыти", biome: "border" };
+      }
+      return { p1: routeSprites.panoMytishchi, p2: null, blend: 0, label: "Мытищи • ЖК «Отбеленный»", biome: "mytishchi" };
+    }
+    if (leg.from === "promyshlennaya" && leg.to === "molochnoe") {
+      if (prog < 0.45) {
+        return { p1: routeSprites.panoMytishchi, p2: null, blend: 0, label: "Хим Град • Пенная мойка", biome: "mytishchi" };
+      }
+      return {
+        p1: routeSprites.panoMytishchi,
+        p2: routeSprites.panoMolochnoe,
+        blend: clamp((prog - 0.45) / 0.35, 0, 1),
+        label: prog > 0.72 ? "с. Молочное • Деревня пауков" : "Дорога в с. Молочное",
+        biome: prog > 0.65 ? "molochnoe" : "mytishchi",
+      };
+    }
+    if (leg.from === "molochnoe" && leg.to === "promyshlennaya") {
+      if (prog < 0.45) {
+        return { p1: routeSprites.panoMolochnoe, p2: routeSprites.panoMytishchi, blend: clamp((prog - 0.25) / 0.2, 0, 1), label: "Выезд из с. Молочного", biome: "molochnoe" };
+      }
+      return { p1: routeSprites.panoMytishchi, p2: null, blend: 0, label: "Мытищи • Хим Град", biome: "mytishchi" };
+    }
+    if (leg.from === "promyshlennaya" && leg.to === "tumannaya") {
+      if (prog < 0.34) {
+        return { p1: routeSprites.panoMytishchi, p2: routeSprites.panoBorder, blend: prog / 0.34, label: "Мытищи • ЖК «Отбеленный»", biome: "mytishchi" };
+      }
+      if (prog < 0.68) {
+        return { p1: routeSprites.panoBorder, p2: routeSprites.panoMurino, blend: clamp((prog - 0.52) / 0.16, 0, 1), label: "Граница • Обратно в Мурино", biome: "border" };
+      }
+      return { p1: routeSprites.panoMurino, p2: null, blend: 0, label: "Мурино • Воинская часть", biome: "murino" };
+    }
+    return {
+      p1: routeSprites.panoMurino,
+      p2: null,
+      blend: 0,
+      label: prog > 0.6 ? "Депо им. Гига Мыти" : "Мурино • Возвращение в депо",
+      biome: "murino",
+    };
+  }
+
   function setCutsceneHudHidden(hidden) {
     const e = els();
     if (!e.root) return;
@@ -700,52 +881,44 @@
         const stopSt = STATIONS[rt.currentStopId] || toSt;
         e.routeLeg.textContent = `🛑 ${stopSt.title}`;
       } else if (rt.phase === "depot_arrive") {
-        e.routeLeg.textContent = `🏁 ВОЗВРАЩЕНИЕ В ДЕПО`;
+        e.routeLeg.textContent = "🏁 ВОЗВРАЩЕНИЕ В ДЕПО";
       } else {
         e.routeLeg.textContent = `🚋 ${fromSt.shortTitle} → ${toSt.shortTitle}`;
       }
     }
 
     if (e.routeTimer) {
-      if (rt.phase === "cruising") {
-        e.routeTimer.textContent = formatTimer(rt.legTimer);
-      } else if (rt.phase === "event") {
-        e.routeTimer.textContent = "ИНЦИДЕНТ";
-      } else if (rt.phase === "stop_boarding" || rt.phase === "stop_fare") {
-        e.routeTimer.textContent = "ОСТАНОВКА";
+      if (rt.phase === "cruising") e.routeTimer.textContent = formatTimer(rt.legTimer);
+      else if (rt.phase === "event") e.routeTimer.textContent = "ИНЦИДЕНТ";
+      else if (rt.phase === "stop_boarding" || rt.phase === "stop_fare" || rt.phase === "brat_hire_dialog") e.routeTimer.textContent = "ОСТАНОВКА";
+      else e.routeTimer.textContent = "ПРИБЫТИЕ";
+    }
+
+    if (e.routeLoc) {
+      if (rt.phase === "stop_boarding" || rt.phase === "stop_fare" || rt.phase === "brat_hire_dialog") {
+        e.routeLoc.textContent = `📍 ${(STATIONS[rt.currentStopId] || toSt).shortTitle}`;
       } else {
-        e.routeTimer.textContent = "ПРИБЫТИЕ";
+        e.routeLoc.textContent = `📍 ${getPassingLocationInfo().label}`;
       }
     }
 
-    if (e.routePax) {
-      e.routePax.textContent = `👥 ${rt.passengers.length} пасс.`;
-    }
-
+    if (e.routePax) e.routePax.textContent = `👥 ${rt.passengers.length} пасс.`;
     if (e.routeEarned) {
-      const net = rt.tripEarned;
       e.routeEarned.textContent = save.bratHired
-        ? `💰 +${net} $F (Брат: ${rt.tripBratCut} $F)`
-        : `💰 +${net} $F`;
+        ? `💰 +${rt.tripEarned} $F (Брат: ${rt.tripBratCut} $F)`
+        : `💰 +${rt.tripEarned} $F`;
     }
-
     if (e.viewToggleBtn) {
       e.viewToggleBtn.textContent =
         rt.viewMode === "exterior" ? "👁️ ВИД: САЛОН [TAB]" : "👁️ ВИД: СНАРУЖИ [TAB]";
     }
-
     if (e.hireBratHudBtn) {
       e.hireBratHudBtn.classList.toggle("hidden", save.bratHired || !rt.bratOfferShownThisTrip);
     }
 
     if (e.routeCrumbs) {
       const stopSeq = ["depot", "tumannaya", "promyshlennaya", "molochnoe", "promyshlennaya", "tumannaya", "depot"];
-      const activeIdx =
-        rt.phase === "stop_boarding" || rt.phase === "stop_fare"
-          ? rt.legIdx + 1
-          : rt.phase === "depot_arrive"
-          ? 6
-          : rt.legIdx + 1;
+      const activeIdx = rt.phase === "depot_arrive" ? 6 : rt.legIdx + 1;
       e.routeCrumbs.innerHTML = stopSeq
         .map((stId, idx) => {
           const st = STATIONS[stId];
@@ -803,10 +976,11 @@
     rt.time = 0;
     rt.viewMode = "interior";
     rt.legIdx = 0;
-    rt.lastRolledDuration = 60 + Math.floor(Math.random() * 31);
+    rt.lastRolledDuration = rollLegDuration();
     rt.legDuration = debugLegDuration > 0 ? debugLegDuration : rt.lastRolledDuration;
     rt.legTimer = rt.legDuration;
     rt.worldOffset = 0;
+    rt.wheelAngle = 0;
     rt.speedFactor = 0;
     rt.stationApproach = 0;
     rt.currentStopId = "depot";
@@ -814,13 +988,14 @@
     rt.boardingCursor = 0;
     rt.boardingTotal = 0;
     rt.passengers = [];
+    rt.recentCharIds = [];
     rt.tripEarned = 0;
     rt.tripPaxCount = 0;
     rt.tripBratCut = 0;
     rt.bratOfferShownThisTrip = false;
     rt.activeEvent = null;
     rt.babkaChatBubble = null;
-    rt.babkaChatCooldown = 8;
+    rt.babkaChatCooldown = 7;
     rt.flyingObjects = [];
     rt.looseCoins = [];
     rt.glassShards = [];
@@ -829,7 +1004,6 @@
     rt.camFocusX = 640;
     rt.camFocusY = 360;
 
-    // Reset cutscene staging inside cab
     rt.cutMellX = 540;
     rt.cutMellY = 348;
     rt.cutMellPhase = 0;
@@ -862,7 +1036,7 @@
 
   function startLeg(legIndex) {
     rt.legIdx = legIndex;
-    rt.lastRolledDuration = 60 + Math.floor(Math.random() * 31);
+    rt.lastRolledDuration = rollLegDuration();
     rt.legDuration = debugLegDuration > 0 ? debugLegDuration : rt.lastRolledDuration;
     rt.legTimer = rt.legDuration;
     rt.phase = "cruising";
@@ -890,12 +1064,7 @@
       };
     }
     const presets = [
-      {
-        given: 50,
-        changeNeed: 30,
-        handedItems: [{ type: "bill", label: "50 $F", img: "assets/follar_bill.png" }],
-        speech: "«Держи полтинник за проезд!»",
-      },
+      { given: 50, changeNeed: 30, handedItems: [{ type: "bill", label: "50 $F", img: "assets/follar_bill.png" }], speech: "«Держи полтинник за проезд!»" },
       {
         given: 30,
         changeNeed: 10,
@@ -942,39 +1111,40 @@
   function buildStopBoardingBatch(stopId) {
     const count = stopId === "tumannaya" ? 3 : randInt(3, 4);
     const batch = [];
+    const batchUsedIds = new Set();
+
     for (let i = 0; i < count; i++) {
-      let archetype = "myt";
+      let prefArch = null;
       if (stopId === "tumannaya") {
-        archetype = i === 0 ? "babka" : i === 1 ? "priora" : "myt";
+        prefArch = i === 0 ? ["babka"] : i === 1 ? ["priora", "ded", "local"] : ["myt", "bratva", "local"];
       } else if (stopId === "promyshlennaya") {
-        archetype = i === 0 ? "myt" : pick(["myt", "babka", "priora"]);
+        prefArch = i === 0 ? ["myt"] : ["myt", "babka", "ded", "bratva", "local", "priora"];
       } else {
-        archetype = pick(["babka", "myt", "priora"]);
+        prefArch = ["babka", "ded", "local", "myt", "bratva", "priora"];
       }
-      const subtype =
-        archetype === "babka" ? randInt(0, 4) : archetype === "priora" ? randInt(0, 2) : randInt(0, 3);
+
+      const entry = pickUniqueRosterEntry(prefArch, batchUsedIds);
 
       let pay;
       if (stopId === "tumannaya" && i === 0) pay = createCashPaymentData(true);
       else if (stopId === "tumannaya" && i === 1) pay = createCashPaymentData(false);
       else if (stopId === "tumannaya" && i === 2) pay = createCardPaymentData();
-      else pay = Math.random() < 0.45 ? createCardPaymentData() : createCashPaymentData(archetype === "babka" && Math.random() < 0.5);
+      else pay = Math.random() < 0.45 ? createCardPaymentData() : createCashPaymentData(entry.archetype === "babka" && Math.random() < 0.5);
 
       let evaderKind = null;
       if (save.bratHired) {
-        if (archetype === "priora" && Math.random() < 0.005) {
+        if (entry.archetype === "priora" && Math.random() < 0.005) {
           evaderKind = "priora";
         } else if (Math.random() < 0.01) {
           evaderKind = "zayats";
         }
       }
 
-      const meta = getPaxVisualMeta(archetype, subtype);
       batch.push({
-        archetype,
-        subtype,
-        name: meta.name,
-        portrait: meta.portrait,
+        entry,
+        archetype: entry.archetype,
+        name: entry.name,
+        portrait: entry.portrait,
         pay,
         evaderKind,
       });
@@ -987,15 +1157,12 @@
     rt.phase = "stop_boarding";
     rt.speedFactor = 0;
 
-    // Check if an ignored/silent-waiting zayats gets off at this stop -> bolt & shake event!
     if (save.bratHired && !rt.activeEvent) {
       const boltingZayats = rt.passengers.find(
         (p) => p.evaderKind === "zayats" && (p.evaderState === "silent_wait" || p.evaderState === "ignored") && p.destLeg <= rt.legIdx + 1
       );
       if (boltingZayats) {
-        if (boltingZayats.evaderState === "ignored") {
-          boltingZayats.evaderState = "silent_wait";
-        }
+        if (boltingZayats.evaderState === "ignored") boltingZayats.evaderState = "silent_wait";
         startZayatsBoltAndShakeEvent(boltingZayats, () => {
           finishStationDisembarkAndBoard(stopId);
         });
@@ -1010,14 +1177,12 @@
     rt.currentStopId = stopId;
     rt.phase = "stop_boarding";
 
-    // Decrement zayats 1-stop blind timer for remaining evaders
     for (const p of rt.passengers) {
       if (p.evaderKind === "zayats" && p.evaderState === "ignored") {
         p.evaderStopsLeft = Math.max(0, p.evaderStopsLeft - 1);
       }
     }
 
-    // Disembark 1-2 normal passengers whose destination reached (never remove babka pairs needlessly unless full)
     let exited = 0;
     rt.passengers = rt.passengers.filter((p) => {
       if (p.evaderKind) return true;
@@ -1031,7 +1196,7 @@
     rt.boardingQueue = buildStopBoardingBatch(stopId);
     rt.boardingCursor = 0;
     rt.boardingTotal = rt.boardingQueue.length;
-    rt.boardingDelay = 0.5;
+    rt.boardingDelay = 0.45;
     renderRouteHud();
   }
 
@@ -1048,30 +1213,24 @@
       return;
     }
 
-    const entry = rt.boardingQueue[rt.boardingCursor];
+    const item = rt.boardingQueue[rt.boardingCursor];
     if (save.bratHired) {
-      // Automatic boarding; Brother will walk & punch tickets (or trigger event if rolled!)
       const pax = spawnPassenger({
-        archetype: entry.archetype,
-        subtype: entry.subtype,
-        paid: entry.evaderKind ? false : true,
-        evaderKind: entry.evaderKind,
+        entry: item.entry,
+        paid: item.evaderKind ? false : true,
+        evaderKind: item.evaderKind,
       });
-      if (!entry.evaderKind) {
-        pax.needsBratCheck = true;
-      }
+      if (!item.evaderKind) pax.needsBratCheck = true;
       rt.boardingCursor++;
       rt.boardingDelay = 0.42;
 
       if (rt.boardingCursor >= rt.boardingQueue.length) {
         const checkAllBoarded = () => {
-          // If Priora event queued, run it first; otherwise Brother punches batch
           const prioraNpc = rt.passengers.find((p) => p.evaderKind === "priora" && p.evaderState === "seated_wait");
           if (prioraNpc && !rt.activeEvent) {
             startPrioraEvent(prioraNpc);
             return;
           }
-          // Punch tickets with Brother cut (3 follars per ticket -> +17 net)
           const toPunch = rt.passengers.filter((p) => p.needsBratCheck);
           if (toPunch.length > 0) {
             for (const p of toPunch) {
@@ -1105,28 +1264,32 @@
       return;
     }
 
-    // Manual interactive fare minigame for player!
-    openFareMinigame(entry);
+    openFareMinigame(item);
   }
 
   function advanceAfterStop() {
     const nextLegIdx = rt.legIdx + 1;
-    if (nextLegIdx >= LEGS.length) {
-      return;
-    }
+    if (nextLegIdx >= LEGS.length) return;
     startLeg(nextLegIdx);
   }
 
-  function openFareMinigame(entry) {
+  function closeFareOverlayForce() {
+    const e = els();
+    rt.fareMinigame.open = false;
+    rt.fareMinigame.dragging = false;
+    if (e.fareOverlay) e.fareOverlay.classList.add("hidden");
+  }
+
+  function openFareMinigame(item) {
     const e = els();
     if (!e.fareOverlay) return;
     rt.phase = "stop_fare";
     const m = rt.fareMinigame;
     m.open = true;
-    m.pax = entry;
-    m.mode = entry.pay.mode;
-    m.given = entry.pay.given;
-    m.changeNeed = entry.pay.changeNeed;
+    m.pax = item;
+    m.mode = item.pay.mode;
+    m.given = item.pay.given;
+    m.changeNeed = item.pay.changeNeed;
     m.picked = [];
     m.terminalGrabbed = false;
     m.swipeProgress = 0;
@@ -1134,21 +1297,18 @@
     m.dragging = false;
     m.ticketLock = false;
 
-    if (e.farePortrait) e.farePortrait.src = entry.portrait;
+    if (e.farePortrait) e.farePortrait.src = item.portrait;
     if (e.fareQueue) e.fareQueue.textContent = `ПАССАЖИР ${rt.boardingCursor + 1} / ${rt.boardingTotal}`;
-    if (e.fareName) e.fareName.textContent = entry.name;
-    if (e.fareSpeech) e.fareSpeech.textContent = entry.pay.speech;
+    if (e.fareName) e.fareName.textContent = item.name;
+    if (e.fareSpeech) e.fareSpeech.textContent = item.pay.speech;
     if (e.ticketFly) e.ticketFly.classList.add("hidden");
 
     if (m.mode === "cash") {
       e.fareCashPane.classList.remove("hidden");
       e.fareCardPane.classList.add("hidden");
       if (e.fareHandedTray) {
-        e.fareHandedTray.innerHTML = entry.pay.handedItems
-          .map(
-            (it) =>
-              `<span class="tram-handed-chip"><img src="${it.img}" alt="${it.label}" /><span>${it.label}</span></span>`
-          )
+        e.fareHandedTray.innerHTML = item.pay.handedItems
+          .map((it) => `<span class="tram-handed-chip"><img src="${it.img}" alt="${it.label}" /><span>${it.label}</span></span>`)
           .join("");
       }
       syncCashUi();
@@ -1223,18 +1383,14 @@
       else if (m.swipeApproved) e.posScreen.textContent = "✅ ОДОБРЕНО • СПИСАНО 20 $F";
       else e.posScreen.textContent = `ОЖИДАНИЕ КАРТЫ • К ОПЛАТЕ: 20 $F (${Math.round(m.swipeProgress * 100)}%)`;
     }
-    if (e.swipeFill) {
-      e.swipeFill.style.width = `${Math.round(m.swipeProgress * 100)}%`;
-    }
+    if (e.swipeFill) e.swipeFill.style.width = `${Math.round(m.swipeProgress * 100)}%`;
     if (e.swipeCard && e.swipeTrack) {
       const trackW = e.swipeTrack.clientWidth || 440;
       const cardW = e.swipeCard.clientWidth || 150;
       const maxX = Math.max(10, trackW - cardW - 12);
       e.swipeCard.style.left = `${6 + m.swipeProgress * maxX}px`;
     }
-    if (e.returnCardBtn) {
-      e.returnCardBtn.classList.toggle("hidden", !m.swipeApproved);
-    }
+    if (e.returnCardBtn) e.returnCardBtn.classList.toggle("hidden", !m.swipeApproved);
   }
 
   function completeCurrentFare() {
@@ -1246,7 +1402,7 @@
     playTicketPunchSfx();
     if (e.ticketFly) e.ticketFly.classList.remove("hidden");
 
-    const entry = m.pax;
+    const item = m.pax;
     rt.tripEarned += FARE_PRICE;
     rt.tripPaxCount++;
     save.totalEarned += FARE_PRICE;
@@ -1254,8 +1410,7 @@
     if (api && api.grantFollars) api.grantFollars(FARE_PRICE);
 
     spawnPassenger({
-      archetype: entry.archetype,
-      subtype: entry.subtype,
+      entry: item.entry,
       paid: true,
       evaderKind: null,
     });
@@ -1272,13 +1427,6 @@
       rt.boardingDelay = 0.25;
       proceedNextBoardingStep();
     }, 450);
-  }
-
-  function closeFareOverlayForce() {
-    const e = els();
-    rt.fareMinigame.open = false;
-    rt.fareMinigame.dragging = false;
-    if (e.fareOverlay) e.fareOverlay.classList.add("hidden");
   }
 
   function openBratHireDialog(onAfter) {
@@ -1307,9 +1455,7 @@
         persistSave();
         showToast("🤝 Брат принят кондуктором! (3 $F/билет)", 3000);
       }
-      if (rt.phase === "brat_hire_dialog") {
-        rt.phase = prevPhase;
-      }
+      if (rt.phase === "brat_hire_dialog") rt.phase = prevPhase;
       renderRouteHud();
       if (onAfter) onAfter();
     };
@@ -1338,19 +1484,16 @@
       ],
     });
 
-    const closeBtn = document.getElementById("myt-dialog-close-btn");
-    if (closeBtn) {
-      closeBtn.addEventListener("click", () => finishChoice(false), { once: true });
-    }
-
-    // Update portrait from greeting wave to neutral on Next lines cleanly
     const nextBtn = document.getElementById("myt-dialog-next-btn");
+    const closeBtn = document.getElementById("myt-dialog-close-btn");
     const portEl = document.getElementById("myt-dialog-portrait");
     if (nextBtn && portEl) {
-      const swapPort = () => {
+      nextBtn.addEventListener("click", () => {
         portEl.src = `assets/brat_neutral.png?v=${CACHE_TAG}`;
-      };
-      nextBtn.addEventListener("click", swapPort, { once: true });
+      }, { once: true });
+    }
+    if (closeBtn) {
+      closeBtn.addEventListener("click", () => finishChoice(false), { once: true });
     }
   }
 
@@ -1363,18 +1506,17 @@
       savedPhase: rt.phase === "stop_boarding" ? "stop_boarding" : "cruising",
       stepIdx: 0,
       stepTimer: 0,
-      kickedWindowDone: false,
       steps: [
-        { kind: "walk_to_pax", dur: 1.0 },
-        { kind: "say", speaker: "brat", emotion: "neutral", text: "Молодой, за проезд оплачиваем. Билет показывай." },
-        { kind: "say", speaker: "pax", text: "Денег нету, брат, от души пропусти." },
-        { kind: "say", speaker: "brat", emotion: "neutral", text: "Я спрашиваю ещё раз: предъяви билет за проезд!" },
-        { kind: "say", speaker: "pax", text: "Брат, пусто в карманах, зуб даю!" },
-        { kind: "say", speaker: "brat", emotion: "angry", text: "Третий раз говорю — билет покажи или вылетишь!" },
-        { kind: "draw_gun", dur: 0.75 },
-        { kind: "say", speaker: "pax", text: "Да брат, всё что хочешь! Забери, брат! Деньги на, брат!!" },
-        { kind: "brat_voice_line", emotion: "angry", text: "Не брат ты мне, гнида!", dur: 3.0 },
-        { kind: "kick_window", dur: 1.25 },
+        { kind: "walk_to_pax", dur: 0.9 },
+        { kind: "say", speaker: "brat", emotion: "neutral", text: "Молодой, за проезд оплачиваем. Билет показывай.", dur: 2.5 },
+        { kind: "say", speaker: "pax", text: "Денег нету, брат, от души пропусти.", dur: 2.2 },
+        { kind: "say", speaker: "brat", emotion: "neutral", text: "Я спрашиваю ещё раз: предъяви билет за проезд!", dur: 2.5 },
+        { kind: "say", speaker: "pax", text: "Брат, пусто в карманах, зуб даю!", dur: 2.1 },
+        { kind: "say", speaker: "brat", emotion: "angry", text: "Третий раз говорю — билет покажи или вылетишь!", dur: 2.5 },
+        { kind: "draw_gun", dur: 0.7 },
+        { kind: "say", speaker: "pax", text: "Да брат, всё что хочешь! Забери, брат! Деньги на, брат!!", dur: 2.6 },
+        { kind: "brat_voice_line", emotion: "angry", text: "Не брат ты мне, гнида!", dur: 2.95 },
+        { kind: "kick_window", dur: 1.2 },
       ],
     };
     rt.phase = "event";
@@ -1388,12 +1530,16 @@
 
   function startZayatsConfrontEvent(pax) {
     if (!pax) return;
-    const excuse =
-      pax.archetype === "priora"
-        ? "Жи есть, брат, всё на занижение Приоры спустил, пусто..."
-        : pax.archetype === "babka"
-        ? "Ой, милок, пенсию в Сберкассе задержали, ни гроша с собой!"
-        : "Ой, все фоллары на мыло спустил — пузырей нет, денег нет!";
+    closeFareOverlayForce();
+    const excuses = {
+      priora: "Жи есть, брат, всё на занижение Приоры спустил, пусто...",
+      babka: "Ой, милок, пенсию в Сберкассе задержали, ни гроша с собой!",
+      ded: "Какие фоллары, внучок?! Я двор у подъезда за просто так мету!",
+      bratva: "Слышь, кондуктор, у нас всё в общаке, налички с собой нету!",
+      myt: "Все фоллары на моющие средства и пузыри ушли, брат, не серчай!",
+      local: "Да я только до следующей остановки за заказом сбегаю!",
+    };
+    const excuse = excuses[pax.archetype] || excuses.local;
 
     rt.activeEvent = {
       type: "zayats_confront",
@@ -1402,11 +1548,11 @@
       stepIdx: 0,
       stepTimer: 0,
       steps: [
-        { kind: "walk_to_pax", dur: 1.05 },
+        { kind: "walk_to_pax", dur: 0.9 },
         { kind: "say", speaker: "brat", emotion: "neutral", text: "Гражданин, билетик за проезд предъявляем." },
         { kind: "say", speaker: "pax", text: excuse },
         { kind: "say", speaker: "brat", emotion: "angry", text: "Либо оплачиваешь проезд, либо идёшь нахуй отсюда." },
-        { kind: "say", speaker: "pax", text: "..." },
+        { kind: "say", speaker: "pax", text: "...", dur: 1.6 },
       ],
     };
     pax.evaderState = "warned";
@@ -1432,10 +1578,10 @@
       stepTimer: 0,
       coinsDropped: 0,
       steps: [
-        { kind: "bolt_to_door", dur: 0.9 },
-        { kind: "grab_flip_shake", dur: 1.55 },
+        { kind: "bolt_to_door", dur: 0.85 },
+        { kind: "grab_flip_shake", dur: 1.5 },
         { kind: "say", speaker: "brat", emotion: "angry", text: "Катись отсюда нахуй, нищета, даже на проезд денег нету!" },
-        { kind: "kick_stairs", dur: 0.95 },
+        { kind: "kick_stairs", dur: 0.9 },
       ],
     };
     pax.evaderState = "bolting";
@@ -1467,7 +1613,6 @@
     } else if (step.kind === "kick_window") {
       ev.stepTimer = step.dur;
       playGlassShatterSfx();
-      // Remove guy from seats and spawn spinning flying sprite heading out upper window!
       rt.passengers = rt.passengers.filter((p) => p !== pax);
       rt.flyingObjects.push({
         img: pax.img,
@@ -1477,7 +1622,7 @@
         vy: -420,
         rot: 0,
         vr: 11.5,
-        h: 120,
+        h: 108,
         alpha: 1,
         life: 1.35,
       });
@@ -1519,7 +1664,7 @@
         vy: 165,
         rot: Math.PI,
         vr: -7.5,
-        h: 120,
+        h: 108,
         alpha: 1,
         life: 0.95,
       });
@@ -1566,8 +1711,7 @@
     rt.passengers = [];
     rt.activeEvent = null;
     rt.babkaChatBubble = null;
-    const e = els();
-    if (e.fareOverlay) e.fareOverlay.classList.add("hidden");
+    closeFareOverlayForce();
     renderRouteHud();
   }
 
@@ -1579,7 +1723,7 @@
     const e = els();
     if (e.routeHud) e.routeHud.classList.add("hidden");
     if (e.chapterBanner) e.chapterBanner.classList.add("hidden");
-    if (e.fareOverlay) e.fareOverlay.classList.add("hidden");
+    closeFareOverlayForce();
 
     save.tripsCompleted++;
     const isFirst = !save.firstRouteDone;
@@ -1667,12 +1811,8 @@
       ],
     });
 
-    if (nextBtn) {
-      nextBtn.addEventListener("click", onNext);
-    }
-    if (closeBtn) {
-      closeBtn.addEventListener("click", grantOnce, { once: true });
-    }
+    if (nextBtn) nextBtn.addEventListener("click", onNext);
+    if (closeBtn) closeBtn.addEventListener("click", grantOnce, { once: true });
   }
 
   function updateDepotCloud(dt) {
@@ -1696,16 +1836,11 @@
     if (sx < -220 || sx > canvasW + 220) return;
     const s = api.sprites;
     const img =
-      dc.emotion === "laugh"
-        ? s.cloudLaugh
-        : dc.emotion === "shrug"
-        ? s.cloudShrug
-        : s.cloudCalm;
+      dc.emotion === "laugh" ? s.cloudLaugh : dc.emotion === "shrug" ? s.cloudShrug : s.cloudCalm;
     const bob = Math.sin(performance.now() * 0.0028) * 6;
     ctx.save();
     ctx.globalAlpha *= dc.alpha;
 
-    // Soft halo behind Cloud Entity
     const halo = ctx.createRadialGradient(sx, dc.y - 115 + bob, 16, sx, dc.y - 115 + bob, 118);
     halo.addColorStop(0, "rgba(224, 242, 254, 0.55)");
     halo.addColorStop(1, "rgba(224, 242, 254, 0)");
@@ -1741,7 +1876,6 @@
       }
     }
 
-    // Update Brother conductor patrol/movement
     const b = rt.brat;
     if (save.bratHired) {
       if (!rt.activeEvent && rt.phase === "cruising" && Math.random() < dt * 0.45) {
@@ -1778,9 +1912,7 @@
     if (step.kind === "walk_to_pax") {
       ev.stepTimer = (ev.stepTimer || step.dur) - dt;
       const dist = Math.hypot(rt.brat.x - rt.brat.targetX, rt.brat.y - rt.brat.targetY);
-      if (dist < 10 || ev.stepTimer <= 0) {
-        advanceActiveEventStep();
-      }
+      if (dist < 10 || ev.stepTimer <= 0) advanceActiveEventStep();
       return;
     }
 
@@ -1788,7 +1920,6 @@
       ev.stepTimer -= dt;
       ev.pax.x = rt.brat.x - 36 + Math.sin(rt.time * 42) * 8;
       ev.pax.y = rt.brat.y - 12 + Math.cos(rt.time * 36) * 5;
-      // Drop coins periodically up to payout count
       const expected = Math.floor(((step.dur - Math.max(0, ev.stepTimer)) / step.dur) * ev.payout);
       while (ev.coinsDropped < expected) {
         ev.coinsDropped++;
@@ -1813,9 +1944,7 @@
     }
 
     ev.stepTimer -= dt;
-    if (ev.stepTimer <= 0) {
-      advanceActiveEventStep();
-    }
+    if (ev.stepTimer <= 0) advanceActiveEventStep();
   }
 
   function updateEffects(dt) {
@@ -1908,7 +2037,6 @@
         rt.phaseTimer = 3.25;
         rt.viewMode = "exterior";
         playTone(140, 290, 0.9, "triangle", 0.14);
-        // Kick off both depot support jacks flying/tumbling outward!
         rt.cutJacks[0].dropped = true;
         rt.cutJacks[0].vx = -230;
         rt.cutJacks[0].vy = -215;
@@ -1926,6 +2054,7 @@
       rt.phaseTimer -= dt;
       const p = clamp(1 - rt.phaseTimer / 3.25, 0, 1);
       rt.cutTramX = 175 + Math.pow(p, 1.55) * 1240;
+      rt.wheelAngle = (rt.cutTramX - 175) / 28.0;
       for (const j of rt.cutJacks) {
         if (!j.dropped) continue;
         j.x += j.vx * dt;
@@ -1955,7 +2084,9 @@
 
     if (rt.phase === "cut_banner") {
       rt.phaseTimer -= dt;
-      rt.worldOffset += 290 * dt;
+      const distDelta = 310 * dt;
+      rt.worldOffset += distDelta;
+      rt.wheelAngle += distDelta / 26.6;
       if (rt.phaseTimer <= 0) {
         const e = els();
         if (e.chapterBanner) e.chapterBanner.classList.add("hidden");
@@ -1970,25 +2101,25 @@
       const p = clamp(1 - rt.phaseTimer / 2.1, 0, 1);
       const ease = 1 - Math.pow(1 - p, 2.2);
       rt.cutTramX = 1180 + (175 - 1180) * ease;
-      if (rt.phaseTimer <= 0) {
-        finalizeDepotArrival();
-      }
+      rt.wheelAngle = (rt.cutTramX - 175) / 28.0;
+      if (rt.phaseTimer <= 0) finalizeDepotArrival();
       return;
     }
 
     updatePassengers(dt);
 
-    // Camera zoom smoothing toward Brother during events
     const targetZoom = rt.activeEvent ? 1.32 : 1.0;
-    const targetFx = rt.activeEvent ? clamp(rt.brat.x, 300, 980) : 640;
-    const targetFy = rt.activeEvent ? clamp(rt.brat.y - 35, 220, 490) : 360;
+    const targetFx = rt.activeEvent ? clamp(rt.brat.x * 0.88 + 77, 290, 990) : 640;
+    const targetFy = rt.activeEvent ? clamp(rt.brat.y * 0.88 + 52 - 35, 220, 490) : 360;
     rt.camZoom += (targetZoom - rt.camZoom) * Math.min(1, dt * 6);
     rt.camFocusX += (targetFx - rt.camFocusX) * Math.min(1, dt * 6);
     rt.camFocusY += (targetFy - rt.camFocusY) * Math.min(1, dt * 6);
 
     if (rt.phase === "event") {
       rt.speedFactor = rt.activeEvent && rt.activeEvent.savedPhase === "cruising" ? 0.65 : 0;
-      rt.worldOffset += rt.speedFactor * 260 * dt;
+      const distDelta = rt.speedFactor * 290 * dt;
+      rt.worldOffset += distDelta;
+      rt.wheelAngle += distDelta / 26.6;
       updateActiveEvent(dt);
       return;
     }
@@ -1997,21 +2128,18 @@
       rt.speedFactor = 0;
       if (rt.boardingCursor < rt.boardingQueue.length) {
         rt.boardingDelay -= dt;
-        if (rt.boardingDelay <= 0) {
-          proceedNextBoardingStep();
-        }
+        if (rt.boardingDelay <= 0) proceedNextBoardingStep();
       }
       return;
     }
 
-    if (rt.phase === "stop_fare") {
+    if (rt.phase === "stop_fare" || rt.phase === "brat_hire_dialog") {
       rt.speedFactor = 0;
       return;
     }
 
     if (rt.phase === "cruising") {
       rt.legTimer -= dt;
-      // Check if any ignored zayats has waited 1 full stop -> start confrontation!
       if (save.bratHired && !rt.activeEvent) {
         const noticed = rt.passengers.find(
           (p) => p.evaderKind === "zayats" && p.evaderState === "ignored" && p.evaderStopsLeft <= 0
@@ -2022,7 +2150,6 @@
         }
       }
 
-      // 2-Babka chatter rule (ONLY when 2 babkas sit adjacent in a group with nobody else!)
       if (rt.babkaChatBubble) {
         rt.babkaChatBubble.timer -= dt;
         if (rt.babkaChatBubble.timer <= 0) {
@@ -2057,28 +2184,27 @@
               timer: getBubbleDuration(first.text),
             };
           }
-          rt.babkaChatCooldown = 8.5 + Math.random() * 4.5;
+          rt.babkaChatCooldown = 8.0 + Math.random() * 4.0;
         }
       }
 
-      // Smooth decel into approaching station
-      const approachWindow = Math.min(4.5, rt.legDuration * 0.25);
+      const approachWindow = Math.min(4.2, rt.legDuration * 0.25);
       if (rt.legTimer <= approachWindow) {
         rt.stationApproach = clamp(1 - rt.legTimer / approachWindow, 0, 1);
-        rt.speedFactor = clamp(rt.legTimer / approachWindow, 0.12, 1);
+        rt.speedFactor = clamp(rt.legTimer / approachWindow, 0.14, 1);
       } else {
         rt.stationApproach = 0;
         rt.speedFactor = 1;
       }
-      rt.worldOffset += (320 * rt.speedFactor) * dt;
+      const distDelta = 340 * rt.speedFactor * dt;
+      rt.worldOffset += distDelta;
+      rt.wheelAngle += distDelta / 26.6;
 
       if (rt.legTimer <= 0) {
         const leg = LEGS[rt.legIdx];
         if (!leg || leg.to === "depot") {
           const finalZayats =
-            save.bratHired && !rt.activeEvent
-              ? rt.passengers.find((p) => p.evaderKind === "zayats")
-              : null;
+            save.bratHired && !rt.activeEvent ? rt.passengers.find((p) => p.evaderKind === "zayats") : null;
           if (finalZayats) {
             startZayatsBoltAndShakeEvent(finalZayats, () => finishRoundTripIntoDepot());
             return;
@@ -2093,138 +2219,54 @@
     }
   }
 
-  function drawSkyAndParallax(ctx, W, H, biome, offset) {
-    const skyG = ctx.createLinearGradient(0, 0, 0, 440);
-    if (biome === "murino") {
-      skyG.addColorStop(0, "#64748b");
-      skyG.addColorStop(0.55, "#94a3b8");
-      skyG.addColorStop(1, "#cbd5e1");
-    } else if (biome === "murino_to_myt" || biome === "myt_to_murino") {
-      skyG.addColorStop(0, "#38bdf8");
-      skyG.addColorStop(0.6, "#7dd3fc");
-      skyG.addColorStop(1, "#e2e8f0");
-    } else if (biome === "myt_to_milk" || biome === "milk_to_myt") {
-      skyG.addColorStop(0, "#7dd3fc");
-      skyG.addColorStop(0.5, "#bae6fd");
-      skyG.addColorStop(1, "#dcfce7");
-    } else {
-      skyG.addColorStop(0, "#38bdf8");
-      skyG.addColorStop(1, "#e0f2fe");
+  function drawTiledPanoramaImg(ctx, img, W, targetY, targetH, scrollPx, alpha) {
+    if (!img || !img.complete || img.naturalWidth <= 0) return;
+    const natW = img.naturalWidth;
+    const natH = img.naturalHeight;
+    const sx = ((scrollPx % natW) + natW) % natW;
+    const w1 = Math.min(W, natW - sx);
+    const w2 = W - w1;
+    ctx.save();
+    if (alpha !== undefined) ctx.globalAlpha *= alpha;
+    if (w1 > 0) {
+      ctx.drawImage(img, sx, 0, w1, natH, 0, targetY, w1, targetH);
     }
-    ctx.fillStyle = skyG;
-    ctx.fillRect(0, 0, W, H);
-
-    // Distant buildings / skyline / village huts
-    const isMurino = biome === "murino" || biome === "murino_to_myt" || biome === "myt_to_murino";
-    const isMilk = biome === "myt_to_milk" || biome === "milk_to_myt";
-    const span = 320;
-    const shiftFar = (offset * 0.22) % span;
-    for (let i = -1; i < 6; i++) {
-      const bx = i * span - shiftFar;
-      if (isMurino && (biome === "murino" || i % 2 === 0)) {
-        // Panelka silhouettes
-        const bh = 230 + ((i * 53) % 75);
-        ctx.fillStyle = "#475569";
-        ctx.fillRect(bx + 18, 420 - bh, 170, bh);
-        ctx.fillStyle = "#64748b";
-        for (let ry = 420 - bh + 22; ry < 395; ry += 26) {
-          for (let rx = bx + 32; rx < bx + 174; rx += 28) {
-            ctx.fillRect(rx, ry, 14, 16);
-          }
-        }
-      } else if (isMilk) {
-        // Rural hills & wooden village huts with giant spider silhouettes!
-        ctx.fillStyle = "#4d7c0f";
-        ctx.beginPath();
-        ctx.arc(bx + 160, 445, 190, Math.PI, 0);
-        ctx.fill();
-        ctx.fillStyle = "#78350f";
-        ctx.fillRect(bx + 70, 355, 84, 58);
-        ctx.fillStyle = "#451a03";
-        ctx.beginPath();
-        ctx.moveTo(bx + 58, 355);
-        ctx.lineTo(bx + 112, 316);
-        ctx.lineTo(bx + 166, 355);
-        ctx.closePath();
-        ctx.fill();
-        // Giant spider silhouette perched on village roof!
-        if (Math.abs(i) % 2 === 1) {
-          const sx = bx + 114;
-          const sy = 315;
-          ctx.fillStyle = "#1e1b4b";
-          ctx.beginPath();
-          ctx.ellipse(sx, sy, 13, 9, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.strokeStyle = "#1e1b4b";
-          ctx.lineWidth = 2.4;
-          for (const side of [-1, 1]) {
-            for (let legI = 0; legI < 3; legI++) {
-              ctx.beginPath();
-              ctx.moveTo(sx + side * 6, sy);
-              ctx.lineTo(sx + side * (18 + legI * 5), sy - 14 + legI * 4);
-              ctx.lineTo(sx + side * (25 + legI * 4), sy + 8);
-              ctx.stroke();
-            }
-          }
-        }
-      } else {
-        // Frutiger Aero glass domes & wind turbines
-        ctx.fillStyle = "rgba(125, 211, 252, 0.55)";
-        ctx.beginPath();
-        ctx.arc(bx + 150, 420, 74, Math.PI, 0);
-        ctx.fill();
-        ctx.strokeStyle = "rgba(255, 255, 255, 0.65)";
-        ctx.lineWidth = 2;
-        ctx.stroke();
-
-        // Spinning turbine
-        const tx = bx + 255;
-        const ty = 290;
-        ctx.strokeStyle = "#e2e8f0";
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.moveTo(tx, 420);
-        ctx.lineTo(tx, ty);
-        ctx.stroke();
-        const ang = rt.time * 2.1 + i;
-        for (let b = 0; b < 3; b++) {
-          const a = ang + (b * Math.PI * 2) / 3;
-          ctx.beginPath();
-          ctx.moveTo(tx, ty);
-          ctx.lineTo(tx + Math.cos(a) * 34, ty + Math.sin(a) * 34);
-          ctx.stroke();
-        }
-      }
+    if (w2 > 0) {
+      ctx.drawImage(img, 0, 0, w2, natH, w1, targetY, w2, targetH);
     }
+    ctx.restore();
+  }
 
-    // Horizon ground & steel track bed
-    ctx.fillStyle = isMurino ? "#cbd5e1" : isMilk ? "#3f6212" : "#22c55e";
-    ctx.fillRect(0, 420, W, 152);
-    ctx.fillStyle = "#334155";
-    ctx.fillRect(0, 568, W, 152);
-
-    // Scrolling wooden/concrete rail sleepers & glossy steel rail
-    const tieSpan = 48;
-    const tieShift = offset % tieSpan;
-    ctx.fillStyle = "#1e293b";
-    for (let x = -tieSpan; x < W + tieSpan; x += tieSpan) {
-      ctx.fillRect(x - tieShift, 586, 20, 10);
+  function drawSequentialPanorama(ctx, W, targetY, targetH, offset) {
+    const info = getPassingLocationInfo();
+    if (info.p1) {
+      drawTiledPanoramaImg(ctx, info.p1, W, targetY, targetH, offset * 0.68, 1);
     }
-    ctx.fillStyle = "#94a3b8";
-    ctx.fillRect(0, 582, W, 5);
-    ctx.fillStyle = "#475569";
-    ctx.fillRect(0, 587, W, 4);
+    if (info.p2 && info.blend > 0.01) {
+      drawTiledPanoramaImg(ctx, info.p2, W, targetY, targetH, offset * 0.68, info.blend);
+    }
+    return info.biome;
+  }
 
-    // Ambient snow or Frutiger bubbles
-    if (isMurino) {
-      ctx.fillStyle = "rgba(255, 255, 255, 0.72)";
+  function drawTexturedTrackBed(ctx, W, topY, height, offset) {
+    if (!trackBedTile) return;
+    const tw = trackBedTile.width;
+    const shift = ((offset % tw) + tw) % tw;
+    for (let x = -tw; x < W + tw; x += tw) {
+      ctx.drawImage(trackBedTile, Math.round(x - shift), topY, tw, height);
+    }
+  }
+
+  function drawAmbientParticlesLayer(ctx, biome) {
+    if (biome === "murino" || biome === "border") {
+      ctx.fillStyle = "rgba(241, 245, 249, 0.72)";
       for (const sf of rt.snowflakes) {
         ctx.beginPath();
         ctx.arc(sf.x, sf.y, sf.r, 0, Math.PI * 2);
         ctx.fill();
       }
-    } else if (!isMilk) {
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.55)";
+    } else if (biome === "mytishchi") {
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.52)";
       ctx.lineWidth = 1.6;
       for (const bb of rt.bubbles) {
         ctx.beginPath();
@@ -2236,7 +2278,6 @@
 
   function drawExteriorRouteView(ctx, W, H) {
     const leg = LEGS[Math.min(rt.legIdx, LEGS.length - 1)];
-    const biome = leg ? leg.biome : "murino";
 
     if (rt.phase === "cut_rollout" || rt.phase === "depot_arrive") {
       const bg = api && api.sprites ? api.sprites.tramDepotBg : null;
@@ -2251,7 +2292,6 @@
         const px2 = rt.cutTramX + 749;
         window.MurinoEffects.drawOverheadPowerLines(ctx, 80, 1440, rt.time, [px1, px2], 228);
       }
-      // Flying depot jack stands ONLY during rollout cutscene
       if (rt.phase === "cut_rollout" && window.MurinoEffects && window.MurinoEffects.drawJackStand) {
         for (const j of rt.cutJacks) {
           ctx.save();
@@ -2268,18 +2308,15 @@
       return;
     }
 
-    // Main scrolling route exterior
-    drawSkyAndParallax(ctx, W, H, biome, rt.worldOffset);
+    // 1. Sequential real-art location panorama behind tracks (y=0..630)
+    const biome = drawSequentialPanorama(ctx, W, 0, 620, rt.worldOffset);
 
-    // Station backdrop when stopped or smoothly sliding in on approach
+    // 2. Smoothly slide in real painted Station backdrop when arriving or stopped
     let activeStationBg = null;
     let stSlideX = 0;
-    if (rt.phase === "stop_boarding" || rt.phase === "stop_fare" || rt.phase === "event") {
+    if (rt.phase === "stop_boarding" || rt.phase === "stop_fare" || rt.phase === "brat_hire_dialog" || rt.phase === "event") {
       const stMeta = STATIONS[rt.currentStopId];
-      if (stMeta && stMeta.bgKey && routeSprites[stMeta.bgKey]) {
-        activeStationBg = routeSprites[stMeta.bgKey];
-        stSlideX = 0;
-      }
+      if (stMeta && stMeta.bgKey && routeSprites[stMeta.bgKey]) activeStationBg = routeSprites[stMeta.bgKey];
     } else if (rt.stationApproach > 0.02 && leg && leg.to !== "depot") {
       const stMeta = STATIONS[leg.to];
       if (stMeta && stMeta.bgKey && routeSprites[stMeta.bgKey]) {
@@ -2291,37 +2328,31 @@
     if (activeStationBg && activeStationBg.complete && activeStationBg.naturalWidth > 0) {
       ctx.save();
       if (rt.stationApproach > 0.02 && rt.phase === "cruising") {
-        ctx.globalAlpha = clamp(rt.stationApproach * 1.35, 0, 1);
+        ctx.globalAlpha = clamp(rt.stationApproach * 1.4, 0, 1);
       }
-      ctx.drawImage(activeStationBg, stSlideX, 0, W, 625);
-      // Re-draw crisp bottom rail track over station horizon edge so tram wheels sit flush on rails!
-      ctx.fillStyle = "#1e293b";
-      const tieSpan = 48;
-      const tieShift = rt.worldOffset % tieSpan;
-      for (let x = -tieSpan; x < W + tieSpan; x += tieSpan) {
-        ctx.fillRect(x - tieShift, 586, 20, 10);
-      }
-      ctx.fillStyle = "#94a3b8";
-      ctx.fillRect(0, 582, W, 5);
+      ctx.drawImage(activeStationBg, stSlideX, 0, W, 616);
       ctx.restore();
     }
 
-    // Overhead catenary poles scrolling smoothly past
+    // 3. Textured granite ballast + sleepers + glossy twin steel rails (y=572..720)
+    drawTexturedTrackBed(ctx, W, 572, 148, rt.worldOffset);
+    drawAmbientParticlesLayer(ctx, biome);
+
+    // 4. Overhead steel catenary poles & copper contact wire (y=230)
     const poleSpan = 360;
-    const poleShift = rt.worldOffset % poleSpan;
+    const poleShift = ((rt.worldOffset % poleSpan) + poleSpan) % poleSpan;
     ctx.strokeStyle = "#334155";
     ctx.lineWidth = 4;
     for (let x = -poleSpan; x < W + poleSpan; x += poleSpan) {
       const px = x - poleShift;
       ctx.fillStyle = "#475569";
-      ctx.fillRect(px - 4, 155, 8, 430);
+      ctx.fillRect(px - 4, 155, 8, 424);
       ctx.beginPath();
       ctx.moveTo(px, 195);
       ctx.lineTo(px + 34, 195);
       ctx.lineTo(px, 232);
       ctx.stroke();
     }
-    // Messenger cable + copper contact wire
     ctx.strokeStyle = "#475569";
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -2335,12 +2366,11 @@
     ctx.lineTo(W, 230);
     ctx.stroke();
 
-    // Subtle speed lines like reference webp when cruising
-    if (rt.speedFactor > 0.4) {
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
-      ctx.lineWidth = 2;
+    if (rt.speedFactor > 0.45) {
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.28)";
+      ctx.lineWidth = 1.8;
       for (const sl of rt.speedLines) {
-        const sx = ((sl.x - rt.worldOffset * 2.1) % (W + 200) + W + 200) % (W + 200) - 100;
+        const sx = (((sl.x - rt.worldOffset * 2.1) % (W + 200)) + W + 200) % (W + 200) - 100;
         ctx.beginPath();
         ctx.moveTo(sx, sl.y);
         ctx.lineTo(sx + sl.len * rt.speedFactor, sl.y);
@@ -2353,35 +2383,78 @@
 
   function drawDolphinTramExterior(ctx, tramLeft, tramBottom, tramW, tramH, catenaryY, withMotionShake) {
     const s = (api && api.sprites) || {};
-    const jolt =
-      withMotionShake && rt.speedFactor > 0.05 && Math.sin(rt.time * 4.2) > 0.94 ? 2.4 * rt.speedFactor : 0;
-    const shakeY = withMotionShake
-      ? Math.sin(rt.time * 24) * 1.4 * rt.speedFactor + Math.cos(rt.time * 13) * 0.8 * rt.speedFactor + jolt
-      : 0;
-    const shakeX = withMotionShake ? Math.sin(rt.time * 17) * 0.9 * rt.speedFactor : 0;
+    const movingActive = (withMotionShake && rt.speedFactor > 0.03) || rt.phase === "cut_rollout" || rt.phase === "depot_arrive";
+    const shakeMul = withMotionShake ? rt.speedFactor : rt.phase === "cut_rollout" ? 0.85 : 0.25;
+
+    const jolt = movingActive && Math.sin(rt.time * 4.2) > 0.94 ? 2.2 * shakeMul : 0;
+    const shakeY = movingActive ? Math.sin(rt.time * 24) * 1.35 * shakeMul + Math.cos(rt.time * 13) * 0.75 * shakeMul + jolt : 0;
+    const shakeX = movingActive ? Math.sin(rt.time * 17) * 0.8 * shakeMul : 0;
 
     const tx = tramLeft + shakeX;
     const ty = tramBottom - tramH + shakeY;
     const roofContactY = ty + 8;
+    const sx = tramW / NATIVE_TRAM_W;
+    const sy = tramH / NATIVE_TRAM_H;
 
-    // Ground shadow
+    // Ground cast shadow
     ctx.save();
-    ctx.fillStyle = "rgba(8, 12, 18, 0.55)";
+    ctx.fillStyle = "rgba(8, 12, 18, 0.56)";
     ctx.beginPath();
     ctx.ellipse(tx + tramW * 0.5, tramBottom + 4, tramW * 0.48, 11, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Traction motor mounted cleanly underbody
+    // Dark recessed wheel-well arch shadows behind rear & front bogie openings
+    ctx.fillStyle = "#101419";
+    ctx.fillRect(tx + 174 * sx, ty + 224 * sy, 210 * sx, 50 * sy);
+    ctx.fillRect(tx + 644 * sx, ty + 224 * sy, 210 * sx, 50 * sy);
+
+    // 1. Physically spinning Tatra wheels synchronized to distance travelled!
+    const bogieBounces = [
+      movingActive ? Math.sin(rt.time * 29 + 1.4) * 1.1 * shakeMul : 0,
+      movingActive ? Math.sin(rt.time * 29) * 1.1 * shakeMul : 0,
+    ];
+    const wImg = routeSprites.tramWheel;
+    if (wImg && wImg.complete && wImg.naturalWidth > 0) {
+      for (const ax of AXLES_NATIVE) {
+        const cx = tx + ax.x * sx;
+        const cy = tramBottom - (NATIVE_TRAM_H - ax.y) * sy + bogieBounces[ax.bogie] * 0.35;
+        const dSize = ax.r * 2 * sx;
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(rt.wheelAngle);
+        ctx.drawImage(wImg, -dSize * 0.5, -dSize * 0.5, dSize, dSize);
+        ctx.restore();
+
+        // Warm orange-amber wheel-rail friction sparks when braking into station
+        if (withMotionShake && rt.stationApproach > 0.25 && rt.speedFactor > 0.14 && Math.sin(rt.time * 47 + ax.x) > 0.55) {
+          ctx.fillStyle = "rgba(251, 146, 60, 0.9)";
+          ctx.beginPath();
+          ctx.arc(cx - dSize * 0.35, tramBottom - 1, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+
+    // 2. Stationary spring-bouncing hand-inked bogie trucks & underbody traction motor
+    const bogImg = routeSprites.tramBogieFrame;
+    if (bogImg && bogImg.complete && bogImg.naturalWidth > 0) {
+      ctx.drawImage(bogImg, tx + 171 * sx, ty + 223 * sy + bogieBounces[0], 216 * sx, 64 * sy);
+      ctx.drawImage(bogImg, tx + 640 * sx, ty + 223 * sy + bogieBounces[1], 216 * sx, 64 * sy);
+    }
     if (s.tramMountedMotor && s.tramMountedMotor.complete && s.tramMountedMotor.naturalWidth > 0) {
       const mImg = s.tramMountedMotor;
       const mh = Math.round(tramH * 0.135);
       const mw = Math.round((mImg.naturalWidth / mImg.naturalHeight) * mh);
-      ctx.drawImage(mImg, tx + tramW * 0.66 - mw / 2, ty + tramH * 0.84, mw, mh);
+      ctx.drawImage(mImg, tx + tramW * 0.66 - mw / 2, ty + tramH * 0.84 + bogieBounces[1], mw, mh);
     }
 
-    // Main Dolphin Tram shell
-    if (s.tramExterior && s.tramExterior.complete && s.tramExterior.naturalWidth > 0) {
-      ctx.drawImage(s.tramExterior, tx, ty, tramW, tramH);
+    // 3. Dolphin Tram green wave hull skirt ON TOP of wheel tops so wheels spin INSIDE curved arches!
+    const hullImg =
+      routeSprites.tramExteriorSkirt && routeSprites.tramExteriorSkirt.complete && routeSprites.tramExteriorSkirt.naturalWidth > 0
+        ? routeSprites.tramExteriorSkirt
+        : s.tramExterior;
+    if (hullImg && hullImg.complete && hullImg.naturalWidth > 0) {
+      ctx.drawImage(hullImg, tx, ty, tramW, tramH);
     }
 
     // Restored tempered-glass panes over broken exterior bay windows
@@ -2410,30 +2483,7 @@
       ctx.restore();
     }
 
-    // Spinning/vibrating wheel flange highlights inside bogies (front + rear bogies)
-    if (withMotionShake && rt.speedFactor > 0.05) {
-      const wheelCenters = [
-        tx + tramW * 0.165,
-        tx + tramW * 0.258,
-        tx + tramW * 0.728,
-        tx + tramW * 0.822,
-      ];
-      const wy = ty + tramH * 0.905;
-      const spinAngle = (rt.worldOffset * 0.08) % (Math.PI * 2);
-      ctx.strokeStyle = "rgba(226, 232, 240, 0.65)";
-      ctx.lineWidth = 2;
-      for (const wx of wheelCenters) {
-        for (let sp = 0; sp < 3; sp++) {
-          const a = spinAngle + (sp * Math.PI * 2) / 3;
-          ctx.beginPath();
-          ctx.moveTo(wx, wy);
-          ctx.lineTo(wx + Math.cos(a) * 11, wy + Math.sin(a) * 11);
-          ctx.stroke();
-        }
-      }
-    }
-
-    // HV roof busbar + resistor cabinet + 2 swaying Pantographs maintaining wire contact!
+    // HV roof busbar + resistor cabinet + 2 swaying Pantographs maintaining wire contact
     const p1X = tx + tramW * 0.28;
     const p2X = tx + tramW * 0.72;
     const midRx = (p1X + p2X) * 0.5;
@@ -2461,7 +2511,6 @@
         ctx.drawImage(pImg, -pw / 2, -ph, pw, ph);
         ctx.restore();
 
-        // Subtle electrical contact spark at collector shoe while cruising
         if (withMotionShake && rt.speedFactor > 0.3 && Math.sin(rt.time * 31 + idx * 7) > 0.88) {
           ctx.fillStyle = "rgba(186, 230, 253, 0.92)";
           ctx.beginPath();
@@ -2471,9 +2520,7 @@
       }
     }
 
-    // Front route board & headlight glow
-    const leg = LEGS[Math.min(rt.legIdx, LEGS.length - 1)];
-    const dirLabel = leg && leg.direction === "return" ? "→ МУРИНО" : "→ МОЛОЧНОЕ";
+    const dirLabel = legDirectionLabel();
     ctx.fillStyle = "#0f172a";
     ctx.fillRect(tx + tramW * 0.84, ty + tramH * 0.09, 76, 17);
     ctx.fillStyle = "#fde047";
@@ -2497,9 +2544,14 @@
     ctx.restore();
   }
 
-  function drawWorldCharacter(ctx, img, x, y, targetH, facing, walking, walkPhase, scaleY, rotation, alpha, maxW) {
+  function legDirectionLabel() {
+    const leg = LEGS[Math.min(rt.legIdx, LEGS.length - 1)];
+    return leg && leg.direction === "return" ? "→ МУРИНО" : "→ МОЛОЧНОЕ";
+  }
+
+  function drawWorldCharacter(ctx, img, x, y, targetH, facing, walking, walkPhase, scaleY, rotation, alpha, maxW, maxH) {
     if (!img || !img.complete || img.naturalWidth <= 0) return;
-    let drawH = targetH;
+    let drawH = maxH ? Math.min(targetH, maxH) : targetH;
     let w = (img.naturalWidth / img.naturalHeight) * drawH;
     if (maxW && w > maxW) {
       const k = maxW / w;
@@ -2510,10 +2562,9 @@
     const tilt = walking ? Math.sin(walkPhase) * 0.045 : 0;
     ctx.save();
     ctx.globalAlpha *= alpha !== undefined ? alpha : 1;
-    // Ground contact shadow
     ctx.fillStyle = "rgba(0, 0, 0, 0.42)";
     ctx.beginPath();
-    ctx.ellipse(x, y + 2, 20, 7, 0, 0, Math.PI * 2);
+    ctx.ellipse(x, y + 2, 18, 6.5, 0, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.translate(x, y - drawH * 0.5 - bob);
@@ -2554,7 +2605,7 @@
     const boxH = Math.max(hasPort ? 62 : 42, 24 + lines.length * 17 + padY);
 
     let bx = clamp(x - boxW / 2, 16, W - boxW - 16);
-    let by = clamp(y - boxH - 12, 108, H - boxH - 22);
+    let by = clamp(y - boxH - 12, 112, H - boxH - 22);
 
     ctx.fillStyle = "rgba(15, 23, 42, 0.94)";
     ctx.beginPath();
@@ -2587,41 +2638,121 @@
     ctx.restore();
   }
 
+  function drawInteriorBackgroundWorld(ctx, W, H) {
+    const leg = LEGS[Math.min(rt.legIdx, LEGS.length - 1)];
+    const loc = getPassingLocationInfo();
+    const biome = loc.biome;
+    const isStopped = rt.phase === "stop_boarding" || rt.phase === "stop_fare" || rt.phase === "brat_hire_dialog";
+
+    // Top half (y=0..430): sequential panorama OR stopped station backdrop -> visible above roof & through 5 windows!
+    let activeStationBg = null;
+    if (isStopped || (rt.phase === "event" && rt.speedFactor < 0.1)) {
+      const stMeta = STATIONS[rt.currentStopId];
+      if (stMeta && stMeta.bgKey && routeSprites[stMeta.bgKey]) activeStationBg = routeSprites[stMeta.bgKey];
+    }
+    if (activeStationBg && activeStationBg.complete && activeStationBg.naturalWidth > 0) {
+      ctx.drawImage(activeStationBg, 0, 0, W, 560);
+    } else {
+      drawSequentialPanorama(ctx, W, 0, 445, rt.worldOffset);
+    }
+
+    // Bottom half (y=415..720): scrolling real ground strip + racing twin tram rails past the hull!
+    ctx.fillStyle = biome === "murino" ? "#334155" : biome === "molochnoe" ? "#3b5e16" : "#15803d";
+    ctx.fillRect(0, 415, W, H - 415);
+
+    if (biome === "mytishchi" && routeSprites.mytGrass && routeSprites.mytGrass.complete) {
+      drawTiledPanoramaImg(ctx, routeSprites.mytGrass, W, 415, 210, rt.worldOffset * 0.85, 0.92);
+    }
+
+    // Scrolling streetlamp / overhead-pole shadows & ties passing alongside tram waist & underbelly
+    const span = 128;
+    const shift = ((rt.worldOffset * 1.15) % span + span) % span;
+    if (biome === "murino") {
+      ctx.fillStyle = "rgba(226, 232, 240, 0.24)";
+      for (let x = -span; x < W + span; x += span * 2) {
+        ctx.beginPath();
+        ctx.ellipse(x - shift, 515, 58, 16, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (biome === "molochnoe") {
+      // Wooden fence posts passing along top shoulder
+      ctx.fillStyle = "#5c3d24";
+      for (let x = -span; x < W + span; x += 64) {
+        ctx.fillRect(x - shift, 412, 6, 28);
+      }
+    }
+
+    // Textured ballast + sleepers + shiny rails visible outside left/right noses and bottom y=545..720
+    drawTexturedTrackBed(ctx, W, 495, 225, rt.worldOffset * 1.05);
+
+    if (isStopped) {
+      // Concrete station platform below hull stairwells with safety stripe
+      ctx.fillStyle = "#475569";
+      ctx.fillRect(0, 564, W, 156);
+      ctx.fillStyle = "#eab308";
+      ctx.fillRect(0, 568, W, 5);
+    }
+
+    drawAmbientParticlesLayer(ctx, biome);
+  }
+
   function drawInteriorRouteView(ctx, W, H) {
     const s = (api && api.sprites) || {};
     const mq = window.MurinoMilkQuest;
     const installed = mq && mq.getInstalledMap ? mq.getInstalledMap() : { battery: true, sandbox: true, fuse: true, controller: true };
-    const leg = LEGS[Math.min(rt.legIdx, LEGS.length - 1)];
-    const biome = leg ? leg.biome : "murino";
-    const isMurino = biome === "murino" || biome === "murino_to_myt" || biome === "myt_to_murino";
+    const inDepotCutscene = rt.phase === "cut_walk" || rt.phase === "cut_sit";
 
-    // Scrolling rails / ground outside the cutaway tram edges
-    ctx.fillStyle = isMurino ? "#334155" : biome.includes("milk") ? "#365314" : "#15803d";
-    ctx.fillRect(0, 0, W, H);
-    const sleeperSpan = 64;
-    const shift = rt.worldOffset % sleeperSpan;
-    ctx.fillStyle = "rgba(15, 23, 42, 0.35)";
-    for (let x = -sleeperSpan; x < W + sleeperSpan; x += sleeperSpan) {
-      ctx.fillRect(x - shift, 12, 16, 48);
-      ctx.fillRect(x - shift, H - 56, 16, 48);
+    if (!inDepotCutscene) {
+      drawInteriorBackgroundWorld(ctx, W, H);
     }
 
-    ctx.save();
-    // Apply subtle realistic chassis vibration when moving, plus event zoom onto Brother
-    const isMoving = rt.phase === "cruising" || rt.phase === "cut_banner" || (rt.activeEvent && rt.activeEvent.savedPhase === "cruising");
-    const vibX = isMoving ? Math.sin(rt.time * 24) * 1.1 * rt.speedFactor : 0;
-    const vibY = isMoving ? Math.cos(rt.time * 31) * 1.3 * rt.speedFactor : 0;
+    const hullScale = inDepotCutscene ? 1.0 : 0.88;
+    const hullOffX = inDepotCutscene ? 0 : (1 - hullScale) * W * 0.5; // 76.8
+    const hullOffY = inDepotCutscene ? 0 : 48;
 
+    const isMoving =
+      !inDepotCutscene &&
+      (rt.phase === "cruising" || rt.phase === "cut_banner" || (rt.activeEvent && rt.activeEvent.savedPhase === "cruising"));
+    const jolt = isMoving && Math.sin(rt.time * 4.2) > 0.94 ? 2.1 * rt.speedFactor : 0;
+    const vibX = isMoving ? Math.sin(rt.time * 24) * 1.2 * rt.speedFactor : 0;
+    const vibY = isMoving ? Math.cos(rt.time * 31) * 1.5 * rt.speedFactor + jolt : 0;
+    const swayRot = isMoving ? Math.sin(rt.time * 7.5) * 0.0018 * rt.speedFactor : 0;
+
+    ctx.save();
     if (rt.camZoom > 1.005) {
       ctx.translate(W / 2, H / 2);
       ctx.scale(rt.camZoom, rt.camZoom);
-      ctx.translate(-clamp(rt.camFocusX, W / (2 * rt.camZoom), W - W / (2 * rt.camZoom)), -clamp(rt.camFocusY, H / (2 * rt.camZoom), H - H / (2 * rt.camZoom)));
+      ctx.translate(
+        -clamp(rt.camFocusX, W / (2 * rt.camZoom), W - W / (2 * rt.camZoom)),
+        -clamp(rt.camFocusY, H / (2 * rt.camZoom), H - H / (2 * rt.camZoom))
+      );
     }
-    ctx.translate(vibX, vibY);
 
-    if (s.tramInteriorBg && s.tramInteriorBg.complete && s.tramInteriorBg.naturalWidth > 0) {
-      ctx.drawImage(s.tramInteriorBg, 0, 0, W, H);
+    ctx.translate(hullOffX + vibX, hullOffY + vibY);
+    if (swayRot) {
+      ctx.translate(W * 0.5 * hullScale, H * 0.5 * hullScale);
+      ctx.rotate(swayRot);
+      ctx.translate(-W * 0.5 * hullScale, -H * 0.5 * hullScale);
     }
+    ctx.scale(hullScale, hullScale);
+
+    if (!inDepotCutscene) {
+      // Ground shadow under moving interior shell
+      ctx.fillStyle = "rgba(8, 12, 18, 0.45)";
+      ctx.beginPath();
+      ctx.ellipse(640, 566, 560, 22, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    const hullImg = inDepotCutscene
+      ? s.tramInteriorBg
+      : routeSprites.tramInteriorCutout && routeSprites.tramInteriorCutout.complete && routeSprites.tramInteriorCutout.naturalWidth > 0
+      ? routeSprites.tramInteriorCutout
+      : s.tramInteriorBg;
+    if (hullImg && hullImg.complete && hullImg.naturalWidth > 0) {
+      ctx.drawImage(hullImg, 0, 0, W, H);
+    }
+
     if (installed.battery && s.tramPatchBattery && s.tramPatchBattery.complete) {
       ctx.drawImage(s.tramPatchBattery, 712, 291, 128, 121);
     }
@@ -2635,7 +2766,27 @@
       ctx.drawImage(s.tramPatchController, 1076, 268, 68, 72);
     }
 
-    // Animated controller lever pull during cut_sit
+    // Subtle overhead-pole shadow stripes sweeping across cabin floor while moving
+    if (isMoving && rt.speedFactor > 0.15) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(105, 220, 1010, 295, 28);
+      ctx.clip();
+      const shadowSpan = 360;
+      const shShift = ((rt.worldOffset * 1.1) % shadowSpan + shadowSpan) % shadowSpan;
+      ctx.fillStyle = "rgba(10, 15, 24, 0.08)";
+      for (let x = -shadowSpan; x < W + shadowSpan; x += shadowSpan) {
+        ctx.beginPath();
+        ctx.moveTo(x - shShift, 220);
+        ctx.lineTo(x - shShift + 28, 220);
+        ctx.lineTo(x - shShift - 35, 515);
+        ctx.lineTo(x - shShift - 63, 515);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
     if (rt.phase === "cut_sit") {
       ctx.save();
       ctx.translate(1108, 304);
@@ -2649,7 +2800,6 @@
       ctx.restore();
     }
 
-    // Mellstroy in cut_walk vs seated in cab armchair
     if (rt.phase === "cut_walk") {
       const walkImg = s.mellWalk;
       if (walkImg && walkImg.complete && walkImg.naturalWidth > 0) {
@@ -2664,24 +2814,32 @@
       ctx.drawImage(routeSprites.mellSeated, CAB_SEAT.x - 42, CAB_SEAT.y - 68, 86, 102);
     }
 
-    // Y-sort passengers + Brother conductor (compact width clamp so bust sprites fit inside seats!)
+    // Y-sort diverse 30-roster passengers + clean bust-only Brother conductor!
     const actors = [];
     for (const p of rt.passengers) {
-      const targetH = p.seated && !p.walking ? 108 : 126;
-      const maxW = p.seated && !p.walking ? 62 : 76;
+      const sitting = p.seated && !p.walking;
+      const targetH = sitting ? 96 : 114;
+      const maxW = sitting ? 60 : 74;
       actors.push({
         sortY: p.y,
-        fn: () => drawWorldCharacter(ctx, p.img, p.x, p.y, targetH, p.facing, p.walking, p.walkPhase, p.scaleY, p.rotation, p.alpha, maxW),
+        fn: () =>
+          drawWorldCharacter(ctx, p.img, p.x, p.y, targetH, p.facing, p.walking, p.walkPhase, p.scaleY, p.rotation, p.alpha, maxW, targetH),
       });
     }
     if (save.bratHired) {
       actors.push({
         sortY: rt.brat.y,
         fn: () => {
-          drawWorldCharacter(ctx, routeSprites.bratWorld, rt.brat.x, rt.brat.y, 138, rt.brat.facing, rt.brat.walking, rt.brat.walkPhase, 1, 0, 1, 86);
+          const bImg =
+            rt.brat.emotion === "angry"
+              ? routeSprites.bratAngry
+              : rt.brat.emotion === "wave"
+              ? routeSprites.bratWave
+              : routeSprites.bratWorld || routeSprites.bratNeutral;
+          drawWorldCharacter(ctx, bImg, rt.brat.x, rt.brat.y, 96, rt.brat.facing, rt.brat.walking, rt.brat.walkPhase, 1, 0, 1, 90, 96);
           if (rt.brat.hasGun && routeSprites.gunPm && routeSprites.gunPm.complete) {
             ctx.save();
-            ctx.translate(rt.brat.x + rt.brat.facing * 26, rt.brat.y - 74);
+            ctx.translate(rt.brat.x + rt.brat.facing * 26, rt.brat.y - 44);
             ctx.scale(rt.brat.facing, 1);
             ctx.drawImage(routeSprites.gunPm, -14, -14, 38, 28);
             ctx.restore();
@@ -2692,16 +2850,13 @@
     actors.sort((a, b) => a.sortY - b.sortY);
     for (const a of actors) a.fn();
 
-    // Bouncing Fog coins shaken from Zayats
     for (const c of rt.looseCoins) {
       if (routeSprites.fogCoin && routeSprites.fogCoin.complete) {
         ctx.drawImage(routeSprites.fogCoin, c.x - 11, c.y - 11, 22, 22);
       }
     }
-
-    // Flying kicked passengers & shattering glass shards
     for (const f of rt.flyingObjects) {
-      drawWorldCharacter(ctx, f.img, f.x, f.y, f.h, 1, false, 0, 1, f.rot, f.alpha);
+      drawWorldCharacter(ctx, f.img, f.x, f.y, f.h, 1, false, 0, 1, f.rot, f.alpha, 78, f.h);
     }
     for (const g of rt.glassShards) {
       ctx.save();
@@ -2716,8 +2871,6 @@
       ctx.fill();
       ctx.restore();
     }
-
-    // Ticket punch sparks
     for (const sp of rt.ticketSparks) {
       const a = 1 - sp.age / sp.maxAge;
       ctx.save();
@@ -2734,7 +2887,10 @@
 
     ctx.restore();
 
-    // Draw readable foreground speech bubbles unscaled & strictly clamped inside screen!
+    // Screen-mapped foreground speech bubbles aligned above scaled speakers & strictly clear of HUD
+    const toScreenX = (wx) => hullOffX + wx * hullScale;
+    const toScreenY = (wy) => hullOffY + wy * hullScale;
+
     if (rt.phase === "event" && rt.activeEvent) {
       const step = rt.activeEvent.steps[rt.activeEvent.stepIdx];
       if (step && (step.kind === "say" || step.kind === "brat_voice_line")) {
@@ -2746,23 +2902,23 @@
             : rt.brat.emotion === "wave"
             ? routeSprites.bratWave
             : routeSprites.bratNeutral
-          : { complete: true, naturalWidth: 1, src: "" };
+          : null;
         const name = isBrat ? "Брат (Кондуктор)" : rt.activeEvent.pax ? rt.activeEvent.pax.name : "Пассажир";
         drawWorldSpeechBubble(
           ctx,
           W,
           H,
-          speakerObj ? speakerObj.x : W * 0.5,
-          speakerObj ? speakerObj.y - 120 : H * 0.5,
+          speakerObj ? toScreenX(speakerObj.x) : W * 0.5,
+          speakerObj ? toScreenY(speakerObj.y - 102) : H * 0.5,
           name,
           step.text,
-          isBrat ? pImg : null,
+          pImg,
           isBrat ? "#fde047" : "#38bdf8"
         );
       }
     } else if (rt.babkaChatBubble && rt.babkaChatBubble.speaker) {
       const sp = rt.babkaChatBubble.speaker;
-      drawWorldSpeechBubble(ctx, W, H, sp.x, sp.y - 115, sp.name, rt.babkaChatBubble.text, null, "#f472b6");
+      drawWorldSpeechBubble(ctx, W, H, toScreenX(sp.x), toScreenY(sp.y - 98), sp.name, rt.babkaChatBubble.text, null, "#f472b6");
     }
   }
 
@@ -2774,7 +2930,6 @@
       drawInteriorRouteView(ctx, W, H);
     }
 
-    // Subtle cinema letterbox during launch cutscene steps 1-3
     if (rt.phase === "cut_walk" || rt.phase === "cut_sit" || rt.phase === "cut_rollout") {
       ctx.fillStyle = "rgba(2, 6, 23, 0.85)";
       ctx.fillRect(0, 0, W, 38);
@@ -2854,7 +3009,6 @@
       });
     }
 
-    // Manual drag-swipe on bank card across POS sensor
     if (e.swipeCard && e.swipeTrack) {
       const updateSwipeFromClientX = (clientX) => {
         const m = rt.fareMinigame;
@@ -2911,7 +3065,6 @@
     syncLaunchButton();
   }
 
-  // Test / verification helpers for deterministic headless inspection
   function _debugSetLegDuration(sec) {
     debugLegDuration = Number(sec) || 0;
   }
@@ -2929,9 +3082,7 @@
     if (rt.phase === "cruising") {
       rt.legTimer = 0.05;
     } else if (rt.phase === "stop_boarding" || rt.phase === "stop_fare") {
-      const e = els();
-      rt.fareMinigame.open = false;
-      if (e.fareOverlay) e.fareOverlay.classList.add("hidden");
+      closeFareOverlayForce();
       rt.boardingCursor = rt.boardingQueue.length;
       advanceAfterStop();
     } else if (rt.phase === "depot_arrive") {
@@ -2939,23 +3090,32 @@
     }
   }
 
+  function _debugSetLegProgress(legIdx, progress01) {
+    if (!rt.active) return;
+    rt.legIdx = clamp(legIdx, 0, LEGS.length - 1);
+    rt.phase = "cruising";
+    rt.legDuration = 35;
+    rt.legTimer = clamp(1 - progress01, 0.05, 1) * rt.legDuration;
+    rt.stationApproach = 0;
+    rt.speedFactor = 1;
+    renderRouteHud();
+  }
+
   function _debugTriggerEvent(kind) {
     if (!rt.active) return false;
     save.bratHired = true;
     persistSave();
     if (kind === "priora") {
-      const pax = spawnPassenger({ archetype: "priora", subtype: 0, paid: false, evaderKind: "priora" });
-      pax.x = pax.targetX;
-      pax.y = pax.targetY;
-      pax.walking = false;
+      const entry = pickUniqueRosterEntry(["priora"], null);
+      const pax = spawnPassenger({ entry, paid: false, evaderKind: "priora" });
+      pax.x = pax.targetX; pax.y = pax.targetY; pax.walking = false;
       startPrioraEvent(pax);
       return true;
     }
     if (kind === "zayats") {
-      const pax = spawnPassenger({ archetype: "myt", subtype: 1, paid: false, evaderKind: "zayats", destLeg: rt.legIdx + 1 });
-      pax.x = pax.targetX;
-      pax.y = pax.targetY;
-      pax.walking = false;
+      const entry = pickUniqueRosterEntry(["myt", "ded", "local"], null);
+      const pax = spawnPassenger({ entry, paid: false, evaderKind: "zayats", destLeg: rt.legIdx + 1 });
+      pax.x = pax.targetX; pax.y = pax.targetY; pax.walking = false;
       pax.evaderStopsLeft = 0;
       startZayatsConfrontEvent(pax);
       return true;
@@ -2963,10 +3123,8 @@
     if (kind === "zayats_shake") {
       const pax =
         rt.passengers.find((p) => p.evaderKind === "zayats") ||
-        spawnPassenger({ archetype: "babka", subtype: 2, paid: false, evaderKind: "zayats", destLeg: rt.legIdx + 1 });
-      pax.x = pax.targetX;
-      pax.y = pax.targetY;
-      pax.walking = false;
+        spawnPassenger({ entry: pickUniqueRosterEntry(["babka", "ded", "local"], null), paid: false, evaderKind: "zayats", destLeg: rt.legIdx + 1 });
+      pax.x = pax.targetX; pax.y = pax.targetY; pax.walking = false;
       startZayatsBoltAndShakeEvent(pax, null);
       return true;
     }
@@ -2976,15 +3134,15 @@
   function _debugForceTwoBabkas() {
     rt.passengers = rt.passengers.filter((p) => p.groupId !== "upper_left");
     const g = SEAT_GROUPS[1];
+    const b1Entry = PASSENGER_ROSTER.find((r) => r.id === "babka_1");
+    const b2Entry = PASSENGER_ROSTER.find((r) => r.id === "babka_2");
     const b1 = spawnPassenger({
-      archetype: "babka",
-      subtype: 0,
+      entry: b1Entry,
       paid: true,
       forcedSeat: { seated: true, groupId: g.id, seatSubIdx: 0, seat: g.seats[0] },
     });
     const b2 = spawnPassenger({
-      archetype: "babka",
-      subtype: 1,
+      entry: b2Entry,
       paid: true,
       forcedSeat: { seated: true, groupId: g.id, seatSubIdx: 1, seat: g.seats[1] },
     });
@@ -2998,14 +3156,12 @@
     rt.passengers = rt.passengers.filter((p) => p.groupId !== "upper_left");
     const g = SEAT_GROUPS[1];
     const b1 = spawnPassenger({
-      archetype: "babka",
-      subtype: 0,
+      entry: PASSENGER_ROSTER.find((r) => r.id === "babka_1"),
       paid: true,
       forcedSeat: { seated: true, groupId: g.id, seatSubIdx: 0, seat: g.seats[0] },
     });
     const other = spawnPassenger({
-      archetype: "priora",
-      subtype: 0,
+      entry: PASSENGER_ROSTER.find((r) => r.id === "guy_1"),
       paid: true,
       forcedSeat: { seated: true, groupId: g.id, seatSubIdx: 1, seat: g.seats[1] },
     });
@@ -3027,10 +3183,13 @@
     isDepotCloudVisible: () => rt.depotCloud.visible,
     _debugSetLegDuration,
     _debugSkipLeg,
+    _debugSetLegProgress,
     _debugTriggerEvent,
     _debugForceTwoBabkas,
     _debugForceBabkaPlusOther,
     _debugFindChattingBabkaPair: findChattingBabkaPair,
+    _debugGetWheelAngle: () => rt.wheelAngle,
+    _debugGetPassengerIds: () => rt.passengers.map((p) => p.charId),
     _debugGetSnapshot: () => ({
       active: rt.active,
       phase: rt.phase,
@@ -3040,6 +3199,7 @@
       legTimer: rt.legTimer,
       lastRolledDuration: rt.lastRolledDuration,
       paxCount: rt.passengers.length,
+      paxIds: rt.passengers.map((p) => p.charId),
       tripEarned: rt.tripEarned,
       tripBratCut: rt.tripBratCut,
       bratHired: save.bratHired,
@@ -3051,6 +3211,8 @@
       activeEventStep: rt.activeEvent ? rt.activeEvent.steps[rt.activeEvent.stepIdx] : null,
       babkaBubble: rt.babkaChatBubble ? rt.babkaChatBubble.text : null,
       depotCloudVisible: rt.depotCloud.visible,
+      passingLocation: getPassingLocationInfo().label,
+      wheelAngle: rt.wheelAngle,
     }),
   };
 })();

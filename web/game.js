@@ -596,15 +596,15 @@
   sprites.kppGigaMyt.src = "assets/kpp_giga_myt.png?v=20261205i";
   sprites.gigaKppWorld.src = "assets/giga_kpp_world.png?v=20261205i";
   sprites.mytBorderBg.src = "assets/mytishchi_border_bg.jpg?v=20261205i";
-  sprites.tramDepotBg.src = "assets/tram_depot_bg.jpg?v=20261206f";
-  sprites.tramExterior.src = "assets/tram_exterior.png?v=20261206f";
-  sprites.tramInteriorBg.src = "assets/tram_interior_bg.jpg?v=20261206f";
-  sprites.tramMountedPantograph.src = "assets/tram_mounted_pantograph.png?v=20261206f";
-  sprites.tramMountedMotor.src = "assets/tram_mounted_motor.png?v=20261206f";
-  sprites.tramPatchBattery.src = "assets/tram_patch_battery.png?v=20261206f";
-  sprites.tramPatchSandbox.src = "assets/tram_patch_sandbox.png?v=20261206f";
-  sprites.tramPatchFuse.src = "assets/tram_patch_fuse.png?v=20261206f";
-  sprites.tramPatchController.src = "assets/tram_patch_controller.png?v=20261206f";
+  sprites.tramDepotBg.src = "assets/tram_depot_bg.jpg?v=20261206g";
+  sprites.tramExterior.src = "assets/tram_exterior.png?v=20261206g";
+  sprites.tramInteriorBg.src = "assets/tram_interior_bg.jpg?v=20261206g";
+  sprites.tramMountedPantograph.src = "assets/tram_mounted_pantograph.png?v=20261206g";
+  sprites.tramMountedMotor.src = "assets/tram_mounted_motor.png?v=20261206g";
+  sprites.tramPatchBattery.src = "assets/tram_patch_battery.png?v=20261206g";
+  sprites.tramPatchSandbox.src = "assets/tram_patch_sandbox.png?v=20261206g";
+  sprites.tramPatchFuse.src = "assets/tram_patch_fuse.png?v=20261206g";
+  sprites.tramPatchController.src = "assets/tram_patch_controller.png?v=20261206g";
   sprites.projSeedShell.src = "assets/proj_seed_shell.png";
   sprites.projStone.src = "assets/proj_stone.png";
   for (let i = 1; i <= 5; i++) {
