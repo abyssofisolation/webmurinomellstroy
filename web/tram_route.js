@@ -2,13 +2,14 @@
   "use strict";
 
   const STORAGE_KEY = "mellstroy_tram_route_v1";
-  const CACHE_TAG = "20261206g";
+  const CACHE_TAG = "20261206h";
   const FARE_PRICE = 20;
   const BRAT_COMMISSION = 3;
   const FIRST_TRIP_REWARD = 2000;
   const LEG_MIN_SEC = 30;
   const LEG_MAX_SEC = 40;
   const BRAT_CUSTOM_VOICE_URL = `assets/brat_voice.mp3?v=${CACHE_TAG}`;
+  const TRAM_RIDE_AUDIO_URL = `assets/tram_ride_loop.mp3?v=${CACHE_TAG}`;
 
   // Exact wheel axle centers measured directly on tram_exterior.png (1120x287)
   const NATIVE_TRAM_W = 1120;
@@ -179,10 +180,14 @@
   let routeSprites = {};
   const paxImgCache = {};
   let trackBedTile = null;
+  let interiorTrackTiles = {};
+  const featheredStationCache = {};
   let customBratVoiceAudio = null;
+  let tramRideAudio = null;
 
   let save = {
     firstRouteDone: false,
+    chapter2BannerShown: false,
     bratHired: false,
     tripsCompleted: 0,
     totalEarned: 0,
@@ -195,6 +200,7 @@
     active: false,
     phase: "idle",
     phaseTimer: 0,
+    chapterBannerTimer: 0,
     time: 0,
     viewMode: "exterior",
     legIdx: 0,
@@ -205,6 +211,8 @@
     wheelAngle: 0,
     speedFactor: 0,
     stationApproach: 0,
+    departStationKey: null,
+    departSlideProgress: 0,
     currentStopId: "depot",
     boardingQueue: [],
     boardingCursor: 0,
@@ -329,6 +337,10 @@
         const parsed = JSON.parse(raw);
         if (parsed && typeof parsed === "object") {
           save.firstRouteDone = Boolean(parsed.firstRouteDone);
+          save.chapter2BannerShown =
+            parsed.chapter2BannerShown !== undefined
+              ? Boolean(parsed.chapter2BannerShown)
+              : Boolean(parsed.firstRouteDone || (Number(parsed.tripsCompleted) || 0) > 0);
           save.bratHired = Boolean(parsed.bratHired);
           save.tripsCompleted = Number(parsed.tripsCompleted) || 0;
           save.totalEarned = Number(parsed.totalEarned) || 0;
@@ -412,6 +424,187 @@
     trackBedTile = cv;
   }
 
+  function buildInteriorTrackTiles() {
+    const W = 384;
+    const H = 378; // drawn at topY = 342 -> covers Y = 342..720 cleanly
+    const farRailY = 24;   // Y = 366 (matches depot interior upper rail)
+    const nearRailY = 198; // Y = 540 (matches depot interior lower rail & cutaway wheel bottoms)
+
+    const makeTile = (mode) => {
+      const cv = document.createElement("canvas");
+      cv.width = W;
+      cv.height = H;
+      const g = cv.getContext("2d");
+
+      // Deterministic PRNG for stone grain / asphalt / ballast texture
+      let seed = mode === "mytishchi" ? 4123 : mode === "molochnoe" ? 7391 : 2847;
+      const rnd = () => {
+        seed = (seed * 16807) % 2147483647;
+        return (seed - 1) / 2147483646;
+      };
+
+      if (mode === "mytishchi") {
+        // Fresh Frutiger Aero lush grass shoulders + crisp aqua-grey tramway paver corridor
+        const lawnTop = g.createLinearGradient(0, 0, 0, 22);
+        lawnTop.addColorStop(0, "#1ea64b");
+        lawnTop.addColorStop(1, "#15803d");
+        g.fillStyle = lawnTop;
+        g.fillRect(0, 0, W, 22);
+
+        const slabGrad = g.createLinearGradient(0, 14, 0, nearRailY + 26);
+        slabGrad.addColorStop(0, "#9ab8be");
+        slabGrad.addColorStop(0.5, "#adc8ce");
+        slabGrad.addColorStop(1, "#85a6ad");
+        g.fillStyle = slabGrad;
+        g.fillRect(0, 14, W, nearRailY + 12);
+
+        const lawnBot = g.createLinearGradient(0, nearRailY + 24, 0, H);
+        lawnBot.addColorStop(0, "#15803d");
+        lawnBot.addColorStop(0.18, "#22a84b");
+        lawnBot.addColorStop(1, "#166534");
+        g.fillStyle = lawnBot;
+        g.fillRect(0, nearRailY + 24, W, H - (nearRailY + 24));
+
+        // Sleek light-aqua curb edge lines & clean slab expansion joints every 192px
+        g.fillStyle = "rgba(224, 242, 254, 0.35)";
+        g.fillRect(0, 13, W, 3);
+        g.fillRect(0, nearRailY + 21, W, 3);
+        g.strokeStyle = "rgba(15, 76, 92, 0.28)";
+        g.lineWidth = 2;
+        for (const jx of [96, 288]) {
+          g.beginPath();
+          g.moveTo(jx, 16);
+          g.lineTo(jx, nearRailY + 21);
+          g.stroke();
+        }
+        for (let i = 0; i < 420; i++) {
+          const rx = rnd() * W;
+          const ry = 16 + rnd() * (nearRailY + 4);
+          g.fillStyle = rnd() > 0.5 ? "rgba(255,255,255,0.08)" : "rgba(15,23,42,0.07)";
+          g.fillRect(rx, ry, 2.5, 1.5);
+        }
+      } else if (mode === "molochnoe") {
+        // Countryside packed earth, coarse ballast & grassy lower shoulder
+        const earthGrad = g.createLinearGradient(0, 0, 0, H);
+        earthGrad.addColorStop(0, "#4f4638");
+        earthGrad.addColorStop(0.12, "#594e3f");
+        earthGrad.addColorStop(0.58, "#453b2f");
+        earthGrad.addColorStop(0.75, "#3a4d22");
+        earthGrad.addColorStop(1, "#293818");
+        g.fillStyle = earthGrad;
+        g.fillRect(0, 0, W, H);
+
+        // Track ballast stones
+        for (let i = 0; i < 900; i++) {
+          const rx = rnd() * W;
+          const ry = rnd() * H;
+          const sz = 1.5 + rnd() * 3.2;
+          g.fillStyle = rnd() > 0.45 ? "rgba(180, 165, 142, 0.14)" : "rgba(18, 14, 10, 0.22)";
+          g.fillRect(rx, ry, sz, sz * 0.7);
+          if (rx > W - 5) g.fillRect(rx - W, ry, sz, sz * 0.7);
+        }
+
+        // Weathered timber cross-ties spanning cleanly between far & near rails every 48px
+        for (let sx = 12; sx < W; sx += 48) {
+          g.fillStyle = "#1c1612";
+          g.fillRect(sx - 1, farRailY - 4, 20, nearRailY - farRailY + 12);
+          g.fillStyle = "#3c2d22";
+          g.fillRect(sx + 1, farRailY - 2, 16, nearRailY - farRailY + 8);
+          g.fillStyle = "rgba(120, 96, 74, 0.28)";
+          g.fillRect(sx + 3, farRailY, 4, nearRailY - farRailY + 4);
+        }
+      } else {
+        // Murino / Border: weathered dark slate concrete tram-track slabs (matching depot 3/4 reference!)
+        const slabGrad = g.createLinearGradient(0, 0, 0, H);
+        slabGrad.addColorStop(0, "#242c33");
+        slabGrad.addColorStop(0.1, "#2f3840");
+        slabGrad.addColorStop(0.56, "#2a3239");
+        slabGrad.addColorStop(0.74, "#232a30");
+        slabGrad.addColorStop(1, "#191f24");
+        g.fillStyle = slabGrad;
+        g.fillRect(0, 0, W, H);
+
+        for (let i = 0; i < 820; i++) {
+          const rx = rnd() * W;
+          const ry = rnd() * H;
+          const sz = 1.4 + rnd() * 2.8;
+          g.fillStyle = rnd() > 0.5 ? "rgba(185, 198, 210, 0.08)" : "rgba(10, 14, 18, 0.2)";
+          g.fillRect(rx, ry, sz, sz * 0.8);
+          if (rx > W - 5) g.fillRect(rx - W, ry, sz, sz * 0.8);
+        }
+
+        // Crisp concrete slab expansion joints every 192px (matching depot concrete!)
+        g.strokeStyle = "#10151a";
+        g.lineWidth = 2.4;
+        for (const jx of [96, 288]) {
+          g.beginPath();
+          g.moveTo(jx, 0);
+          g.lineTo(jx + 10, nearRailY + 12);
+          g.lineTo(jx + 4, H);
+          g.stroke();
+        }
+        g.fillStyle = "rgba(12, 16, 20, 0.5)";
+        g.fillRect(0, nearRailY + 28, W, 3);
+        g.fillRect(0, 4, W, 3);
+      }
+
+      // Draw BOTH continuous hand-inked grooved tram rails (matching depot Photo 1 right circle!)
+      for (const ry of [farRailY, nearRailY]) {
+        g.fillStyle = "#0b0f14";
+        g.fillRect(0, ry - 6, W, 15);
+        g.fillStyle = "#334155";
+        g.fillRect(0, ry - 4, W, 2);
+        g.fillStyle = "#94a3b8";
+        g.fillRect(0, ry - 2, W, 4);
+        g.fillStyle = "#e2e8f0";
+        g.fillRect(0, ry - 2, W, 1.5);
+        g.fillStyle = "#090d11";
+        g.fillRect(0, ry + 2, W, 4);
+        g.fillStyle = "#475569";
+        g.fillRect(0, ry + 6, W, 2);
+      }
+      return cv;
+    };
+
+    interiorTrackTiles = {
+      murino: makeTile("murino"),
+      border: makeTile("murino"),
+      mytishchi: makeTile("mytishchi"),
+      molochnoe: makeTile("molochnoe"),
+    };
+  }
+
+  function getFeatheredStationCanvas(key, img) {
+    if (!img || !img.complete || img.naturalWidth <= 0) return null;
+    if (featheredStationCache[key]) return featheredStationCache[key];
+    const cw = img.naturalWidth;
+    const ch = img.naturalHeight;
+    const cv = document.createElement("canvas");
+    cv.width = cw;
+    cv.height = ch;
+    const fctx = cv.getContext("2d");
+    fctx.drawImage(img, 0, 0, cw, ch);
+
+    // Cosine horizontal edge alpha mask (160px wide on left & right) so stations blend into panoramas without seams
+    const fadeW = Math.min(180, Math.floor(cw * 0.14));
+    const grad = fctx.createLinearGradient(0, 0, cw, 0);
+    const stop1 = fadeW / cw;
+    const stop2 = 1 - fadeW / cw;
+    grad.addColorStop(0, "rgba(0,0,0,0)");
+    grad.addColorStop(stop1 * 0.45, "rgba(0,0,0,0.42)");
+    grad.addColorStop(stop1, "rgba(0,0,0,1)");
+    grad.addColorStop(stop2, "rgba(0,0,0,1)");
+    grad.addColorStop(stop2 + (1 - stop2) * 0.55, "rgba(0,0,0,0.42)");
+    grad.addColorStop(1, "rgba(0,0,0,0)");
+    fctx.globalCompositeOperation = "destination-in";
+    fctx.fillStyle = grad;
+    fctx.fillRect(0, 0, cw, ch);
+    fctx.globalCompositeOperation = "source-over";
+
+    featheredStationCache[key] = cv;
+    return cv;
+  }
+
   function preloadAssets() {
     const loadImg = (src) => {
       const im = new Image();
@@ -444,6 +637,7 @@
     };
     for (const r of PASSENGER_ROSTER) getRosterImage(r);
     buildTrackBedTile();
+    buildInteriorTrackTiles();
   }
 
   function randInt(min, max) {
@@ -565,6 +759,80 @@
       const p = customBratVoiceAudio.play();
       if (p && typeof p.catch === "function") p.catch(() => {});
     } catch (_) {}
+  }
+
+  function ensureTramRideAudioStarted() {
+    try {
+      if (!tramRideAudio) {
+        tramRideAudio = new Audio(TRAM_RIDE_AUDIO_URL);
+        tramRideAudio.loop = true;
+        tramRideAudio.preload = "auto";
+        tramRideAudio.volume = 0;
+      }
+      if (tramRideAudio.paused) {
+        const p = tramRideAudio.play();
+        if (p && typeof p.catch === "function") p.catch(() => {});
+      }
+    } catch (_) {}
+  }
+
+  function stopTramRideAudioImmediate() {
+    if (!tramRideAudio) return;
+    try {
+      tramRideAudio.volume = 0;
+      tramRideAudio.pause();
+      tramRideAudio.currentTime = 0;
+    } catch (_) {}
+  }
+
+  function updateTramRideAudio(dt) {
+    if (!rt.active) {
+      stopTramRideAudioImmediate();
+      return;
+    }
+    const mutedOrPaused = (api && api.state && api.state.paused) || sfxVolume() <= 0.001;
+    let baseVol = 0;
+    if (!mutedOrPaused) {
+      if (rt.phase === "cut_rollout") {
+        baseVol = 0.13;
+      } else if (rt.phase === "depot_arrive") {
+        baseVol = 0.095 * clamp(rt.phaseTimer / 2.1, 0, 1);
+      } else if (rt.phase === "cruising" || (rt.phase === "event" && rt.speedFactor > 0.05)) {
+        baseVol = (rt.viewMode === "exterior" ? 0.15 : 0.095) * rt.speedFactor;
+      }
+    }
+
+    // Duck rail clatter cleanly whenever Brother voice or Mellstroy video meme plays
+    const e = els();
+    const pipPlaying = Boolean(e.emotionPip && !e.emotionPip.classList.contains("hidden"));
+    const voicePlaying = Boolean(customBratVoiceAudio && !customBratVoiceAudio.paused && !customBratVoiceAudio.ended);
+    if (pipPlaying || voicePlaying) {
+      baseVol *= 0.25;
+    }
+
+    const targetVol = clamp(baseVol * sfxVolume(), 0, 0.22);
+    if (!tramRideAudio && targetVol > 0.005) {
+      ensureTramRideAudioStarted();
+    }
+    if (!tramRideAudio) return;
+
+    const rate = clamp(0.78 + 0.22 * (rt.phase === "cut_rollout" ? 0.85 : rt.speedFactor), 0.72, 1.05);
+    try {
+      tramRideAudio.playbackRate = rate;
+    } catch (_) {}
+
+    const step = Math.min(1, dt * 4.8);
+    tramRideAudio.volume = clamp(tramRideAudio.volume + (targetVol - tramRideAudio.volume) * step, 0, 0.22);
+
+    if (targetVol > 0.006) {
+      if (tramRideAudio.paused) {
+        const p = tramRideAudio.play();
+        if (p && typeof p.catch === "function") p.catch(() => {});
+      }
+    } else if (tramRideAudio.volume < 0.004 && !tramRideAudio.paused) {
+      tramRideAudio.volume = 0;
+      tramRideAudio.pause();
+    }
   }
 
   function showToast(msg, durationMs) {
@@ -820,11 +1088,11 @@
       if (prog < 0.68) {
         return { p1: routeSprites.panoBorder, p2: routeSprites.panoMytishchi, blend: clamp((prog - 0.52) / 0.16, 0, 1), label: "Граница • КПП Гига Мыти", biome: "border" };
       }
-      return { p1: routeSprites.panoMytishchi, p2: null, blend: 0, label: "Мытищи • ЖК «Отбеленный»", biome: "mytishchi" };
+      return { p1: routeSprites.panoMytishchi, p2: null, blend: 0, label: "Мытищи • Эко-лес и мегаполис", biome: "mytishchi" };
     }
     if (leg.from === "promyshlennaya" && leg.to === "molochnoe") {
       if (prog < 0.45) {
-        return { p1: routeSprites.panoMytishchi, p2: null, blend: 0, label: "Хим Град • Пенная мойка", biome: "mytishchi" };
+        return { p1: routeSprites.panoMytishchi, p2: null, blend: 0, label: "Мытищи • Парк Frutiger Aero", biome: "mytishchi" };
       }
       return {
         p1: routeSprites.panoMytishchi,
@@ -838,11 +1106,11 @@
       if (prog < 0.45) {
         return { p1: routeSprites.panoMolochnoe, p2: routeSprites.panoMytishchi, blend: clamp((prog - 0.25) / 0.2, 0, 1), label: "Выезд из с. Молочного", biome: "molochnoe" };
       }
-      return { p1: routeSprites.panoMytishchi, p2: null, blend: 0, label: "Мытищи • Хим Град", biome: "mytishchi" };
+      return { p1: routeSprites.panoMytishchi, p2: null, blend: 0, label: "Мытищи • Эко-мегаполис", biome: "mytishchi" };
     }
     if (leg.from === "promyshlennaya" && leg.to === "tumannaya") {
       if (prog < 0.34) {
-        return { p1: routeSprites.panoMytishchi, p2: routeSprites.panoBorder, blend: prog / 0.34, label: "Мытищи • ЖК «Отбеленный»", biome: "mytishchi" };
+        return { p1: routeSprites.panoMytishchi, p2: routeSprites.panoBorder, blend: prog / 0.34, label: "Мытищи • Эко-лес и мегаполис", biome: "mytishchi" };
       }
       if (prog < 0.68) {
         return { p1: routeSprites.panoBorder, p2: routeSprites.panoMurino, blend: clamp((prog - 0.52) / 0.16, 0, 1), label: "Граница • Обратно в Мурино", biome: "border" };
@@ -868,7 +1136,7 @@
   function renderRouteHud() {
     const e = els();
     if (!e.routeHud) return;
-    const showHud = rt.active && !["cut_walk", "cut_sit", "cut_rollout", "cut_banner"].includes(rt.phase);
+    const showHud = rt.active && rt.chapterBannerTimer <= 0 && !["cut_walk", "cut_sit", "cut_rollout"].includes(rt.phase);
     e.routeHud.classList.toggle("hidden", !showHud);
     if (!showHud) return;
 
@@ -973,6 +1241,7 @@
     rt.active = true;
     rt.phase = "cut_walk";
     rt.phaseTimer = 2.05;
+    rt.chapterBannerTimer = 0;
     rt.time = 0;
     rt.viewMode = "interior";
     rt.legIdx = 0;
@@ -983,6 +1252,8 @@
     rt.wheelAngle = 0;
     rt.speedFactor = 0;
     rt.stationApproach = 0;
+    rt.departStationKey = null;
+    rt.departSlideProgress = 0;
     rt.currentStopId = "depot";
     rt.boardingQueue = [];
     rt.boardingCursor = 0;
@@ -1028,6 +1299,13 @@
 
     if (api.keys) api.keys.clear();
     if (api.closeMytDialog) api.closeMytDialog(true);
+    const eStart = els();
+    if (eStart.chapterBanner) {
+      eStart.chapterBanner.classList.add("hidden");
+      eStart.chapterBanner.classList.remove("fading");
+    }
+    if (eStart.confettiLayer) eStart.confettiLayer.innerHTML = "";
+    ensureTramRideAudioStarted();
     setCutsceneHudHidden(true);
     initAmbientParticles();
     renderRouteHud();
@@ -1035,13 +1313,21 @@
   }
 
   function startLeg(legIndex) {
+    const leg = LEGS[legIndex];
+    const prevStopId = leg ? leg.from : null;
+    if (prevStopId && prevStopId !== "depot" && STATIONS[prevStopId]) {
+      rt.departStationKey = STATIONS[prevStopId].bgKey;
+      rt.departSlideProgress = 0.001;
+    } else {
+      rt.departStationKey = null;
+      rt.departSlideProgress = 0;
+    }
     rt.legIdx = legIndex;
     rt.lastRolledDuration = rollLegDuration();
     rt.legDuration = debugLegDuration > 0 ? debugLegDuration : rt.lastRolledDuration;
     rt.legTimer = rt.legDuration;
     rt.phase = "cruising";
     rt.stationApproach = 0;
-    const leg = LEGS[rt.legIdx];
     if (leg && leg.from === "molochnoe" && leg.direction === "return") {
       showToast("🔄 РАЗВОРОТ В с. МОЛОЧНОЕ! Едем обратно до депо Мурино!", 3200);
     } else if (leg) {
@@ -1156,6 +1442,17 @@
     rt.currentStopId = stopId;
     rt.phase = "stop_boarding";
     rt.speedFactor = 0;
+    rt.departStationKey = null;
+    rt.departSlideProgress = 0;
+    if (rt.chapterBannerTimer > 0) {
+      rt.chapterBannerTimer = 0;
+      const e = els();
+      if (e.chapterBanner) {
+        e.chapterBanner.classList.add("hidden");
+        e.chapterBanner.classList.remove("fading");
+      }
+      if (e.confettiLayer) e.confettiLayer.innerHTML = "";
+    }
 
     if (save.bratHired && !rt.activeEvent) {
       const boltingZayats = rt.passengers.find(
@@ -1718,11 +2015,19 @@
   function finalizeDepotArrival() {
     rt.active = false;
     rt.phase = "idle";
+    rt.chapterBannerTimer = 0;
+    rt.departStationKey = null;
+    rt.departSlideProgress = 0;
     rt.camZoom = 1;
+    stopTramRideAudioImmediate();
     setCutsceneHudHidden(false);
     const e = els();
     if (e.routeHud) e.routeHud.classList.add("hidden");
-    if (e.chapterBanner) e.chapterBanner.classList.add("hidden");
+    if (e.chapterBanner) {
+      e.chapterBanner.classList.add("hidden");
+      e.chapterBanner.classList.remove("fading");
+    }
+    if (e.confettiLayer) e.confettiLayer.innerHTML = "";
     closeFareOverlayForce();
 
     save.tripsCompleted++;
@@ -2004,9 +2309,29 @@
   }
 
   function update(dt) {
-    if (!rt.active) return;
+    if (!rt.active) {
+      updateTramRideAudio(dt);
+      return;
+    }
     rt.time += dt;
     updateEffects(dt);
+    updateTramRideAudio(dt);
+
+    if (rt.chapterBannerTimer > 0) {
+      rt.chapterBannerTimer -= dt;
+      const eBan = els();
+      if (rt.chapterBannerTimer <= 0) {
+        rt.chapterBannerTimer = 0;
+        if (eBan.chapterBanner) {
+          eBan.chapterBanner.classList.add("hidden");
+          eBan.chapterBanner.classList.remove("fading");
+        }
+        if (eBan.confettiLayer) eBan.confettiLayer.innerHTML = "";
+        renderRouteHud();
+      } else if (rt.chapterBannerTimer < 0.6 && eBan.chapterBanner) {
+        eBan.chapterBanner.classList.add("fading");
+      }
+    }
 
     if (rt.phase === "cut_walk") {
       rt.phaseTimer -= dt;
@@ -2071,26 +2396,22 @@
         }
       }
       if (rt.phaseTimer <= 0) {
-        rt.phase = "cut_banner";
-        rt.phaseTimer = 3.15;
-        rt.speedFactor = 1;
-        const e = els();
-        if (e.chapterBanner) e.chapterBanner.classList.remove("hidden");
-        spawnChapterConfetti();
-        playFanfareSfx();
-      }
-      return;
-    }
-
-    if (rt.phase === "cut_banner") {
-      rt.phaseTimer -= dt;
-      const distDelta = 310 * dt;
-      rt.worldOffset += distDelta;
-      rt.wheelAngle += distDelta / 26.6;
-      if (rt.phaseTimer <= 0) {
-        const e = els();
-        if (e.chapterBanner) e.chapterBanner.classList.add("hidden");
         rt.phase = "cruising";
+        rt.speedFactor = 1;
+        if (!save.chapter2BannerShown) {
+          save.chapter2BannerShown = true;
+          persistSave();
+          rt.chapterBannerTimer = 10.0;
+          const e = els();
+          if (e.chapterBanner) {
+            e.chapterBanner.classList.remove("hidden");
+            e.chapterBanner.classList.remove("fading");
+          }
+          spawnChapterConfetti();
+          playFanfareSfx();
+        } else {
+          rt.chapterBannerTimer = 0;
+        }
         renderRouteHud();
       }
       return;
@@ -2188,7 +2509,15 @@
         }
       }
 
-      const approachWindow = Math.min(4.2, rt.legDuration * 0.25);
+      if (rt.departStationKey && rt.departSlideProgress > 0) {
+        rt.departSlideProgress += dt / 4.2;
+        if (rt.departSlideProgress >= 1) {
+          rt.departStationKey = null;
+          rt.departSlideProgress = 0;
+        }
+      }
+
+      const approachWindow = Math.min(6.0, rt.legDuration * 0.28);
       if (rt.legTimer <= approachWindow) {
         rt.stationApproach = clamp(1 - rt.legTimer / approachWindow, 0, 1);
         rt.speedFactor = clamp(rt.legTimer / approachWindow, 0.14, 1);
@@ -2276,9 +2605,69 @@
     }
   }
 
-  function drawExteriorRouteView(ctx, W, H) {
+  function drawStationTransitionLayer(ctx, W, targetY, targetH, clipBottomY) {
     const leg = LEGS[Math.min(rt.legIdx, LEGS.length - 1)];
+    const isStopped =
+      rt.phase === "stop_boarding" ||
+      rt.phase === "stop_fare" ||
+      rt.phase === "brat_hire_dialog" ||
+      (rt.phase === "event" && rt.speedFactor < 0.1);
 
+    ctx.save();
+    if (clipBottomY && clipBottomY > targetY) {
+      ctx.beginPath();
+      ctx.rect(0, targetY, W, clipBottomY - targetY);
+      ctx.clip();
+    }
+
+    // 1. Departing station gently slides off left with wide feathered edge blend
+    if (!isStopped && rt.departStationKey && rt.departSlideProgress > 0 && rt.departSlideProgress < 1) {
+      const depImg = routeSprites[rt.departStationKey];
+      const depF = depImg ? getFeatheredStationCanvas(rt.departStationKey, depImg) : null;
+      if (depF) {
+        const p = clamp(rt.departSlideProgress, 0, 1);
+        const slideX = -Math.pow(p, 1.2) * (W + 140);
+        const fadeOut = p > 0.65 ? clamp(1 - (p - 0.65) / 0.35, 0, 1) : 1;
+        ctx.save();
+        ctx.globalAlpha = fadeOut;
+        ctx.drawImage(depF, slideX, targetY, W, targetH);
+        ctx.restore();
+      }
+    }
+
+    // 2. Approaching / stopped station glides in from right with feathered left/right glow
+    if (isStopped) {
+      const stMeta = STATIONS[rt.currentStopId];
+      const stImg = stMeta && stMeta.bgKey ? routeSprites[stMeta.bgKey] : null;
+      if (stImg && stImg.complete && stImg.naturalWidth > 0) {
+        ctx.drawImage(stImg, 0, targetY, W, targetH);
+      }
+    } else if (rt.stationApproach > 0.005 && leg && leg.to !== "depot") {
+      const stMeta = STATIONS[leg.to];
+      const stKey = stMeta ? stMeta.bgKey : null;
+      const stImg = stKey ? routeSprites[stKey] : null;
+      if (stImg && stImg.complete && stImg.naturalWidth > 0) {
+        const feat = getFeatheredStationCanvas(stKey, stImg);
+        const app = clamp(rt.stationApproach, 0, 1);
+        const stSlideX = Math.pow(1 - app, 1.35) * (W + 140);
+        if (feat) {
+          ctx.save();
+          ctx.globalAlpha = clamp(app * 1.45, 0, 1);
+          ctx.drawImage(feat, stSlideX, targetY, W, targetH);
+          ctx.restore();
+        }
+        if (app > 0.78) {
+          ctx.save();
+          ctx.globalAlpha = clamp((app - 0.78) / 0.22, 0, 1);
+          ctx.drawImage(stImg, stSlideX, targetY, W, targetH);
+          ctx.restore();
+        }
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawExteriorRouteView(ctx, W, H) {
     if (rt.phase === "cut_rollout" || rt.phase === "depot_arrive") {
       const bg = api && api.sprites ? api.sprites.tramDepotBg : null;
       if (bg && bg.complete && bg.naturalWidth > 0) {
@@ -2308,31 +2697,11 @@
       return;
     }
 
-    // 1. Sequential real-art location panorama behind tracks (y=0..630)
+    // 1. Sequential hand-inked location panorama behind tracks (y=0..620)
     const biome = drawSequentialPanorama(ctx, W, 0, 620, rt.worldOffset);
 
-    // 2. Smoothly slide in real painted Station backdrop when arriving or stopped
-    let activeStationBg = null;
-    let stSlideX = 0;
-    if (rt.phase === "stop_boarding" || rt.phase === "stop_fare" || rt.phase === "brat_hire_dialog" || rt.phase === "event") {
-      const stMeta = STATIONS[rt.currentStopId];
-      if (stMeta && stMeta.bgKey && routeSprites[stMeta.bgKey]) activeStationBg = routeSprites[stMeta.bgKey];
-    } else if (rt.stationApproach > 0.02 && leg && leg.to !== "depot") {
-      const stMeta = STATIONS[leg.to];
-      if (stMeta && stMeta.bgKey && routeSprites[stMeta.bgKey]) {
-        activeStationBg = routeSprites[stMeta.bgKey];
-        stSlideX = (1 - rt.stationApproach) * W;
-      }
-    }
-
-    if (activeStationBg && activeStationBg.complete && activeStationBg.naturalWidth > 0) {
-      ctx.save();
-      if (rt.stationApproach > 0.02 && rt.phase === "cruising") {
-        ctx.globalAlpha = clamp(rt.stationApproach * 1.4, 0, 1);
-      }
-      ctx.drawImage(activeStationBg, stSlideX, 0, W, 616);
-      ctx.restore();
-    }
+    // 2. Smoothly feathered approaching/departing Station backdrop
+    drawStationTransitionLayer(ctx, W, 0, 616, 616);
 
     // 3. Textured granite ballast + sleepers + glossy twin steel rails (y=572..720)
     drawTexturedTrackBed(ctx, W, 572, 148, rt.worldOffset);
@@ -2455,32 +2824,6 @@
         : s.tramExterior;
     if (hullImg && hullImg.complete && hullImg.naturalWidth > 0) {
       ctx.drawImage(hullImg, tx, ty, tramW, tramH);
-    }
-
-    // Restored tempered-glass panes over broken exterior bay windows
-    for (const [fx0, fx1] of [[0.282, 0.388], [0.517, 0.625]]) {
-      const gx = tx + fx0 * tramW;
-      const gw = (fx1 - fx0) * tramW;
-      const gy = ty + tramH * 0.15;
-      const gh = tramH * 0.27;
-      ctx.save();
-      const wg = ctx.createLinearGradient(gx, gy, gx + gw, gy + gh);
-      wg.addColorStop(0, "rgba(116, 144, 158, 0.96)");
-      wg.addColorStop(1, "rgba(72, 94, 106, 0.96)");
-      ctx.fillStyle = wg;
-      ctx.beginPath();
-      ctx.roundRect(gx, gy, gw, gh, 5);
-      ctx.fill();
-      ctx.strokeStyle = "#1e293b";
-      ctx.lineWidth = 1.8;
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(gx + 2, gy + gh * 0.34);
-      ctx.lineTo(gx + gw - 2, gy + gh * 0.34);
-      ctx.moveTo(gx + gw * 0.5, gy + 2);
-      ctx.lineTo(gx + gw * 0.5, gy + gh * 0.34);
-      ctx.stroke();
-      ctx.restore();
     }
 
     // HV roof busbar + resistor cabinet + 2 swaying Pantographs maintaining wire contact
@@ -2642,58 +2985,119 @@
     const leg = LEGS[Math.min(rt.legIdx, LEGS.length - 1)];
     const loc = getPassingLocationInfo();
     const biome = loc.biome;
-    const isStopped = rt.phase === "stop_boarding" || rt.phase === "stop_fare" || rt.phase === "brat_hire_dialog";
+    const isStopped =
+      rt.phase === "stop_boarding" ||
+      rt.phase === "stop_fare" ||
+      rt.phase === "brat_hire_dialog" ||
+      (rt.phase === "event" && rt.speedFactor < 0.1);
 
-    // Top half (y=0..430): sequential panorama OR stopped station backdrop -> visible above roof & through 5 windows!
-    let activeStationBg = null;
-    if (isStopped || (rt.phase === "event" && rt.speedFactor < 0.1)) {
-      const stMeta = STATIONS[rt.currentStopId];
-      if (stMeta && stMeta.bgKey && routeSprites[stMeta.bgKey]) activeStationBg = routeSprites[stMeta.bgKey];
-    }
-    if (activeStationBg && activeStationBg.complete && activeStationBg.naturalWidth > 0) {
-      ctx.drawImage(activeStationBg, 0, 0, W, 560);
-    } else {
-      drawSequentialPanorama(ctx, W, 0, 445, rt.worldOffset);
-    }
+    // 1. Top scenery strip (Y = 0..368): scrolling location panorama + feathered approaching/departing Station
+    drawSequentialPanorama(ctx, W, 0, 382, rt.worldOffset);
+    drawStationTransitionLayer(ctx, W, 0, 382, 366);
 
-    // Bottom half (y=415..720): scrolling real ground strip + racing twin tram rails past the hull!
-    ctx.fillStyle = biome === "murino" ? "#334155" : biome === "molochnoe" ? "#3b5e16" : "#15803d";
-    ctx.fillRect(0, 415, W, H - 415);
-
-    if (biome === "mytishchi" && routeSprites.mytGrass && routeSprites.mytGrass.complete) {
-      drawTiledPanoramaImg(ctx, routeSprites.mytGrass, W, 415, 210, rt.worldOffset * 0.85, 0.92);
-    }
-
-    // Scrolling streetlamp / overhead-pole shadows & ties passing alongside tram waist & underbelly
-    const span = 128;
-    const shift = ((rt.worldOffset * 1.15) % span + span) % span;
-    if (biome === "murino") {
-      ctx.fillStyle = "rgba(226, 232, 240, 0.24)";
-      for (let x = -span; x < W + span; x += span * 2) {
-        ctx.beginPath();
-        ctx.ellipse(x - shift, 515, 58, 16, 0, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    } else if (biome === "molochnoe") {
-      // Wooden fence posts passing along top shoulder
-      ctx.fillStyle = "#5c3d24";
-      for (let x = -span; x < W + span; x += 64) {
-        ctx.fillRect(x - shift, 412, 6, 28);
+    // 2. Full 3/4 top-down twin parallel rails + biome tramway surface (Y = 342..720)
+    const activeStopBiome = isStopped && STATIONS[rt.currentStopId] ? STATIONS[rt.currentStopId].biome || biome : biome;
+    const trackTile = interiorTrackTiles[activeStopBiome] || interiorTrackTiles.murino;
+    if (trackTile) {
+      const tw = trackTile.width;
+      const shift = (((rt.worldOffset * 1.05) % tw) + tw) % tw;
+      for (let x = -tw; x < W + tw; x += tw) {
+        ctx.drawImage(trackTile, Math.round(x - shift), 342, tw, trackTile.height);
       }
     }
 
-    // Textured ballast + sleepers + shiny rails visible outside left/right noses and bottom y=545..720
-    drawTexturedTrackBed(ctx, W, 495, 225, rt.worldOffset * 1.05);
+    // Soft sky-ground seam feather along upper track shoulder (Y = 338..356)
+    const shoulderBlend = ctx.createLinearGradient(0, 338, 0, 358);
+    const shCol = activeStopBiome === "mytishchi" ? "21, 128, 61" : activeStopBiome === "molochnoe" ? "65, 58, 45" : "36, 44, 51";
+    shoulderBlend.addColorStop(0, `rgba(${shCol}, 0)`);
+    shoulderBlend.addColorStop(1, `rgba(${shCol}, 0.85)`);
+    ctx.fillStyle = shoulderBlend;
+    ctx.fillRect(0, 338, W, 20);
 
+    // 3. Foreground boarding platform sliding in smoothly on station approach / out on departure
+    let platAlpha = 0;
+    let platX = 0;
+    let platBiome = activeStopBiome;
     if (isStopped) {
-      // Concrete station platform below hull stairwells with safety stripe
-      ctx.fillStyle = "#475569";
-      ctx.fillRect(0, 564, W, 156);
-      ctx.fillStyle = "#eab308";
-      ctx.fillRect(0, 568, W, 5);
+      platAlpha = 1;
+      platX = 0;
+    } else if (rt.stationApproach > 0.02 && leg && leg.to !== "depot") {
+      platAlpha = clamp(rt.stationApproach * 1.3, 0, 1);
+      platX = Math.pow(1 - clamp(rt.stationApproach, 0, 1), 1.35) * (W + 140);
+      platBiome = (STATIONS[leg.to] && STATIONS[leg.to].biome) || biome;
+    } else if (rt.departStationKey && rt.departSlideProgress > 0 && rt.departSlideProgress < 1) {
+      const p = clamp(rt.departSlideProgress, 0, 1);
+      platAlpha = p > 0.65 ? clamp(1 - (p - 0.65) / 0.35, 0, 1) : 1;
+      platX = -Math.pow(p, 1.2) * (W + 140);
+    }
+
+    if (platAlpha > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = platAlpha;
+      const px0 = 0;
+      const pw = W;
+      const drawPlank = ctx.createLinearGradient(platX, 0, platX + 180, 0);
+      const basePlat = platBiome === "mytishchi" ? "14, 116, 144" : platBiome === "molochnoe" ? "75, 56, 42" : "51, 65, 85";
+      const linePlat = platBiome === "mytishchi" ? "34, 211, 238" : platBiome === "molochnoe" ? "161, 98, 7" : "234, 179, 8";
+      drawPlank.addColorStop(0, `rgba(${basePlat}, 0)`);
+      drawPlank.addColorStop(1, `rgba(${basePlat}, 1)`);
+      ctx.fillStyle = drawPlank;
+      ctx.fillRect(platX + px0, 562, pw, 158);
+      const lineGrad = ctx.createLinearGradient(platX, 0, platX + 180, 0);
+      lineGrad.addColorStop(0, `rgba(${linePlat}, 0)`);
+      lineGrad.addColorStop(1, `rgba(${linePlat}, 1)`);
+      ctx.fillStyle = lineGrad;
+      ctx.fillRect(platX + px0, 566, pw, 5);
+      ctx.restore();
     }
 
     drawAmbientParticlesLayer(ctx, biome);
+  }
+
+  function drawInteriorBogieWheels(ctx, withClip, wheelAngle, bogieBounce0, bogieBounce1) {
+    const wImg = routeSprites.tramWheel;
+    const bogImg = routeSprites.tramBogieFrame;
+    const arches = [
+      { x0: 320, x1: 490, wx1: 360, wx2: 452, bounce: bogieBounce0 },
+      { x0: 752, x1: 924, wx1: 792, wx2: 884, bounce: bogieBounce1 },
+    ];
+    for (const a of arches) {
+      const cx = (a.x0 + a.x1) * 0.5;
+      ctx.save();
+      if (withClip) {
+        ctx.beginPath();
+        ctx.moveTo(a.x0, 563);
+        ctx.quadraticCurveTo(a.x0 + 8, 528, cx, 526);
+        ctx.quadraticCurveTo(a.x1 - 8, 528, a.x1, 563);
+        ctx.closePath();
+        ctx.clip();
+      }
+
+      ctx.fillStyle = "#0e1217";
+      ctx.fillRect(a.x0 - 2, 524, a.x1 - a.x0 + 4, 42);
+
+      if (wImg && wImg.complete && wImg.naturalWidth > 0) {
+        const dW = 54;
+        for (const wx of [a.wx1, a.wx2]) {
+          ctx.save();
+          ctx.translate(wx, 549 + a.bounce * 0.35);
+          ctx.scale(1, 0.68);
+          ctx.rotate(wheelAngle);
+          ctx.drawImage(wImg, -dW * 0.5, -dW * 0.5, dW, dW);
+          ctx.restore();
+        }
+      }
+      if (bogImg && bogImg.complete && bogImg.naturalWidth > 0) {
+        ctx.drawImage(bogImg, a.x0 - 2, 526 + a.bounce, a.x1 - a.x0 + 4, 41);
+      }
+
+      const archAo = ctx.createLinearGradient(0, 524, 0, 540);
+      archAo.addColorStop(0, "rgba(6, 10, 14, 0.72)");
+      archAo.addColorStop(1, "rgba(6, 10, 14, 0)");
+      ctx.fillStyle = archAo;
+      ctx.fillRect(a.x0 - 2, 524, a.x1 - a.x0 + 4, 16);
+      ctx.restore();
+    }
   }
 
   function drawInteriorRouteView(ctx, W, H) {
@@ -2712,11 +3116,13 @@
 
     const isMoving =
       !inDepotCutscene &&
-      (rt.phase === "cruising" || rt.phase === "cut_banner" || (rt.activeEvent && rt.activeEvent.savedPhase === "cruising"));
+      (rt.phase === "cruising" || (rt.activeEvent && rt.activeEvent.savedPhase === "cruising"));
     const jolt = isMoving && Math.sin(rt.time * 4.2) > 0.94 ? 2.1 * rt.speedFactor : 0;
     const vibX = isMoving ? Math.sin(rt.time * 24) * 1.2 * rt.speedFactor : 0;
     const vibY = isMoving ? Math.cos(rt.time * 31) * 1.5 * rt.speedFactor + jolt : 0;
     const swayRot = isMoving ? Math.sin(rt.time * 7.5) * 0.0018 * rt.speedFactor : 0;
+    const bogieBounce0 = isMoving ? Math.sin(rt.time * 29 + 1.4) * 1.1 * rt.speedFactor : 0;
+    const bogieBounce1 = isMoving ? Math.sin(rt.time * 29) * 1.1 * rt.speedFactor : 0;
 
     ctx.save();
     if (rt.camZoom > 1.005) {
@@ -2742,6 +3148,9 @@
       ctx.beginPath();
       ctx.ellipse(640, 566, 560, 22, 0, 0, Math.PI * 2);
       ctx.fill();
+
+      // Draw spinning Tatra wheels & spring-bouncing bogie trucks BEHIND tramInteriorCutout arches!
+      drawInteriorBogieWheels(ctx, false, rt.wheelAngle, bogieBounce0, bogieBounce1);
     }
 
     const hullImg = inDepotCutscene
@@ -2751,6 +3160,10 @@
       : s.tramInteriorBg;
     if (hullImg && hullImg.complete && hullImg.naturalWidth > 0) {
       ctx.drawImage(hullImg, 0, 0, W, H);
+    }
+
+    if (inDepotCutscene) {
+      drawInteriorBogieWheels(ctx, true, 0, 0, 0);
     }
 
     if (installed.battery && s.tramPatchBattery && s.tramPatchBattery.complete) {
@@ -3071,12 +3484,18 @@
 
   function _debugSkipLeg() {
     if (!rt.active) return;
-    if (rt.phase === "cut_walk" || rt.phase === "cut_sit" || rt.phase === "cut_rollout" || rt.phase === "cut_banner") {
+    if (rt.phase === "cut_walk" || rt.phase === "cut_sit" || rt.phase === "cut_rollout") {
+      rt.chapterBannerTimer = 0;
       const e = els();
-      if (e.chapterBanner) e.chapterBanner.classList.add("hidden");
+      if (e.chapterBanner) {
+        e.chapterBanner.classList.add("hidden");
+        e.chapterBanner.classList.remove("fading");
+      }
+      if (e.confettiLayer) e.confettiLayer.innerHTML = "";
       rt.phase = "cruising";
       rt.speedFactor = 1;
       rt.legTimer = 0.05;
+      renderRouteHud();
       return;
     }
     if (rt.phase === "cruising") {
@@ -3090,6 +3509,11 @@
     }
   }
 
+  function _debugFastForwardBanner(remSec) {
+    if (!rt.active || rt.chapterBannerTimer <= 0) return;
+    rt.chapterBannerTimer = Math.max(0.05, Number(remSec) || 0.05);
+  }
+
   function _debugSetLegProgress(legIdx, progress01) {
     if (!rt.active) return;
     rt.legIdx = clamp(legIdx, 0, LEGS.length - 1);
@@ -3097,6 +3521,8 @@
     rt.legDuration = 35;
     rt.legTimer = clamp(1 - progress01, 0.05, 1) * rt.legDuration;
     rt.stationApproach = 0;
+    rt.departStationKey = null;
+    rt.departSlideProgress = 0;
     rt.speedFactor = 1;
     renderRouteHud();
   }
@@ -3183,6 +3609,7 @@
     isDepotCloudVisible: () => rt.depotCloud.visible,
     _debugSetLegDuration,
     _debugSkipLeg,
+    _debugFastForwardBanner,
     _debugSetLegProgress,
     _debugTriggerEvent,
     _debugForceTwoBabkas,
@@ -3198,6 +3625,10 @@
       currentStopId: rt.currentStopId,
       legTimer: rt.legTimer,
       lastRolledDuration: rt.lastRolledDuration,
+      chapter2BannerShown: save.chapter2BannerShown,
+      chapterBannerTimer: rt.chapterBannerTimer,
+      rideAudioVol: tramRideAudio ? tramRideAudio.volume : 0,
+      rideAudioPaused: tramRideAudio ? tramRideAudio.paused : true,
       paxCount: rt.passengers.length,
       paxIds: rt.passengers.map((p) => p.charId),
       tripEarned: rt.tripEarned,

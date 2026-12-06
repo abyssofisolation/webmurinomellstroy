@@ -6080,46 +6080,6 @@
       ctx.fillRect(tramLeft + 8, tramTop + 6, tramW - 16, drawBodyH - 6);
     }
 
-    // 5b. Clean weathered Soviet tempered glass replacement over broken window panes (NO yellow glow!)
-    const drawRestoredGlass = (fx0, fx1) => {
-      const gx = tramLeft + fx0 * tramW;
-      const gw = (fx1 - fx0) * tramW;
-      const gy = tramTop + tramH * 0.15;
-      const gh = tramH * 0.27;
-      ctx.save();
-      const wg = ctx.createLinearGradient(gx, gy, gx + gw, gy + gh);
-      wg.addColorStop(0, "rgba(116, 144, 158, 0.96)");
-      wg.addColorStop(1, "rgba(72, 94, 106, 0.96)");
-      ctx.fillStyle = wg;
-      ctx.beginPath();
-      ctx.roundRect(gx, gy, gw, gh, 5);
-      ctx.fill();
-
-      // Horizontal transom frame & vertical mullion matching neighboring intact Tatra windows
-      ctx.strokeStyle = "#1e293b";
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(gx + 2, gy + gh * 0.34);
-      ctx.lineTo(gx + gw - 2, gy + gh * 0.34);
-      ctx.moveTo(gx + gw * 0.5, gy + 2);
-      ctx.lineTo(gx + gw * 0.5, gy + gh * 0.34);
-      ctx.stroke();
-
-      // Subtle glass sheen diagonal streak
-      ctx.fillStyle = "rgba(255, 255, 255, 0.18)";
-      ctx.beginPath();
-      ctx.moveTo(gx + 10, gy + gh - 6);
-      ctx.lineTo(gx + 26, gy + 6);
-      ctx.lineTo(gx + 40, gy + 6);
-      ctx.lineTo(gx + 24, gy + gh - 6);
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
-    };
-    if (installed.sandbox || installed.controller) drawRestoredGlass(0.282, 0.388);
-    if (installed.fuse || installed.battery) drawRestoredGlass(0.517, 0.625);
-
     // 6. Roof HV busbar + ceramic insulators + central resistor box + BOTH roof Pantographs touching wire!
     if (installed.pantograph) {
       const rPx = pantographXs[0] - camX;
@@ -6243,6 +6203,49 @@
 
     const installed = opts.installed || {};
     ctx.save();
+
+    // Static bogie trucks & wheels tucked cleanly inside both curved green wheel-well arches
+    const wImg = sprites && sprites.tramWheel;
+    const bogImg = sprites && sprites.tramBogieFrame;
+    const arches = [
+      { x0: 320, x1: 490, wx1: 360, wx2: 452 },
+      { x0: 752, x1: 924, wx1: 792, wx2: 884 },
+    ];
+    for (const a of arches) {
+      const cx = (a.x0 + a.x1) * 0.5;
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(a.x0 - camX, 563);
+      ctx.quadraticCurveTo(a.x0 + 8 - camX, 528, cx - camX, 526);
+      ctx.quadraticCurveTo(a.x1 - 8 - camX, 528, a.x1 - camX, 563);
+      ctx.closePath();
+      ctx.clip();
+
+      ctx.fillStyle = "#0e1217";
+      ctx.fillRect(a.x0 - camX, 524, a.x1 - a.x0, 42);
+
+      if (wImg && wImg.complete && wImg.naturalWidth > 0) {
+        const dW = 54;
+        for (const wx of [a.wx1, a.wx2]) {
+          ctx.save();
+          ctx.translate(wx - camX, 549);
+          ctx.scale(1, 0.68);
+          ctx.drawImage(wImg, -dW * 0.5, -dW * 0.5, dW, dW);
+          ctx.restore();
+        }
+      }
+      if (bogImg && bogImg.complete && bogImg.naturalWidth > 0) {
+        ctx.drawImage(bogImg, a.x0 - 2 - camX, 526, a.x1 - a.x0 + 4, 41);
+      }
+
+      // Subtle contact shadow under the curved green fender lip
+      const archAo = ctx.createLinearGradient(0, 524, 0, 540);
+      archAo.addColorStop(0, "rgba(6, 10, 14, 0.72)");
+      archAo.addColorStop(1, "rgba(6, 10, 14, 0)");
+      ctx.fillStyle = archAo;
+      ctx.fillRect(a.x0 - camX, 524, a.x1 - a.x0, 16);
+      ctx.restore();
+    }
 
     // Seamlessly composite pixel-aligned in-world installed bay patches (zero pasted icons or artificial glows!)
     if (installed.battery && sprites && sprites.tramPatchBattery && sprites.tramPatchBattery.complete) {

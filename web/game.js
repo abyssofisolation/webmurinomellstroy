@@ -453,6 +453,8 @@
     tramDepotBg: new Image(),
     tramExterior: new Image(),
     tramInteriorBg: new Image(),
+    tramWheel: new Image(),
+    tramBogieFrame: new Image(),
     tramMountedPantograph: new Image(),
     tramMountedMotor: new Image(),
     tramPatchBattery: new Image(),
@@ -596,15 +598,17 @@
   sprites.kppGigaMyt.src = "assets/kpp_giga_myt.png?v=20261205i";
   sprites.gigaKppWorld.src = "assets/giga_kpp_world.png?v=20261205i";
   sprites.mytBorderBg.src = "assets/mytishchi_border_bg.jpg?v=20261205i";
-  sprites.tramDepotBg.src = "assets/tram_depot_bg.jpg?v=20261206g";
-  sprites.tramExterior.src = "assets/tram_exterior.png?v=20261206g";
-  sprites.tramInteriorBg.src = "assets/tram_interior_bg.jpg?v=20261206g";
-  sprites.tramMountedPantograph.src = "assets/tram_mounted_pantograph.png?v=20261206g";
-  sprites.tramMountedMotor.src = "assets/tram_mounted_motor.png?v=20261206g";
-  sprites.tramPatchBattery.src = "assets/tram_patch_battery.png?v=20261206g";
-  sprites.tramPatchSandbox.src = "assets/tram_patch_sandbox.png?v=20261206g";
-  sprites.tramPatchFuse.src = "assets/tram_patch_fuse.png?v=20261206g";
-  sprites.tramPatchController.src = "assets/tram_patch_controller.png?v=20261206g";
+  sprites.tramDepotBg.src = "assets/tram_depot_bg.jpg?v=20261206h";
+  sprites.tramExterior.src = "assets/tram_exterior.png?v=20261206h";
+  sprites.tramInteriorBg.src = "assets/tram_interior_bg.jpg?v=20261206h";
+  sprites.tramWheel.src = "assets/tram_wheel.png?v=20261206h";
+  sprites.tramBogieFrame.src = "assets/tram_bogie_frame.png?v=20261206h";
+  sprites.tramMountedPantograph.src = "assets/tram_mounted_pantograph.png?v=20261206h";
+  sprites.tramMountedMotor.src = "assets/tram_mounted_motor.png?v=20261206h";
+  sprites.tramPatchBattery.src = "assets/tram_patch_battery.png?v=20261206h";
+  sprites.tramPatchSandbox.src = "assets/tram_patch_sandbox.png?v=20261206h";
+  sprites.tramPatchFuse.src = "assets/tram_patch_fuse.png?v=20261206h";
+  sprites.tramPatchController.src = "assets/tram_patch_controller.png?v=20261206h";
   sprites.projSeedShell.src = "assets/proj_seed_shell.png";
   sprites.projStone.src = "assets/proj_stone.png";
   for (let i = 1; i <= 5; i++) {
