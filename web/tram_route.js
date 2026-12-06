@@ -2,7 +2,7 @@
   "use strict";
 
   const STORAGE_KEY = "mellstroy_tram_route_v1";
-  const CACHE_TAG = "20261206h";
+  const CACHE_TAG = "20261206i";
   const FARE_PRICE = 20;
   const BRAT_COMMISSION = 3;
   const FIRST_TRIP_REWARD = 2000;
@@ -74,68 +74,68 @@
     { id: "ded_4", archetype: "ded", name: "Дед Валера", tag: "ДВОРНИК", sprite: "assets/janitor_4_calm.png", portrait: "assets/janitor_4_portrait.jpg" },
     { id: "ded_5", archetype: "ded", name: "Дядя Рашид", tag: "ДВОРНИК", sprite: "assets/janitor_5_calm.png", portrait: "assets/janitor_5_portrait.jpg" },
 
-    { id: "guy_1", archetype: "priora", name: "Арсен (Приора)", tag: "У ПРИОРЫ", sprite: "assets/guy_1.png", portrait: "assets/guy_1.png" },
+    { id: "guy_1", archetype: "priora", name: "Арсен (Приора)", tag: "У ПРИОРЫ", sprite: "assets/guy_1.png", portrait: "assets/guy_1.png", seatCrop: [0.06, 0.0, 0.88, 1.0] },
     { id: "guy_2", archetype: "priora", name: "Руслан с района", tag: "У ПРИОРЫ", sprite: "assets/guy_2.png", portrait: "assets/guy_2.png" },
     { id: "guy_3", archetype: "priora", name: "Каха (Заниженный)", tag: "У ПРИОРЫ", sprite: "assets/guy_3.png", portrait: "assets/guy_3.png" },
 
-    { id: "bratva_1", archetype: "bratva", name: "Браток Серый", tag: "БРАТВА", sprite: "assets/bratva_1.png", portrait: "assets/bratva_1.png" },
-    { id: "bratva_2", archetype: "bratva", name: "Браток Толян", tag: "БРАТВА", sprite: "assets/bratva_2.png", portrait: "assets/bratva_2.png" },
-    { id: "bratva_3", archetype: "bratva", name: "Браток Лёха", tag: "БРАТВА", sprite: "assets/bratva_3.png", portrait: "assets/bratva_3.png" },
+    { id: "bratva_1", archetype: "bratva", name: "Браток Серый", tag: "БРАТВА", sprite: "assets/bratva_1.png", portrait: "assets/bratva_1.png", seatScale: 0.94 },
+    { id: "bratva_2", archetype: "bratva", name: "Браток Толян", tag: "БРАТВА", sprite: "assets/bratva_2.png", portrait: "assets/bratva_2.png", seatScale: 0.94 },
+    { id: "bratva_3", archetype: "bratva", name: "Браток Лёха", tag: "БРАТВА", sprite: "assets/bratva_3.png", portrait: "assets/bratva_3.png", seatScale: 0.94 },
 
-    { id: "myt_big", archetype: "myt", name: "Большой Мытя", tag: "МЫТЯ", sprite: "assets/mytishchi_big_myt.png", portrait: "assets/mytishchi_big_myt_portrait.jpg" },
+    { id: "myt_big", archetype: "myt", name: "Большой Мытя", tag: "МЫТЯ", sprite: "assets/mytishchi_big_myt.png", portrait: "assets/mytishchi_big_myt_portrait.jpg", seatScale: 0.96 },
     { id: "myt_artur", archetype: "myt", name: "Артур", tag: "МЫТЯ", sprite: "assets/mytishchi_artur.png", portrait: "assets/mytishchi_artur_portrait.jpg" },
-    { id: "myt_border", archetype: "myt", name: "Мытя-Пограничник", tag: "МЫТЯ", sprite: "assets/border_mytya.png", portrait: "assets/border_mytya_portrait.jpg" },
-    { id: "myt_life", archetype: "myt", name: "Спасатель Мытя", tag: "МЫТЯ", sprite: "assets/lifeguard_myt.png", portrait: "assets/lifeguard_myt_portrait.jpg" },
-    { id: "myt_moy", archetype: "myt", name: "Мойдодыр", tag: "МЫТЯ", sprite: "assets/moydodyr.png", portrait: "assets/moydodyr_portrait.jpg" },
-    { id: "myt_bar", archetype: "myt", name: "Бармен Мытя", tag: "МЫТЯ", sprite: "assets/bar_barmen.png", portrait: "assets/bar_barmen_portrait.jpg" },
+    { id: "myt_border", archetype: "myt", name: "Мытя-Пограничник", tag: "МЫТЯ", sprite: "assets/border_mytya.png", portrait: "assets/border_mytya_portrait.jpg", seatScale: 0.94 },
+    { id: "myt_life", archetype: "myt", name: "Спасатель Мытя", tag: "МЫТЯ", sprite: "assets/lifeguard_myt.png", portrait: "assets/lifeguard_myt_portrait.jpg", seatScale: 0.94 },
+    { id: "myt_moy", archetype: "myt", name: "Мойдодыр", tag: "МЫТЯ", sprite: "assets/moydodyr.png", portrait: "assets/moydodyr_portrait.jpg", seatScale: 0.94 },
+    { id: "myt_bar", archetype: "myt", name: "Бармен Мытя", tag: "МЫТЯ", sprite: "assets/bar_barmen.png", portrait: "assets/bar_barmen_portrait.jpg", seatScale: 0.94 },
 
     { id: "loc_wiz", archetype: "local", name: "Дед-Маг", tag: "МУРИНО", sprite: "assets/ded_wizard.png", portrait: "assets/ded_wizard.png" },
-    { id: "loc_rustam", archetype: "local", name: "Рустам (Лавка)", tag: "МУРИНО", sprite: "assets/tajik_idle.png", portrait: "assets/tajik_idle.png" },
-    { id: "loc_chupap", archetype: "local", name: "Чюпеп WB", tag: "МУРИНО", sprite: "assets/wb_chupap.png", portrait: "assets/wb_chupap_portrait.jpg" },
+    { id: "loc_rustam", archetype: "local", name: "Рустам (Лавка)", tag: "МУРИНО", sprite: "assets/tajik_idle.png", portrait: "assets/tajik_idle.png", seatCrop: [0.02, 0.0, 0.96, 0.84] },
+    { id: "loc_chupap", archetype: "local", name: "Чюпеп WB", tag: "МУРИНО", sprite: "assets/wb_chupap.png", portrait: "assets/wb_chupap_portrait.jpg", seatCrop: [0.0, 0.0, 1.0, 0.52] },
     { id: "loc_flug", archetype: "local", name: "Mr. Flug", tag: "АНТЕЙКУ", sprite: "assets/flug_idle.png", portrait: "assets/flug_idle.png" },
     { id: "loc_tom", archetype: "local", name: "Том Пёрл", tag: "АНТЕЙКУ", sprite: "assets/tom_pearl.png", portrait: "assets/tom_portrait.jpg" },
-    { id: "loc_adam", archetype: "local", name: "Адам", tag: "ПОДВАЛ", sprite: "assets/adam_kadyrov.png", portrait: "assets/adam_portrait.jpg" },
-    { id: "loc_gun", archetype: "local", name: "Рамзан Оружейник", tag: "ТИР", sprite: "assets/gunsmith_kadyrov.png", portrait: "assets/gunsmith_portrait.jpg" },
-    { id: "loc_litvin", archetype: "local", name: "Литвин", tag: "LIT ARENA", sprite: "assets/litvin_p1.png", portrait: "assets/litvin_p1.png" },
+    { id: "loc_adam", archetype: "local", name: "Адам", tag: "ПОДВАЛ", sprite: "assets/adam_kadyrov.png", portrait: "assets/adam_portrait.jpg", seatCrop: [0.0, 0.0, 1.0, 0.66] },
+    { id: "loc_gun", archetype: "local", name: "Рамзан Оружейник", tag: "ТИР", sprite: "assets/gunsmith_kadyrov.png", portrait: "assets/gunsmith_portrait.jpg", seatCrop: [0.0, 0.0, 1.0, 0.54] },
+    { id: "loc_litvin", archetype: "local", name: "Литвин", tag: "LIT ARENA", sprite: "assets/litvin_p1.png", portrait: "assets/litvin_p1.png", seatCrop: [0.22, 0.0, 0.56, 0.82] },
   ];
 
-  // Exact seat anchors aligned with tram_interior_cutout.png & game.js tramSolids
+  // Exact seat cushion anchors calibrated to tram_interior_bg.jpg (all seats face right +1 toward cab!)
   const SEAT_GROUPS = [
-    {
-      id: "rear_bench",
-      seats: [
-        { x: 136, y: 262, facing: 1, underWindow: false },
-        { x: 136, y: 326, facing: 1, underWindow: false },
-        { x: 136, y: 390, facing: 1, underWindow: false },
-      ],
-    },
     {
       id: "upper_left",
       seats: [
-        { x: 335, y: 274, facing: -1, underWindow: true },
-        { x: 468, y: 274, facing: -1, underWindow: true },
-      ],
-    },
-    {
-      id: "lower_left",
-      seats: [
-        { x: 324, y: 410, facing: -1, underWindow: false },
-        { x: 460, y: 410, facing: -1, underWindow: false },
+        { x: 344, y: 298, facing: 1, underWindow: true, row: "upper" },
+        { x: 476, y: 298, facing: 1, underWindow: true, row: "upper" },
       ],
     },
     {
       id: "upper_right",
       seats: [
-        { x: 685, y: 274, facing: -1, underWindow: true },
-        { x: 783, y: 274, facing: -1, underWindow: true },
-        { x: 886, y: 274, facing: -1, underWindow: true },
+        { x: 688, y: 298, facing: 1, underWindow: true, row: "upper" },
+        { x: 787, y: 292, facing: 1, underWindow: true, row: "upper" },
+        { x: 891, y: 296, facing: 1, underWindow: true, row: "upper" },
+      ],
+    },
+    {
+      id: "lower_left",
+      seats: [
+        { x: 332, y: 454, facing: 1, underWindow: false, row: "lower" },
+        { x: 462, y: 454, facing: 1, underWindow: false, row: "lower" },
       ],
     },
     {
       id: "lower_right",
       seats: [
-        { x: 685, y: 410, facing: -1, underWindow: false },
-        { x: 781, y: 410, facing: -1, underWindow: false },
+        { x: 692, y: 454, facing: 1, underWindow: false, row: "lower" },
+        { x: 782, y: 454, facing: 1, underWindow: false, row: "lower" },
+      ],
+    },
+    {
+      id: "rear_bench",
+      seats: [
+        { x: 148, y: 294, facing: 1, underWindow: false, row: "rear" },
+        { x: 146, y: 368, facing: 1, underWindow: false, row: "rear" },
+        { x: 138, y: 442, facing: 1, underWindow: false, row: "rear" },
       ],
     },
   ];
@@ -1034,7 +1034,12 @@
       seated: slot.seated,
       groupId: slot.groupId,
       seatSubIdx: slot.seatSubIdx,
-      facing: slot.seat.facing || -1,
+      seatFacing: slot.seat.facing || 1,
+      seatRow: slot.seat.row || "stand",
+      seatCrop: rosterEntry.seatCrop || null,
+      seatScale: rosterEntry.seatScale || 1,
+      seatDy: rosterEntry.seatDy || 0,
+      facing: slot.seat.facing || 1,
       walkPhase: Math.random() * 6,
       walking: true,
       ticketed: Boolean(paid),
@@ -2178,6 +2183,7 @@
         p.x = p.targetX;
         p.y = p.targetY;
         p.walking = false;
+        if (p.seated) p.facing = p.seatFacing || 1;
       }
     }
 
@@ -2918,6 +2924,60 @@
     ctx.restore();
   }
 
+  function drawSeatedPassenger(ctx, p) {
+    const img = p.img;
+    if (!img || !img.complete || img.naturalWidth <= 0) return;
+    const natW = img.naturalWidth;
+    const natH = img.naturalHeight;
+    const crop = p.seatCrop || [0, 0, 1, 1];
+    const sx = Math.round(natW * crop[0]);
+    const sy = Math.round(natH * crop[1]);
+    const sw = Math.max(8, Math.round(natW * crop[2]));
+    const sh = Math.max(8, Math.round(natH * crop[3]));
+
+    const isRear = p.seatRow === "rear";
+    const targetH = (isRear ? 68 : 74) * (p.seatScale || 1);
+    const maxW = (isRear ? 62 : 68) * (p.seatScale || 1);
+    const k = Math.min(maxW / sw, targetH / sh);
+    const drawW = sw * k;
+    const drawH = sh * k;
+    const baseY = p.y + (p.seatDy || 0);
+    const bob = Math.sin(rt.time * 2.4 + p.id * 1.7) * 0.55;
+
+    ctx.save();
+    ctx.globalAlpha *= p.alpha !== undefined ? p.alpha : 1;
+
+    // Lower seat row clips cleanly behind yellow inner cutaway wall (y <= 457)
+    if (p.seatRow === "lower") {
+      ctx.beginPath();
+      ctx.rect(p.x - 62, p.y - 115, 124, 457 - (p.y - 115));
+      ctx.clip();
+    }
+
+    // Grounded cushion contact AO shadow beneath lap/base
+    ctx.fillStyle = "rgba(12, 8, 5, 0.54)";
+    ctx.beginPath();
+    ctx.ellipse(p.x, baseY - 2, drawW * 0.44, 7.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Seat passenger facing forward (+1 toward cab) with gentle lean back against backrest
+    ctx.translate(p.x, baseY - drawH * 0.5 + bob);
+    ctx.rotate(-0.035);
+    ctx.scale(p.seatFacing || 1, 1);
+    ctx.drawImage(img, sx, sy, sw, sh, -drawW * 0.5, -drawH * 0.5, drawW, drawH);
+
+    // Subtle soft cushion-shadow feather along bottom edge so flat cutouts sit naturally in seat
+    const lapGrad = ctx.createLinearGradient(0, drawH * 0.5 - 7, 0, drawH * 0.5 + 1);
+    lapGrad.addColorStop(0, "rgba(16, 10, 6, 0)");
+    lapGrad.addColorStop(1, "rgba(16, 10, 6, 0.42)");
+    ctx.fillStyle = lapGrad;
+    ctx.beginPath();
+    ctx.roundRect(-drawW * 0.46, drawH * 0.5 - 7, drawW * 0.92, 8, 4);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
   function drawWorldSpeechBubble(ctx, W, H, x, y, speakerName, text, portraitImg, borderColor) {
     ctx.save();
     ctx.font = "700 13px Tahoma, Arial";
@@ -3230,13 +3290,16 @@
     // Y-sort diverse 30-roster passengers + clean bust-only Brother conductor!
     const actors = [];
     for (const p of rt.passengers) {
-      const sitting = p.seated && !p.walking;
-      const targetH = sitting ? 96 : 114;
-      const maxW = sitting ? 60 : 74;
+      const sittingClean = p.seated && !p.walking && Math.abs(p.rotation || 0) < 0.05 && (p.scaleY || 1) > 0;
       actors.push({
         sortY: p.y,
-        fn: () =>
-          drawWorldCharacter(ctx, p.img, p.x, p.y, targetH, p.facing, p.walking, p.walkPhase, p.scaleY, p.rotation, p.alpha, maxW, targetH),
+        fn: () => {
+          if (sittingClean) {
+            drawSeatedPassenger(ctx, p);
+          } else {
+            drawWorldCharacter(ctx, p.img, p.x, p.y, 114, p.facing, p.walking, p.walkPhase, p.scaleY, p.rotation, p.alpha, 74, 114);
+          }
+        },
       });
     }
     if (save.bratHired) {
@@ -3322,7 +3385,7 @@
           W,
           H,
           speakerObj ? toScreenX(speakerObj.x) : W * 0.5,
-          speakerObj ? toScreenY(speakerObj.y - 102) : H * 0.5,
+          speakerObj ? toScreenY(speakerObj.y - (speakerObj.seated ? 80 : 102)) : H * 0.5,
           name,
           step.text,
           pImg,
@@ -3331,7 +3394,7 @@
       }
     } else if (rt.babkaChatBubble && rt.babkaChatBubble.speaker) {
       const sp = rt.babkaChatBubble.speaker;
-      drawWorldSpeechBubble(ctx, W, H, toScreenX(sp.x), toScreenY(sp.y - 98), sp.name, rt.babkaChatBubble.text, null, "#f472b6");
+      drawWorldSpeechBubble(ctx, W, H, toScreenX(sp.x), toScreenY(sp.y - 78), sp.name, rt.babkaChatBubble.text, null, "#f472b6");
     }
   }
 
@@ -3559,7 +3622,7 @@
 
   function _debugForceTwoBabkas() {
     rt.passengers = rt.passengers.filter((p) => p.groupId !== "upper_left");
-    const g = SEAT_GROUPS[1];
+    const g = SEAT_GROUPS.find((x) => x.id === "upper_left") || SEAT_GROUPS[0];
     const b1Entry = PASSENGER_ROSTER.find((r) => r.id === "babka_1");
     const b2Entry = PASSENGER_ROSTER.find((r) => r.id === "babka_2");
     const b1 = spawnPassenger({
@@ -3572,15 +3635,15 @@
       paid: true,
       forcedSeat: { seated: true, groupId: g.id, seatSubIdx: 1, seat: g.seats[1] },
     });
-    b1.x = b1.targetX; b1.y = b1.targetY; b1.walking = false;
-    b2.x = b2.targetX; b2.y = b2.targetY; b2.walking = false;
+    b1.x = b1.targetX; b1.y = b1.targetY; b1.walking = false; b1.facing = b1.seatFacing;
+    b2.x = b2.targetX; b2.y = b2.targetY; b2.walking = false; b2.facing = b2.seatFacing;
     rt.babkaChatCooldown = 0;
     rt.babkaChatBubble = null;
   }
 
   function _debugForceBabkaPlusOther() {
     rt.passengers = rt.passengers.filter((p) => p.groupId !== "upper_left");
-    const g = SEAT_GROUPS[1];
+    const g = SEAT_GROUPS.find((x) => x.id === "upper_left") || SEAT_GROUPS[0];
     const b1 = spawnPassenger({
       entry: PASSENGER_ROSTER.find((r) => r.id === "babka_1"),
       paid: true,
@@ -3591,9 +3654,29 @@
       paid: true,
       forcedSeat: { seated: true, groupId: g.id, seatSubIdx: 1, seat: g.seats[1] },
     });
-    b1.x = b1.targetX; b1.y = b1.targetY; b1.walking = false;
-    other.x = other.targetX; other.y = other.targetY; other.walking = false;
+    b1.x = b1.targetX; b1.y = b1.targetY; b1.walking = false; b1.facing = b1.seatFacing;
+    other.x = other.targetX; other.y = other.targetY; other.walking = false; other.facing = other.seatFacing;
     rt.babkaChatBubble = null;
+  }
+
+  function _debugFillAllSeats(charIds) {
+    rt.passengers = [];
+    rt.babkaChatBubble = null;
+    const slots = [];
+    for (const g of SEAT_GROUPS) {
+      for (let i = 0; i < g.seats.length; i++) {
+        slots.push({ seated: true, groupId: g.id, seatSubIdx: i, seat: g.seats[i] });
+      }
+    }
+    const ids = Array.isArray(charIds) && charIds.length ? charIds : PASSENGER_ROSTER.slice(0, slots.length).map((r) => r.id);
+    for (let i = 0; i < slots.length && i < ids.length; i++) {
+      const entry = PASSENGER_ROSTER.find((r) => r.id === ids[i]) || PASSENGER_ROSTER[i % PASSENGER_ROSTER.length];
+      const p = spawnPassenger({ entry, paid: true, forcedSeat: slots[i] });
+      p.x = p.targetX;
+      p.y = p.targetY;
+      p.walking = false;
+      p.facing = p.seatFacing || 1;
+    }
   }
 
   window.MurinoTramRoute = {
@@ -3614,6 +3697,7 @@
     _debugTriggerEvent,
     _debugForceTwoBabkas,
     _debugForceBabkaPlusOther,
+    _debugFillAllSeats,
     _debugFindChattingBabkaPair: findChattingBabkaPair,
     _debugGetWheelAngle: () => rt.wheelAngle,
     _debugGetPassengerIds: () => rt.passengers.map((p) => p.charId),
